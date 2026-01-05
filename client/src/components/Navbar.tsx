@@ -2,12 +2,26 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export default function Navbar() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const [walletState, setWalletState] = useState<"idle" | "connecting" | "connected">("idle");
+  const [walletAddress, setWalletAddress] = useState("");
+
+  const handleConnect = () => {
+    if (walletState === "connected") return;
+    
+    setWalletState("connecting");
+    // Simulate connection delay
+    setTimeout(() => {
+      setWalletState("connected");
+      setWalletAddress("0x71C...9A21");
+    }, 1500);
+  };
 
   const navItems = [
     { href: "/", label: "HOME" },
@@ -50,9 +64,19 @@ export default function Navbar() {
           ))}
           <Button 
             variant="outline" 
-            className="border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF] hover:text-black rounded-none font-bold px-6"
+            className={cn(
+              "rounded-none font-bold px-6 transition-all duration-300",
+              walletState === "connected" 
+                ? "bg-[#00E5FF]/10 border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF]/20" 
+                : "border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF] hover:text-black"
+            )}
+            onClick={handleConnect}
+            disabled={walletState === "connecting"}
           >
-            CONNECT WALLET
+            {walletState === "connecting" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {walletState === "idle" && "CONNECT WALLET"}
+            {walletState === "connecting" && "CONNECTING..."}
+            {walletState === "connected" && walletAddress}
           </Button>
         </div>
 
