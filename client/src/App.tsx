@@ -1,9 +1,9 @@
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { QueryProvider } from "./components/QueryProvider";
+import { Web3Provider } from "./components/Web3Provider";
 import Home from "@/pages/Home";
-import GovernanceSummary from "@/pages/GovernanceSummary";
+import Governance from "@/pages/Governance";
 import Dashboard from "./pages/Dashboard";
 import Portfolio from "./pages/Portfolio";
 import Profile from "@/pages/Profile";
@@ -18,7 +18,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/governance/summary" component={GovernanceSummary} />
+      <Route path="/governance" component={Governance} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/portfolio" component={Portfolio} />
       <Route path="/profile" component={Profile} />
@@ -36,13 +36,13 @@ function Router() {
 function App() {
   return (
     <ThemeProvider>
-      <QueryProvider>
+      <Web3Provider>
         <ErrorBoundary>
           <Layout>
             <Router />
           </Layout>
         </ErrorBoundary>
-      </QueryProvider>
+      </Web3Provider>
     </ThemeProvider>
   );
 }

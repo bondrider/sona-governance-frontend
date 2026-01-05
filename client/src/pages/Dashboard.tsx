@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RevenueChart } from "@/components/RevenueChart";
 import { Activity, DollarSign, Music, TrendingUp } from "lucide-react";
 
 export default function Dashboard() {
@@ -51,14 +52,9 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="bg-[#0a0a0a] border-white/10 rounded-none h-[400px]">
-          <CardHeader>
-            <CardTitle className="text-white">Revenue Overview</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center h-[300px] text-gray-500">
-            [Chart Placeholder: Revenue Graph]
-          </CardContent>
-        </Card>
+        <div className="h-[400px]">
+          <RevenueChart />
+        </div>
         <Card className="bg-[#0a0a0a] border-white/10 rounded-none h-[400px]">
           <CardHeader>
             <CardTitle className="text-white">Recent Activity</CardTitle>

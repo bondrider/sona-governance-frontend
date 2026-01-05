@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
@@ -9,19 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 export default function Navbar() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
-  const [walletState, setWalletState] = useState<"idle" | "connecting" | "connected">("idle");
-  const [walletAddress, setWalletAddress] = useState("");
 
-  const handleConnect = () => {
-    if (walletState === "connected") return;
-    
-    setWalletState("connecting");
-    // Simulate connection delay
-    setTimeout(() => {
-      setWalletState("connected");
-      setWalletAddress("0x71C...9A21");
-    }, 1500);
-  };
 
   const navItems = [
     { href: "/", label: "HOME" },
@@ -62,22 +51,107 @@ export default function Navbar() {
               </a>
             </Link>
           ))}
-          <Button 
-            variant="outline" 
-            className={cn(
-              "rounded-none font-bold px-6 transition-all duration-300",
-              walletState === "connected" 
-                ? "bg-[#00E5FF]/10 border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF]/20" 
-                : "border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF] hover:text-black"
-            )}
-            onClick={handleConnect}
-            disabled={walletState === "connecting"}
-          >
-            {walletState === "connecting" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {walletState === "idle" && "CONNECT WALLET"}
-            {walletState === "connecting" && "CONNECTING..."}
-            {walletState === "connected" && walletAddress}
-          </Button>
+          <ConnectButton.Custom>
+            {({
+              account,
+              chain,
+              openAccountModal,
+              openChainModal,
+              openConnectModal,
+              authenticationStatus,
+              mounted,
+            }) => {
+              const ready = mounted && authenticationStatus !== 'loading';
+              const connected =
+                ready &&
+                account &&
+                chain &&
+                (!authenticationStatus ||
+                  authenticationStatus === 'authenticated');
+
+              return (
+                <div
+                  {...(!ready && {
+                    'aria-hidden': true,
+                    'style': {
+                      opacity: 0,
+                      pointerEvents: 'none',
+                      userSelect: 'none',
+                    },
+                  })}
+                >
+                  {(() => {
+                    if (!connected) {
+                      return (
+                        <Button 
+                          variant="outline" 
+                          className="rounded-none font-bold px-6 transition-all duration-300 border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF] hover:text-black"
+                          onClick={openConnectModal}
+                        >
+                          CONNECT WALLET
+                        </Button>
+                      );
+                    }
+
+                    if (chain.unsupported) {
+                      return (
+                        <Button 
+                          variant="destructive"
+                          onClick={openChainModal}
+                          className="rounded-none font-bold px-6"
+                        >
+                          WRONG NETWORK
+                        </Button>
+                      );
+                    }
+
+                    return (
+                      <div className="flex gap-3">
+                        <Button
+                          onClick={openChainModal}
+                          variant="outline"
+                          className="rounded-none font-bold border-white/20 text-white hover:bg-white/10"
+                        >
+                          {chain.hasIcon && (
+                            <div
+                              style={{
+                                background: chain.iconBackground,
+                                width: 12,
+                                height: 12,
+                                borderRadius: 999,
+                                overflow: 'hidden',
+                                marginRight: 4,
+                              }}
+                            >
+                              {chain.iconUrl && (
+                                <img
+                                  alt={chain.name ?? 'Chain icon'}
+                                  src={chain.iconUrl}
+                                  style={{ width: 12, height: 12 }}
+                                />
+                              )}
+                            </div>
+                          )}
+                          {chain.name}
+                        </Button>
+
+                        <Button 
+                          onClick={openAccountModal}
+                          variant="outline"
+                          className="rounded-none font-bold border-[#00E5FF] text-[#00E5FF] bg-[#00E5FF]/10 hover:bg-[#00E5FF]/20"
+                        >
+                          {account.displayName}
+                          {account.displayBalance
+                            ? ` (${account.displayBalance})`
+                            : ''}
+                        </Button>
+                      </div>
+                    );
+                  })()}
+                </div>
+              );
+            }}
+          </ConnectButton.Custom>
         </div>
 
         {/* Mobile Menu */}
