@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
 export default function Navbar() {
   const [location] = useLocation();
@@ -88,6 +88,7 @@ export default function Navbar() {
             </Button>
           </SheetTrigger>
           <SheetContent side="right" className="w-full bg-black border-l border-white/10 p-0">
+            <SheetTitle className="sr-only">Mobile Navigation Menu</SheetTitle>
             <div className="flex flex-col h-full p-8">
               <div className="flex justify-between items-center mb-12">
                 <img src="/images/SONA_Logo_Text_Vector.svg" alt="SONA" className="h-6" />
