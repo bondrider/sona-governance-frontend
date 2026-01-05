@@ -1,0 +1,10 @@
+<svg width="400" height="150" viewBox="0 0 400 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- S -->
+<path d="M80 40 C 80 20, 20 20, 20 50 C 20 80, 80 80, 80 110 C 80 140, 20 140, 20 120" stroke="white" stroke-width="20" fill="none" stroke-linecap="square"/>
+<!-- O -->
+<circle cx="150" cy="80" r="40" stroke="white" stroke-width="20"/>
+<!-- N -->
+<path d="M210 120 L 210 40 L 270 120 L 270 40" stroke="white" stroke-width="20" stroke-linejoin="round"/>
+<!-- A -->
+<path d="M300 120 L 330 40 L 360 120 M 315 90 L 345 90" stroke="white" stroke-width="20" stroke-linejoin="round"/>
+</svg>
