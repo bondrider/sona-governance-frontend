@@ -10,7 +10,7 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="col-span-1 md:col-span-1">
             <Link href="/">
-              <a className="flex items-center gap-3 mb-6 group">
+              <a className="flex items-center gap-3 mb-6 group" aria-label="SONA Home">
                 <img 
                   src="/images/SONA_Icon_TheRecord.svg" 
                   alt="SONA Icon" 
@@ -65,10 +65,10 @@ export default function Footer() {
             &copy; 2026 SONA Foundation. All rights reserved.
           </div>
           <div className="flex gap-6">
-            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors"><Twitter className="h-5 w-5" /></a>
-            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors"><Instagram className="h-5 w-5" /></a>
-            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors"><Linkedin className="h-5 w-5" /></a>
-            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors"><Github className="h-5 w-5" /></a>
+            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors" aria-label="Twitter"><Twitter className="h-5 w-5" /></a>
+            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors" aria-label="Instagram"><Instagram className="h-5 w-5" /></a>
+            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors" aria-label="LinkedIn"><Linkedin className="h-5 w-5" /></a>
+            <a href="#" className="text-gray-400 hover:text-[#00E5FF] transition-colors" aria-label="GitHub"><Github className="h-5 w-5" /></a>
           </div>
         </div>
       </div>

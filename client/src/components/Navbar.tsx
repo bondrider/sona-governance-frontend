@@ -36,7 +36,7 @@ export default function Navbar() {
         
         {/* Logo */}
         <Link href="/">
-          <a className="flex items-center gap-3 group">
+          <a className="flex items-center gap-3 group" aria-label="SONA Home">
             <img 
               src="/images/SONA_Icon_TheRecord.svg" 
               alt="SONA Icon" 
@@ -83,7 +83,7 @@ export default function Navbar() {
         {/* Mobile Menu */}
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild className="md:hidden">
-            <Button variant="ghost" size="icon" className="text-white">
+            <Button variant="ghost" size="icon" className="text-white" aria-label="Open mobile menu">
               <Menu className="h-6 w-6" />
             </Button>
           </SheetTrigger>
@@ -92,7 +92,7 @@ export default function Navbar() {
             <div className="flex flex-col h-full p-8">
               <div className="flex justify-between items-center mb-12">
                 <img src="/images/SONA_Logo_Text_Vector.svg" alt="SONA" className="h-6" />
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white">
+                <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white" aria-label="Close mobile menu">
                   <X className="h-6 w-6" />
                 </Button>
               </div>
