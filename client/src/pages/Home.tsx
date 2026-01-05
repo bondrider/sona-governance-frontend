@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Activity, Globe, ShieldCheck, Database } from "lucide-react";
 
@@ -29,16 +29,12 @@ export default function Home() {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4">
-          <Link href="/governance">
-            <Button size="lg" className="bg-[#00E5FF] text-black hover:bg-cyan-400 font-bold text-lg px-8 py-6 rounded-none border border-[#00E5FF]">
-              ENTER GOVERNANCE
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
+          <Link href="/governance" className={buttonVariants({ size: "lg", className: "bg-[#00E5FF] text-black hover:bg-cyan-400 font-bold text-lg px-8 py-6 rounded-none border border-[#00E5FF]" })}>
+            ENTER GOVERNANCE
+            <ArrowRight className="ml-2 h-5 w-5" />
           </Link>
-          <Link href="/about">
-            <Button variant="outline" size="lg" className="border-white text-white hover:bg-white hover:text-black font-bold text-lg px-8 py-6 rounded-none bg-transparent">
-              LEARN MORE
-            </Button>
+          <Link href="/about" className={buttonVariants({ variant: "outline", size: "lg", className: "border-white text-white hover:bg-white hover:text-black font-bold text-lg px-8 py-6 rounded-none bg-transparent" })}>
+            LEARN MORE
           </Link>
         </div>
       </section>
