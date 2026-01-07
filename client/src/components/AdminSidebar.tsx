@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Kanban, Settings, LogOut, User, FileText, HelpCircle } from "lucide-react";
+import { LayoutDashboard, Kanban, Settings, LogOut, User, FileText, HelpCircle, Bot } from "lucide-react";
 
 export function AdminSidebar({ className }: { className?: string }) {
   const [location] = useLocation();
@@ -24,6 +24,13 @@ export function AdminSidebar({ className }: { className?: string }) {
           <div className={`flex items-center gap-3 px-4 py-3 rounded-md cursor-pointer transition-colors ${isActive('/portfolio') ? 'bg-white text-black' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}`}>
             <Kanban className="w-5 h-5" />
             <span className="font-medium">Portfolio View</span>
+          </div>
+        </Link>
+
+        <Link href="/agent-mailbox">
+          <div className={`flex items-center gap-3 px-4 py-3 rounded-md cursor-pointer transition-colors ${isActive('/agent-mailbox') ? 'bg-[#00E5FF] text-black' : 'text-[#00E5FF] hover:text-[#00E5FF] hover:bg-[#00E5FF]/10'}`}>
+            <Bot className="w-5 h-5" />
+            <span className="font-medium">Agent Mailbox</span>
           </div>
         </Link>
 
