@@ -1,104 +1,198 @@
-import { Link } from "wouter";
-import { Button, buttonVariants } from "@/components/ui/button";
+import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, Activity, Globe, ShieldCheck, Database } from "lucide-react";
+import { Activity, Cpu, Database, Network, Users, Zap } from "lucide-react";
+import ControlPanel from "@/components/ControlPanel";
+import TimeTravelDebugger from "@/components/TimeTravelDebugger";
+import EvolutionaryLineage from "@/components/EvolutionaryLineage";
+import AuditLog from "@/components/AuditLog";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-cyan-500 selection:text-black overflow-hidden relative">
-      {/* Background Texture: Sonic Waves */}
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] opacity-20 pointer-events-none">
-        <img src="/images/SONA_Pattern_ThePulse.svg" alt="Sonic Pattern" className="w-full h-full object-cover opacity-30" />
+    <DashboardLayout>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-3xl font-bold text-foreground">SYSTEM OVERVIEW</h2>
+          <p className="text-muted-foreground mt-1">Real-time monitoring of the SONA Collective</p>
+        </div>
+        <div className="flex gap-4">
+          <div className="flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/30 text-primary text-sm">
+            <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+            SYSTEM HEALTHY
+          </div>
+        </div>
       </div>
 
-      {/* Hero Section */}
-      <section className="relative z-10 container mx-auto px-6 py-24 flex flex-col items-start justify-center min-h-[80vh]">
-        <div className="mb-8">
-          <img src="/images/SONA_Logo_Text_Vector.svg" alt="SONA" className="h-16 mb-6" />
-          <div className="h-1 w-24 bg-[#00E5FF] mb-8"></div>
-        </div>
+      {/* Key Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <MetricCard 
+          title="ACTIVE AGENTS" 
+          value="30" 
+          subtext="All systems nominal" 
+          icon={Users} 
+          color="text-primary" 
+        />
+        <MetricCard 
+          title="TASK VELOCITY" 
+          value="1,240" 
+          subtext="Tasks / Hour" 
+          icon={Zap} 
+          color="text-secondary" 
+        />
+        <MetricCard 
+          title="TOKEN USAGE" 
+          value="45.2M" 
+          subtext="Total processed" 
+          icon={Database} 
+          color="text-accent" 
+        />
+        <MetricCard 
+          title="AVG LATENCY" 
+          value="124ms" 
+          subtext="Response time" 
+          icon={Activity} 
+          color="text-foreground" 
+        />
+      </div>
+
+      {/* Main Dashboard Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
-        <h1 className="text-6xl md:text-8xl font-bold font-display tracking-tighter leading-none mb-6">
-          ONE WORD <br />
-          <span className="text-[#00E5FF]">IS ENOUGH</span>
-        </h1>
-        
-        <p className="text-xl md:text-2xl text-gray-400 max-w-2xl mb-12 font-light">
-          The first cultural sovereignty platform for the Lusophone world. 
-          Owning the narrative, from creation to consumption.
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <Link href="/governance" className={buttonVariants({ size: "lg", className: "bg-[#00E5FF] text-black hover:bg-cyan-400 font-bold text-lg px-8 py-6 rounded-none border border-[#00E5FF]" })}>
-            ENTER GOVERNANCE
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </Link>
-          <Link href="/about" className={buttonVariants({ variant: "outline", size: "lg", className: "border-white text-white hover:bg-white hover:text-black font-bold text-lg px-8 py-6 rounded-none bg-transparent" })}>
-            LEARN MORE
-          </Link>
+        {/* Control Panel & Time Travel (New Column) */}
+        <div className="space-y-6 lg:col-span-1 order-1 lg:order-1">
+          <ControlPanel />
+          <TimeTravelDebugger />
         </div>
-      </section>
 
-      {/* Strategic Pillars Section */}
-      <section className="border-t border-gray-900 bg-black/50 backdrop-blur-sm">
-        <div className="container mx-auto px-6 py-20">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            
-            {/* Pillar 1 */}
-            <div className="group">
-              <div className="mb-6 text-[#00E5FF]">
-                <ShieldCheck className="h-12 w-12" />
-              </div>
-              <h3 className="text-2xl font-display font-bold mb-4 group-hover:text-[#00E5FF] transition-colors">
-                Cultural Sovereignty
-              </h3>
-              <p className="text-gray-400 leading-relaxed">
-                Protecting and projecting Lusophone culture through verified ownership and blockchain-backed provenance.
-              </p>
+        {/* Center Column */}
+        <div className="space-y-6 lg:col-span-2 order-2 lg:order-2">
+          {/* Evolutionary Lineage */}
+          <div className="overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="min-w-[600px] sm:min-w-0">
+              <EvolutionaryLineage />
             </div>
+          </div>
 
-            {/* Pillar 2 */}
-            <div className="group">
-              <div className="mb-6 text-[#00E5FF]">
-                <Database className="h-12 w-12" />
-              </div>
-              <h3 className="text-2xl font-display font-bold mb-4 group-hover:text-[#00E5FF] transition-colors">
-                Data Ownership
-              </h3>
-              <p className="text-gray-400 leading-relaxed">
-                Reclaiming the value of cultural data. Artists and communities retain control over their digital footprint.
-              </p>
+          {/* Audit Log */}
+          <AuditLog />
+
+          {/* System Status */}
+          <Card className="cyber-card">
+          <CardHeader className="border-b border-primary/10 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Network className="w-5 h-5 text-primary" />
+              INTELLIGENCE CELLS STATUS
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <StatusRow label="CORE CELL" status="OPERATIONAL" load={45} />
+            <StatusRow label="CREATIVE CELL" status="OPERATIONAL" load={78} />
+            <StatusRow label="VISUAL CELL" status="PROCESSING" load={92} />
+            <StatusRow label="MARKET CELL" status="IDLE" load={12} />
+            <StatusRow label="USER CELL" status="OPERATIONAL" load={34} />
+            <StatusRow label="TECHNICAL CELL" status="MAINTENANCE" load={0} isWarning />
+          </CardContent>
+        </Card>
+
+        {/* Recent Alerts */}
+        <Card className="cyber-card">
+          <CardHeader className="border-b border-primary/10 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg text-accent">
+              <Activity className="w-5 h-5" />
+              RECENT ALERTS
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6 space-y-4">
+            <AlertItem 
+              time="10:42:15" 
+              level="WARN" 
+              message="High latency detected in Visual Cell" 
+            />
+            <AlertItem 
+              time="10:38:00" 
+              level="INFO" 
+              message="Evolution cycle #452 completed" 
+              color="text-primary"
+            />
+            <AlertItem 
+              time="10:15:22" 
+              level="CRIT" 
+              message="API Rate limit approaching (90%)" 
+              color="text-destructive"
+            />
+            <AlertItem 
+              time="09:55:10" 
+              level="INFO" 
+              message="New agent gene mutation accepted" 
+              color="text-secondary"
+            />
+          </CardContent>
+        </Card>
+
+        {/* Resource Usage */}
+        <Card className="cyber-card">
+          <CardHeader className="border-b border-primary/10 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Cpu className="w-5 h-5 text-secondary" />
+              RESOURCE CONSUMPTION
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="h-64 w-full bg-primary/5 border border-primary/10 flex items-center justify-center text-muted-foreground">
+              [ REAL-TIME METRICS CHART PLACEHOLDER ]
             </div>
+          </CardContent>
+        </Card>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
 
-            {/* Pillar 3 */}
-            <div className="group">
-              <div className="mb-6 text-[#00E5FF]">
-                <Globe className="h-12 w-12" />
-              </div>
-              <h3 className="text-2xl font-display font-bold mb-4 group-hover:text-[#00E5FF] transition-colors">
-                Global Scale
-              </h3>
-              <p className="text-gray-400 leading-relaxed">
-                Connecting 300M+ Lusophone speakers in a unified digital ecosystem. From Cape Verde to the world.
-              </p>
-            </div>
-
+function MetricCard({ title, value, subtext, icon: Icon, color }: any) {
+  return (
+    <Card className="cyber-card hover:bg-primary/5 transition-colors">
+      <CardContent className="p-6">
+        <div className="flex justify-between items-start">
+          <div>
+            <p className="text-xs font-bold text-muted-foreground tracking-wider">{title}</p>
+            <h3 className={`text-3xl font-bold mt-2 ${color}`}>{value}</h3>
+            <p className="text-xs text-muted-foreground mt-1">{subtext}</p>
+          </div>
+          <div className={`p-2 bg-background border border-primary/20 ${color}`}>
+            <Icon className="w-5 h-5" />
           </div>
         </div>
-      </section>
+      </CardContent>
+    </Card>
+  );
+}
 
-      {/* Footer */}
-      <footer className="border-t border-gray-900 py-12">
-        <div className="container mx-auto px-6 flex flex-col md:flex-row justify-between items-center">
-          <div className="flex items-center gap-4 mb-4 md:mb-0">
-            <img src="/images/SONA_Icon_TheRecord.svg" alt="SONA Icon" className="h-8 w-8" />
-            <span className="font-display font-bold text-lg tracking-widest">SONA</span>
-          </div>
-          <div className="text-gray-600 text-sm">
-            &copy; 2026 SONA. All rights reserved.
-          </div>
+function StatusRow({ label, status, load, isWarning }: any) {
+  return (
+    <div className="p-4 border border-primary/10 bg-background/50 flex justify-between items-center">
+      <div>
+        <p className="font-bold text-sm">{label}</p>
+        <div className="flex items-center gap-2 mt-1">
+          <div className={`w-2 h-2 rounded-full ${isWarning ? 'bg-accent animate-pulse' : 'bg-primary'}`} />
+          <span className="text-xs text-muted-foreground">{status}</span>
         </div>
-      </footer>
+      </div>
+      <div className="text-right">
+        <p className="text-xs text-muted-foreground">LOAD</p>
+        <p className={`font-mono font-bold ${load > 80 ? 'text-accent' : 'text-primary'}`}>{load}%</p>
+      </div>
+    </div>
+  );
+}
+
+function AlertItem({ time, level, message, color = "text-accent" }: any) {
+  return (
+    <div className="flex gap-3 items-start text-sm border-b border-primary/5 pb-2 last:border-0">
+      <span className="font-mono text-muted-foreground text-xs mt-0.5">{time}</span>
+      <div>
+        <span className={`font-bold text-xs px-1.5 py-0.5 border border-current ${color} mr-2`}>{level}</span>
+        <span className="text-foreground/80">{message}</span>
+      </div>
     </div>
   );
 }
