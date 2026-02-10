@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Brain, Shield, Zap, LayoutDashboard, Database, Settings, Terminal } from "lucide-react";
+import { Activity, Brain, Shield, Zap, LayoutDashboard, Database, Settings, Terminal, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
@@ -11,6 +11,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const navItems = [
     { icon: LayoutDashboard, label: "Overview", path: "/" },
+    { icon: Users, label: "Agent Collective", path: "/agents" },
     { icon: Brain, label: "Nexus AI", path: "/nexus" },
     { icon: Zap, label: "Evolution", path: "/evolution" },
     { icon: Shield, label: "Ethics", path: "/ethics" },
