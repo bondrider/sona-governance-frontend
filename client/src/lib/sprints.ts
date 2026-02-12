@@ -32,7 +32,7 @@ export const sprints: Sprint[] = [
     tasks: [
       { id: 'S1-T1', title: 'Deprecate prismaUnifiedIntentEngine.ts', status: 'completed', assignee: 'Manus' },
       { id: 'S1-T2', title: 'Create new IntentEngineAgentRealtime', status: 'in-progress', assignee: 'Manus' },
-      { id: 'S1-T3', title: 'Implement LLM function calling for extraction', status: 'pending', assignee: 'Manus' },
+      { id: 'S1-T3', title: 'Integrate IntentEngine with Nexus.ai for model-agnostic extraction', status: 'pending', assignee: 'Manus' },
       { id: 'S1-T4', title: 'Integrate IntentEngineAgentRealtime with CreationFlowAgent', status: 'pending', assignee: 'Manus' },
       { id: 'S1-T5', title: 'Write 10 UAT scenarios for extraction accuracy', status: 'pending', assignee: 'QA Bot' },
     ]

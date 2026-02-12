@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1770928333612,
+      "tag": "0000_mixed_captain_cross",
+      "breakpoints": true
+    }
+  ]
+}

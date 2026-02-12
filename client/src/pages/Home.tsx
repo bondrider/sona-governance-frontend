@@ -1,14 +1,24 @@
+import { useAuth } from "@/_core/hooks/useAuth";
 import { AntiDriftPanel } from "@/components/AntiDriftPanel";
+import { DriftAlertSystem } from "@/components/DriftAlertSystem";
 import { RoadmapTimeline } from "@/components/RoadmapTimeline";
 import { SprintCard } from "@/components/SprintCard";
+import { SprintProgressRadial } from "@/components/SprintProgressRadial";
+import { VelocityChart } from "@/components/VelocityChart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sprints } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard } from "lucide-react";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut } from "lucide-react";
+import { getLoginUrl } from "@/const";
 
 export default function Home() {
+  const { user, isAuthenticated, logout } = useAuth();
+
   const activeSprint = sprints.find(s => s.status === 'active');
   const plannedSprints = sprints.filter(s => s.status === 'planned');
+  const totalTasks = sprints.reduce((acc, s) => acc + s.tasks.length, 0);
+  const completedTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'completed').length, 0);
+  const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
@@ -32,10 +42,25 @@ export default function Home() {
               <LayoutDashboard className="w-4 h-4 mr-2" />
               Dashboard
             </Button>
-            <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
-              <Github className="w-4 h-4 mr-2" />
-              Repository
+            <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5" asChild>
+              <a href="https://github.com/bondrider/sonamusic" target="_blank" rel="noopener noreferrer">
+                <Github className="w-4 h-4 mr-2" />
+                Repository
+              </a>
             </Button>
+            {isAuthenticated ? (
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={() => logout()}>
+                <LogOut className="w-4 h-4 mr-2" />
+                {user?.name || 'Logout'}
+              </Button>
+            ) : (
+              <Button variant="default" size="sm" asChild>
+                <a href={getLoginUrl()}>
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Login
+                </a>
+              </Button>
+            )}
           </nav>
         </div>
       </header>
@@ -64,7 +89,7 @@ export default function Home() {
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Drifts Fixed</div>
             </div>
             <div className="glass-panel p-4 rounded-lg text-center min-w-[120px]">
-              <div className="text-3xl font-mono font-bold text-green-400">15%</div>
+              <div className="text-3xl font-mono font-bold text-green-400">{overallProgress}%</div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Overall</div>
             </div>
           </div>
@@ -75,11 +100,17 @@ export default function Home() {
           <RoadmapTimeline sprints={sprints} />
         </section>
 
+        {/* Velocity & Overview Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <VelocityChart />
+          <SprintProgressRadial />
+        </div>
+
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
-          {/* Left Column: Active Sprint & Anti-Drift Panel */}
-          <div className="lg:col-span-4 space-y-8">
+          {/* Left Column: Active Sprint, Drift Alert & Anti-Drift Panel */}
+          <div className="lg:col-span-4 space-y-6">
             <div className="space-y-4">
               <h2 className="text-xl font-display font-bold flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
@@ -87,6 +118,9 @@ export default function Home() {
               </h2>
               {activeSprint && <SprintCard sprint={activeSprint} isActive={true} />}
             </div>
+            
+            {/* Drift Alert System */}
+            <DriftAlertSystem />
             
             <AntiDriftPanel />
           </div>
