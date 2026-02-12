@@ -3,7 +3,14 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
-import { saveAIInsight, getAIInsightsHistory as getAIHistory, saveObjective, getObjectives, updateObjective, deleteObjective } from "./db";
+import {
+  saveAIInsight, getAIInsightsHistory as getAIHistory, saveObjective, getObjectives, updateObjective, deleteObjective,
+  saveBucketItem, getBucketList, updateBucketItem, deleteBucketItem, voteBucketItem,
+  saveVersion, getVersions, getVersionByTag, updateVersion, deleteVersion, getObjectivesByVersion,
+  saveDocument, getDocuments, updateDocument, archiveDocument,
+  saveContextSnapshot, getContextSnapshots, getLatestSnapshot,
+  savePromptTemplate, getPromptTemplates, updatePromptTemplate, incrementPromptUsage, deletePromptTemplate,
+} from "./db";
 import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════
@@ -11,8 +18,8 @@ import { z } from "zod";
 // ═══════════════════════════════════════════════════════
 
 const SPRINT_SUMMARY = `SONA Collective Sprint Tracker — 16 sprints across 3 horizons:
-HORIZON 1 (Stabilization): S1 Intent Engine v2, S2 Socratic Engine Consolidation, S3 Shared Ontology Freeze
-HORIZON 2 (Consolidation): S4 VORA v3 Architecture, S5 Emotional Processing Pipeline, S6 Agent Memory Architecture, S7 Agent Lifecycle Manager, S8 API Contract Registry
+HORIZON 1 (Stabilization): S1 Intent Engine v2, S2 VORA Foundation, S3 VORA Integration
+HORIZON 2 (Consolidation): S4 Socratic Engine Consolidation, S5 Emotional Processing Pipeline, S6 Agent Memory Architecture, S7 Agent Lifecycle Manager, S8 API Contract Registry
 HORIZON 3 (Evolution): S9 Governance Dashboard v2, S10 Collective Observability Platform, S11 IP & Patent Documentation, S12 Canonical Agent Taxonomy, S13 Shared Component Library, S14 Cognitive Architecture Enhancement, S15 Evolutionary Fitness & Governance, S16 Autopoietic Self-Governance
 
 Key components: 38 autonomous agents, NexusAgent (LLM gateway), VORAEngine (8 dimensions), IntentEngine (being unified), MaestroSquadCoordinator, SharedOntology, SwarmHealingManager.
@@ -45,83 +52,58 @@ interface GitHubSyncResult {
 }
 
 async function fetchGitHubIssues(repo: string): Promise<GitHubIssue[]> {
-  // Use GitHub REST API — supports both public and private repos with token
   try {
     const headers: Record<string, string> = {
       'Accept': 'application/vnd.github.v3+json',
       'User-Agent': 'SONA-Sprint-Tracker/1.0',
     };
-    // Use GitHub token from environment for private repos and higher rate limits
     const ghToken = process.env.GITHUB_TOKEN;
-    if (ghToken) {
-      headers['Authorization'] = `Bearer ${ghToken}`;
-    }
+    if (ghToken) headers['Authorization'] = `Bearer ${ghToken}`;
     const response = await fetch(
       `https://api.github.com/repos/${repo}/issues?state=all&per_page=100&sort=updated`,
       { headers }
     );
-
-    if (!response.ok) {
-      console.warn(`[GitHub] Failed to fetch issues from ${repo}: ${response.status}`);
-      return [];
-    }
-
-    const data = await response.json();
-    return data as GitHubIssue[];
-  } catch (error) {
-    console.warn(`[GitHub] Error fetching issues from ${repo}:`, error);
-    return [];
-  }
+    if (!response.ok) { console.warn(`[GitHub] Failed: ${response.status}`); return []; }
+    return await response.json() as GitHubIssue[];
+  } catch (error) { console.warn(`[GitHub] Error:`, error); return []; }
 }
 
 function matchIssuesToSprints(issues: GitHubIssue[]): GitHubSyncResult['sprintMatches'] {
   const sprintPatterns = [
-    { id: 'S1', patterns: ['intent engine', 'intent-engine', 'nexus', 'function calling', 'llm extraction'] },
-    { id: 'S2', patterns: ['socratic', 'dialogue', 'conversational'] },
-    { id: 'S3', patterns: ['ontology', 'shared vocabulary', 'taxonomy'] },
-    { id: 'S4', patterns: ['vora', 'dimensional', 'evaluation'] },
+    { id: 'S1', patterns: ['intent engine', 'nexus', 'function calling', 'llm extraction'] },
+    { id: 'S2', patterns: ['vora foundation', 'vora agent'] },
+    { id: 'S3', patterns: ['vora integration', 'emotional arc'] },
+    { id: 'S4', patterns: ['socratic', 'dialogue', 'conversational'] },
     { id: 'S5', patterns: ['emotion', 'emotional', 'sentiment', 'affect'] },
     { id: 'S6', patterns: ['memory', 'episodic', 'agent memory'] },
     { id: 'S7', patterns: ['lifecycle', 'agent lifecycle', 'deprecation'] },
     { id: 'S8', patterns: ['api contract', 'schema validation', 'openapi'] },
     { id: 'S9', patterns: ['governance', 'dashboard', 'governance ui'] },
-    { id: 'S10', patterns: ['observability', 'monitoring', 'telemetry', 'tracing'] },
-    { id: 'S11', patterns: ['patent', 'ip', 'intellectual property', 'prior art'] },
+    { id: 'S10', patterns: ['observability', 'monitoring', 'telemetry'] },
+    { id: 'S11', patterns: ['patent', 'ip', 'intellectual property'] },
     { id: 'S12', patterns: ['taxonomy', 'intelligence cell', 'canonical'] },
-    { id: 'S13', patterns: ['shared component', 'component library', 'ui library'] },
-    { id: 'S14', patterns: ['cognitive', 'architecture', 'brain-inspired'] },
+    { id: 'S13', patterns: ['shared component', 'component library'] },
+    { id: 'S14', patterns: ['cognitive', 'brain-inspired'] },
     { id: 'S15', patterns: ['evolutionary', 'fitness', 'governance protocol'] },
-    { id: 'S16', patterns: ['autopoietic', 'self-governance', 'autonomous governance'] },
+    { id: 'S16', patterns: ['autopoietic', 'self-governance'] },
   ];
-
   const matches: GitHubSyncResult['sprintMatches'] = [];
-
   for (const issue of issues) {
     const titleLower = issue.title.toLowerCase();
     const bodyLower = (issue.body || '').toLowerCase();
     const labelsLower = issue.labels.map(l => l.name.toLowerCase());
-
     for (const sprint of sprintPatterns) {
-      const matched = sprint.patterns.some(
-        p => titleLower.includes(p) || bodyLower.includes(p) || labelsLower.some(l => l.includes(p))
-      );
-      if (matched) {
-        matches.push({
-          sprintId: sprint.id,
-          issueNumber: issue.number,
-          title: issue.title,
-          state: issue.state,
-        });
-        break; // One issue per sprint match
+      if (sprint.patterns.some(p => titleLower.includes(p) || bodyLower.includes(p) || labelsLower.some(l => l.includes(p)))) {
+        matches.push({ sprintId: sprint.id, issueNumber: issue.number, title: issue.title, state: issue.state });
+        break;
       }
     }
   }
-
   return matches;
 }
 
 // ═══════════════════════════════════════════════════════
-// AI INSIGHTS ENGINE
+// AI INSIGHTS ENGINE (types)
 // ═══════════════════════════════════════════════════════
 
 interface AIInsight {
@@ -133,18 +115,14 @@ interface AIInsight {
   recommendation: string;
   affectedSprints: string[];
   scientificBasis: string;
-  newTask?: {
-    sprintId: string;
-    taskTitle: string;
-    rationale: string;
-  };
+  newTask?: { sprintId: string; taskTitle: string; rationale: string; };
 }
 
 interface AIInsightsResult {
   generatedAt: string;
   insights: AIInsight[];
   overallAssessment: string;
-  riskScore: number; // 0-100
+  riskScore: number;
   maturityLevel: string;
   nextPriorityActions: string[];
 }
@@ -156,9 +134,7 @@ export const appRouter = router({
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
 
@@ -167,32 +143,19 @@ export const appRouter = router({
   // ═══════════════════════════════════════════════════════
   github: router({
     syncIssues: publicProcedure
-      .input(z.object({
-        repos: z.array(z.string()).default(['bondrider/sonamusic', 'bondrider/sona-governance-frontend']),
-      }))
+      .input(z.object({ repos: z.array(z.string()).default(['bondrider/sonamusic', 'bondrider/sona-governance-frontend']) }))
       .query(async ({ input }) => {
         const results: GitHubSyncResult[] = [];
-
         for (const repo of input.repos) {
           const issues = await fetchGitHubIssues(repo);
-          const openIssues = issues.filter(i => i.state === 'open');
-          const closedIssues = issues.filter(i => i.state === 'closed');
-          const sprintMatches = matchIssuesToSprints(issues);
-
           results.push({
-            repo,
-            issues: issues.slice(0, 50), // Limit to 50 most recent
-            totalOpen: openIssues.length,
-            totalClosed: closedIssues.length,
-            sprintMatches,
+            repo, issues: issues.slice(0, 50),
+            totalOpen: issues.filter(i => i.state === 'open').length,
+            totalClosed: issues.filter(i => i.state === 'closed').length,
+            sprintMatches: matchIssuesToSprints(issues),
           });
         }
-
-        return {
-          syncedAt: new Date().toISOString(),
-          repos: results,
-          totalMatches: results.reduce((acc, r) => acc + r.sprintMatches.length, 0),
-        };
+        return { syncedAt: new Date().toISOString(), repos: results, totalMatches: results.reduce((acc, r) => acc + r.sprintMatches.length, 0) };
       }),
   }),
 
@@ -200,386 +163,295 @@ export const appRouter = router({
   // AI INSIGHTS ENGINE
   // ═══════════════════════════════════════════════════════
   aiInsights: router({
-    // Sprint-level quick analysis for pop-up cards
     analyzeSprint: publicProcedure
       .input(z.object({
-        sprintId: z.string(),
-        sprintName: z.string(),
-        sprintFocus: z.string(),
-        sprintProgress: z.number(),
-        sprintHorizon: z.string(),
-        taskCount: z.number(),
-        completedCount: z.number(),
-        blockedCount: z.number(),
+        sprintId: z.string(), sprintName: z.string(), sprintFocus: z.string(),
+        sprintProgress: z.number(), sprintHorizon: z.string(),
+        taskCount: z.number(), completedCount: z.number(), blockedCount: z.number(),
       }))
       .mutation(async ({ input }) => {
         try {
           const response = await invokeLLM({
             messages: [
-              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON with this exact schema:
-{"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentence analysis", "strengths": ["str1", "str2"], "concerns": ["concern1", "concern2"], "recommendation": "One key actionable recommendation", "scientificInsight": "One relevant insight from neuroscience, CAS, cybernetics, or game theory"}` },
+              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory"}` },
               { role: 'user', content: `Analyze sprint ${input.sprintId} — ${input.sprintName}:\nFocus: ${input.sprintFocus}\nHorizon: ${input.sprintHorizon}\nProgress: ${input.sprintProgress}% (${input.completedCount}/${input.taskCount} tasks, ${input.blockedCount} blocked)\n\nContext: ${SPRINT_SUMMARY}` },
             ],
-            response_format: {
-              type: 'json_schema',
-              json_schema: {
-                name: 'sprint_analysis',
-                strict: true,
-                schema: {
-                  type: 'object',
-                  properties: {
-                    healthScore: { type: 'number' },
-                    riskLevel: { type: 'string' },
-                    summary: { type: 'string' },
-                    strengths: { type: 'array', items: { type: 'string' } },
-                    concerns: { type: 'array', items: { type: 'string' } },
-                    recommendation: { type: 'string' },
-                    scientificInsight: { type: 'string' },
-                  },
-                  required: ['healthScore', 'riskLevel', 'summary', 'strengths', 'concerns', 'recommendation', 'scientificInsight'],
-                  additionalProperties: false,
-                },
-              },
-            },
+            response_format: { type: 'json_schema', json_schema: { name: 'sprint_analysis', strict: true, schema: {
+              type: 'object',
+              properties: { healthScore: { type: 'number' }, riskLevel: { type: 'string' }, summary: { type: 'string' }, strengths: { type: 'array', items: { type: 'string' } }, concerns: { type: 'array', items: { type: 'string' } }, recommendation: { type: 'string' }, scientificInsight: { type: 'string' } },
+              required: ['healthScore', 'riskLevel', 'summary', 'strengths', 'concerns', 'recommendation', 'scientificInsight'], additionalProperties: false,
+            } } },
           });
           const content = response.choices[0]?.message?.content;
           if (!content || typeof content !== 'string') throw new Error('Empty response');
           return JSON.parse(content);
         } catch (error) {
-          console.error('[AI] Sprint analysis failed:', error);
-          return {
-            healthScore: 50,
-            riskLevel: 'medium',
-            summary: `Sprint ${input.sprintId} analysis temporarily unavailable.`,
-            strengths: ['Sprint is defined in the SSOT'],
-            concerns: ['AI analysis service temporarily unavailable'],
-            recommendation: 'Retry analysis when the AI service is available.',
-            scientificInsight: 'Complex systems require continuous monitoring (Cybernetics — Ashby\'s Law of Requisite Variety).',
-          };
+          return { healthScore: 50, riskLevel: 'medium', summary: `Sprint ${input.sprintId} analysis temporarily unavailable.`, strengths: ['Sprint is defined in the SSOT'], concerns: ['AI analysis service temporarily unavailable'], recommendation: 'Retry analysis when the AI service is available.', scientificInsight: 'Complex systems require continuous monitoring (Cybernetics — Ashby\'s Law of Requisite Variety).' };
         }
       }),
 
-    // Project evolution analysis
-    analyzeEvolution: publicProcedure
-      .mutation(async () => {
-        try {
-          const response = await invokeLLM({
-            messages: [
-              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Analyze the overall project evolution trajectory. Return JSON with this exact schema:
-{"evolutionPhase": "string describing current phase", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
-              { role: 'user', content: `Analyze the evolution of the SONA Collective project:\n\n${SPRINT_SUMMARY}\n\nProvide a comprehensive evolution analysis covering maturity, trajectory, technical debt, and 6-month projection.` },
-            ],
-            response_format: {
-              type: 'json_schema',
-              json_schema: {
-                name: 'evolution_analysis',
-                strict: true,
-                schema: {
-                  type: 'object',
-                  properties: {
-                    evolutionPhase: { type: 'string' },
-                    maturityScore: { type: 'number' },
-                    trajectoryDirection: { type: 'string' },
-                    milestones: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, status: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'status', 'impact'], additionalProperties: false } },
-                    technicalDebt: { type: 'object', properties: { score: { type: 'number' }, hotspots: { type: 'array', items: { type: 'string' } } }, required: ['score', 'hotspots'], additionalProperties: false },
-                    architecturalHealth: { type: 'object', properties: { score: { type: 'number' }, strengths: { type: 'array', items: { type: 'string' } }, weaknesses: { type: 'array', items: { type: 'string' } } }, required: ['score', 'strengths', 'weaknesses'], additionalProperties: false },
-                    teamVelocityAssessment: { type: 'string' },
-                    sixMonthProjection: { type: 'string' },
-                    criticalPathAnalysis: { type: 'string' },
-                    innovationIndex: { type: 'number' },
-                  },
-                  required: ['evolutionPhase', 'maturityScore', 'trajectoryDirection', 'milestones', 'technicalDebt', 'architecturalHealth', 'teamVelocityAssessment', 'sixMonthProjection', 'criticalPathAnalysis', 'innovationIndex'],
-                  additionalProperties: false,
-                },
-              },
+    analyzeEvolution: publicProcedure.mutation(async () => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
+            { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${SPRINT_SUMMARY}` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'evolution_analysis', strict: true, schema: {
+            type: 'object',
+            properties: {
+              evolutionPhase: { type: 'string' }, maturityScore: { type: 'number' }, trajectoryDirection: { type: 'string' },
+              milestones: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, status: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'status', 'impact'], additionalProperties: false } },
+              technicalDebt: { type: 'object', properties: { score: { type: 'number' }, hotspots: { type: 'array', items: { type: 'string' } } }, required: ['score', 'hotspots'], additionalProperties: false },
+              architecturalHealth: { type: 'object', properties: { score: { type: 'number' }, strengths: { type: 'array', items: { type: 'string' } }, weaknesses: { type: 'array', items: { type: 'string' } } }, required: ['score', 'strengths', 'weaknesses'], additionalProperties: false },
+              teamVelocityAssessment: { type: 'string' }, sixMonthProjection: { type: 'string' }, criticalPathAnalysis: { type: 'string' }, innovationIndex: { type: 'number' },
             },
-          });
-          const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty response');
-          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
-        } catch (error) {
-          console.error('[AI] Evolution analysis failed:', error);
-          return {
-            evolutionPhase: 'Analysis unavailable',
-            maturityScore: 0,
-            trajectoryDirection: 'stable',
-            milestones: [],
-            technicalDebt: { score: 0, hotspots: [] },
-            architecturalHealth: { score: 0, strengths: [], weaknesses: [] },
-            teamVelocityAssessment: 'Unavailable',
-            sixMonthProjection: 'Unavailable',
-            criticalPathAnalysis: 'Unavailable',
-            innovationIndex: 0,
-            generatedAt: new Date().toISOString(),
-          };
-        }
-      }),
-
-    // Objectives inference and gap analysis
-    inferObjectives: publicProcedure
-      .input(z.object({
-        existingObjectives: z.array(z.object({
-          id: z.string(),
-          title: z.string(),
-          description: z.string(),
-          category: z.string(),
-        })).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const existingCtx = input.existingObjectives?.length
-          ? `\n\nExisting user-defined objectives:\n${input.existingObjectives.map(o => `- [${o.category}] ${o.title}: ${o.description}`).join('\n')}`
-          : '';
-        try {
-          const response = await invokeLLM({
-            messages: [
-              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Infer project objectives from the sprint data and perform gap analysis. Return JSON with this exact schema:
-{"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
-              { role: 'user', content: `Based on the SONA Collective sprint data, infer the project's strategic objectives and perform a gap analysis:\n\n${SPRINT_SUMMARY}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps between objectives and sprints, and flag any misaligned sprints.` },
-            ],
-            response_format: {
-              type: 'json_schema',
-              json_schema: {
-                name: 'objectives_analysis',
-                strict: true,
-                schema: {
-                  type: 'object',
-                  properties: {
-                    inferredObjectives: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, priority: { type: 'string' }, alignedSprints: { type: 'array', items: { type: 'string' } }, completionEstimate: { type: 'number' }, gaps: { type: 'array', items: { type: 'object', properties: { description: { type: 'string' }, severity: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedTask: { type: 'string' } }, required: ['description', 'severity', 'suggestedSprint', 'suggestedTask'], additionalProperties: false } } }, required: ['id', 'title', 'description', 'category', 'priority', 'alignedSprints', 'completionEstimate', 'gaps'], additionalProperties: false } },
-                    overallAlignment: { type: 'number' },
-                    misalignedSprints: { type: 'array', items: { type: 'object', properties: { sprintId: { type: 'string' }, reason: { type: 'string' }, suggestedRealignment: { type: 'string' } }, required: ['sprintId', 'reason', 'suggestedRealignment'], additionalProperties: false } },
-                    missingObjectives: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, rationale: { type: 'string' }, suggestedCategory: { type: 'string' } }, required: ['title', 'rationale', 'suggestedCategory'], additionalProperties: false } },
-                  },
-                  required: ['inferredObjectives', 'overallAlignment', 'misalignedSprints', 'missingObjectives'],
-                  additionalProperties: false,
-                },
-              },
-            },
-          });
-          const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty response');
-          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
-        } catch (error) {
-          console.error('[AI] Objectives analysis failed:', error);
-          return {
-            inferredObjectives: [],
-            overallAlignment: 0,
-            misalignedSprints: [],
-            missingObjectives: [],
-            generatedAt: new Date().toISOString(),
-          };
-        }
-      }),
-
-    // Full project analysis (existing)
-    analyze: publicProcedure
-      .input(z.object({
-        sprintContext: z.string().optional(),
-        focusArea: z.enum(['all', 'architecture', 'process', 'risk', 'governance']).default('all'),
-      }))
-      .mutation(async ({ input }) => {
-        const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the SONA Collective — a multi-agent music creation ecosystem. You are an expert in:
-1. **Neuroscience & NLP**: Brain-inspired architectures, cognitive load theory, neural plasticity applied to agent design
-2. **Complex Adaptive Systems (CAS)**: Emergence, self-organization, fitness landscapes, autopoiesis
-3. **Cybernetics**: Feedback loops, requisite variety (Ashby), homeostasis in distributed systems
-4. **Evolutionary Biology**: Selection pressure, genetic drift, speciation applied to agent evolution
-5. **Game Theory**: Nash equilibria, mechanism design for multi-agent coordination
-6. **Information Theory**: Shannon entropy for measuring system complexity and communication efficiency
-7. **Prompt Engineering**: Chain-of-thought, tree-of-thought, meta-cognitive prompting for LLM-based agents
-8. **Agentic AI**: Agent orchestration frameworks, hierarchical planning, tool use, self-reflection loops
-
-Your task is to analyze the current state of the SONA Collective project and provide constructive, actionable insights. Each insight must:
-- Be grounded in one of the scientific disciplines above
-- Reference specific components or agents in the SONA architecture
-- Propose a concrete new task that can be added to the SSOT roadmap
-- Be honest and critical — identify real risks, not just praise
-
-Return your analysis as a JSON object matching this exact schema:
-{
-  "overallAssessment": "2-3 sentence assessment of project health",
-  "riskScore": <number 0-100, where 100 is highest risk>,
-  "maturityLevel": "one of: embryonic, emerging, developing, maturing, mature",
-  "insights": [
-    {
-      "id": "AI-<number>",
-      "category": "architecture|process|risk|opportunity|governance",
-      "severity": "critical|high|medium|info",
-      "title": "Short title",
-      "analysis": "Detailed analysis paragraph",
-      "recommendation": "Specific actionable recommendation",
-      "affectedSprints": ["S1", "S2"],
-      "scientificBasis": "Which scientific discipline and principle supports this insight",
-      "newTask": {
-        "sprintId": "S<number>",
-        "taskTitle": "Concrete task title",
-        "rationale": "Why this task matters"
+            required: ['evolutionPhase', 'maturityScore', 'trajectoryDirection', 'milestones', 'technicalDebt', 'architecturalHealth', 'teamVelocityAssessment', 'sixMonthProjection', 'criticalPathAnalysis', 'innovationIndex'], additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch {
+        return { evolutionPhase: 'Analysis unavailable', maturityScore: 0, trajectoryDirection: 'stable', milestones: [], technicalDebt: { score: 0, hotspots: [] }, architecturalHealth: { score: 0, strengths: [], weaknesses: [] }, teamVelocityAssessment: 'Unavailable', sixMonthProjection: 'Unavailable', criticalPathAnalysis: 'Unavailable', innovationIndex: 0, generatedAt: new Date().toISOString() };
       }
-    }
-  ],
-  "nextPriorityActions": ["action1", "action2", "action3"]
-}
+    }),
 
-Generate exactly 5-7 insights. Be specific, not generic.`;
+    inferObjectives: publicProcedure
+      .input(z.object({ existingObjectives: z.array(z.object({ id: z.string(), title: z.string(), description: z.string(), category: z.string() })).optional() }))
+      .mutation(async ({ input }) => {
+        const existingCtx = input.existingObjectives?.length ? `\n\nExisting objectives:\n${input.existingObjectives.map(o => `- [${o.category}] ${o.title}: ${o.description}`).join('\n')}` : '';
+        try {
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
+              { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${SPRINT_SUMMARY}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
+            ],
+            response_format: { type: 'json_schema', json_schema: { name: 'objectives_analysis', strict: true, schema: {
+              type: 'object',
+              properties: {
+                inferredObjectives: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, priority: { type: 'string' }, alignedSprints: { type: 'array', items: { type: 'string' } }, completionEstimate: { type: 'number' }, gaps: { type: 'array', items: { type: 'object', properties: { description: { type: 'string' }, severity: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedTask: { type: 'string' } }, required: ['description', 'severity', 'suggestedSprint', 'suggestedTask'], additionalProperties: false } } }, required: ['id', 'title', 'description', 'category', 'priority', 'alignedSprints', 'completionEstimate', 'gaps'], additionalProperties: false } },
+                overallAlignment: { type: 'number' },
+                misalignedSprints: { type: 'array', items: { type: 'object', properties: { sprintId: { type: 'string' }, reason: { type: 'string' }, suggestedRealignment: { type: 'string' } }, required: ['sprintId', 'reason', 'suggestedRealignment'], additionalProperties: false } },
+                missingObjectives: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, rationale: { type: 'string' }, suggestedCategory: { type: 'string' } }, required: ['title', 'rationale', 'suggestedCategory'], additionalProperties: false } },
+              },
+              required: ['inferredObjectives', 'overallAlignment', 'misalignedSprints', 'missingObjectives'], additionalProperties: false,
+            } } },
+          });
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty');
+          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        } catch { return { inferredObjectives: [], overallAlignment: 0, misalignedSprints: [], missingObjectives: [], generatedAt: new Date().toISOString() }; }
+      }),
 
-        const userPrompt = `${SPRINT_SUMMARY}
-
-${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}
-
-Focus area: ${input.focusArea}
-
-Analyze the current state of the SONA Collective and provide your strategic insights. Be critical and constructive. Each insight must propose a new task for the SSOT roadmap.`;
-
+    analyze: publicProcedure
+      .input(z.object({ sprintContext: z.string().optional(), focusArea: z.enum(['all', 'architecture', 'process', 'risk', 'governance']).default('all') }))
+      .mutation(async ({ input }) => {
+        const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Expert in: Neuroscience & NLP, CAS, Cybernetics, Evolutionary Biology, Game Theory, Information Theory, Prompt Engineering, Agentic AI. Analyze the project and provide 5-7 constructive insights. Return JSON: {"overallAssessment": "string", "riskScore": <0-100>, "maturityLevel": "embryonic|emerging|developing|maturing|mature", "insights": [{"id": "AI-N", "category": "architecture|process|risk|opportunity|governance", "severity": "critical|high|medium|info", "title": "string", "analysis": "string", "recommendation": "string", "affectedSprints": ["S1"], "scientificBasis": "string", "newTask": {"sprintId": "SN", "taskTitle": "string", "rationale": "string"}}], "nextPriorityActions": ["string"]}`;
         try {
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: systemPrompt },
-              { role: 'user', content: userPrompt },
+              { role: 'user', content: `${SPRINT_SUMMARY}\n\n${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}\n\nFocus area: ${input.focusArea}` },
             ],
-            response_format: {
-              type: 'json_schema',
-              json_schema: {
-                name: 'ai_insights_response',
-                strict: true,
-                schema: {
-                  type: 'object',
-                  properties: {
-                    overallAssessment: { type: 'string' },
-                    riskScore: { type: 'number' },
-                    maturityLevel: { type: 'string' },
-                    insights: {
-                      type: 'array',
-                      items: {
-                        type: 'object',
-                        properties: {
-                          id: { type: 'string' },
-                          category: { type: 'string' },
-                          severity: { type: 'string' },
-                          title: { type: 'string' },
-                          analysis: { type: 'string' },
-                          recommendation: { type: 'string' },
-                          affectedSprints: { type: 'array', items: { type: 'string' } },
-                          scientificBasis: { type: 'string' },
-                          newTask: {
-                            type: 'object',
-                            properties: {
-                              sprintId: { type: 'string' },
-                              taskTitle: { type: 'string' },
-                              rationale: { type: 'string' },
-                            },
-                            required: ['sprintId', 'taskTitle', 'rationale'],
-                            additionalProperties: false,
-                          },
-                        },
-                        required: ['id', 'category', 'severity', 'title', 'analysis', 'recommendation', 'affectedSprints', 'scientificBasis', 'newTask'],
-                        additionalProperties: false,
-                      },
-                    },
-                    nextPriorityActions: { type: 'array', items: { type: 'string' } },
-                  },
-                  required: ['overallAssessment', 'riskScore', 'maturityLevel', 'insights', 'nextPriorityActions'],
-                  additionalProperties: false,
-                },
+            response_format: { type: 'json_schema', json_schema: { name: 'ai_insights_response', strict: true, schema: {
+              type: 'object',
+              properties: {
+                overallAssessment: { type: 'string' }, riskScore: { type: 'number' }, maturityLevel: { type: 'string' },
+                insights: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, category: { type: 'string' }, severity: { type: 'string' }, title: { type: 'string' }, analysis: { type: 'string' }, recommendation: { type: 'string' }, affectedSprints: { type: 'array', items: { type: 'string' } }, scientificBasis: { type: 'string' }, newTask: { type: 'object', properties: { sprintId: { type: 'string' }, taskTitle: { type: 'string' }, rationale: { type: 'string' } }, required: ['sprintId', 'taskTitle', 'rationale'], additionalProperties: false } }, required: ['id', 'category', 'severity', 'title', 'analysis', 'recommendation', 'affectedSprints', 'scientificBasis', 'newTask'], additionalProperties: false } },
+                nextPriorityActions: { type: 'array', items: { type: 'string' } },
               },
-            },
+              required: ['overallAssessment', 'riskScore', 'maturityLevel', 'insights', 'nextPriorityActions'], additionalProperties: false,
+            } } },
           });
-
           const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') {
-            throw new Error('Empty LLM response');
-          }
-
+          if (!content || typeof content !== 'string') throw new Error('Empty');
           const parsed = JSON.parse(content) as AIInsightsResult;
-          const result = {
-            ...parsed,
-            generatedAt: new Date().toISOString(),
-          };
-
-          // Persist to database
-          try {
-            await saveAIInsight({
-              analysisType: input.focusArea || 'all',
-              healthScore: 100 - parsed.riskScore,
-              riskLevel: parsed.riskScore > 75 ? 'critical' : parsed.riskScore > 50 ? 'high' : parsed.riskScore > 25 ? 'medium' : 'low',
-              insightsCount: parsed.insights.length,
-              newTasksProposed: parsed.insights.filter((i: AIInsight) => i.newTask).length,
-              payload: result,
-            });
-          } catch (e) {
-            console.warn('[AI] Failed to persist insight:', e);
-          }
-
+          const result = { ...parsed, generatedAt: new Date().toISOString() };
+          try { await saveAIInsight({ analysisType: input.focusArea || 'all', healthScore: 100 - parsed.riskScore, riskLevel: parsed.riskScore > 75 ? 'critical' : parsed.riskScore > 50 ? 'high' : parsed.riskScore > 25 ? 'medium' : 'low', insightsCount: parsed.insights.length, newTasksProposed: parsed.insights.filter((i: AIInsight) => i.newTask).length, payload: result }); } catch (e) { console.warn('[AI] Failed to persist:', e); }
           return result;
-        } catch (error) {
-          console.error('[AI Insights] LLM analysis failed:', error);
-          // Return a fallback response
-          return {
-            generatedAt: new Date().toISOString(),
-            overallAssessment: 'AI analysis temporarily unavailable. The SONA Collective has 16 sprints across 3 horizons with 38 autonomous agents requiring coordination.',
-            riskScore: 55,
-            maturityLevel: 'emerging',
-            insights: [],
-            nextPriorityActions: [
-              'Complete S1 Intent Engine unification as critical path item',
-              'Resolve the 22 inconsistent Intelligence Cell names in S12',
-              'Establish API contract registry (S8) before adding more agents',
-            ],
-          } as AIInsightsResult;
+        } catch {
+          return { generatedAt: new Date().toISOString(), overallAssessment: 'AI analysis temporarily unavailable.', riskScore: 55, maturityLevel: 'emerging', insights: [], nextPriorityActions: ['Complete S1 Intent Engine unification', 'Resolve 22 inconsistent Intelligence Cell names in S12', 'Establish API contract registry (S8)'] } as AIInsightsResult;
         }
       }),
   }),
 
   // ═══════════════════════════════════════════════════════
-  // AI INSIGHTS HISTORY (persisted)
+  // AI INSIGHTS HISTORY
   // ═══════════════════════════════════════════════════════
   insightsHistory: router({
-    list: publicProcedure
-      .input(z.object({ limit: z.number().default(20) }))
-      .query(async ({ input }) => {
-        return getAIHistory(input.limit);
-      }),
+    list: publicProcedure.input(z.object({ limit: z.number().default(20) })).query(async ({ input }) => getAIHistory(input.limit)),
   }),
 
   // ═══════════════════════════════════════════════════════
   // STRATEGIC OBJECTIVES (persisted CRUD)
   // ═══════════════════════════════════════════════════════
   objectives: router({
-    list: publicProcedure.query(async () => {
-      return getObjectives('active');
+    list: publicProcedure.query(async () => getObjectives('active')),
+    listByVersion: publicProcedure.input(z.object({ versionId: z.number() })).query(async ({ input }) => getObjectivesByVersion(input.versionId)),
+    create: publicProcedure.input(z.object({ externalId: z.string(), title: z.string(), description: z.string().optional(), category: z.string(), priority: z.string().optional(), isUserDefined: z.number().default(1), alignedSprints: z.any().optional(), completionEstimate: z.number().optional(), gaps: z.any().optional(), versionId: z.number().optional() })).mutation(async ({ input }) => saveObjective(input)),
+    update: publicProcedure.input(z.object({ externalId: z.string(), title: z.string().optional(), description: z.string().optional(), category: z.string().optional(), priority: z.string().optional(), alignedSprints: z.any().optional(), completionEstimate: z.number().optional(), gaps: z.any().optional(), versionId: z.number().optional() })).mutation(async ({ input }) => { const { externalId, ...updates } = input; return updateObjective(externalId, updates); }),
+    delete: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => deleteObjective(input.externalId)),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // BUCKET LIST — Suggestions from agents/humans
+  // ═══════════════════════════════════════════════════════
+  bucketList: router({
+    list: publicProcedure.input(z.object({ status: z.string().optional() })).query(async ({ input }) => getBucketList(input.status)),
+    create: publicProcedure.input(z.object({
+      externalId: z.string(), title: z.string(), description: z.string().optional(),
+      source: z.string(), sourceName: z.string().optional(), category: z.string().optional(),
+      priority: z.string().optional(), tags: z.any().optional(),
+    })).mutation(async ({ input }) => saveBucketItem(input)),
+    update: publicProcedure.input(z.object({
+      externalId: z.string(), title: z.string().optional(), description: z.string().optional(),
+      status: z.string().optional(), priority: z.string().optional(), category: z.string().optional(),
+      targetSprintId: z.string().optional(), targetVersionId: z.number().optional(),
+      targetObjectiveId: z.string().optional(), aiTriageResult: z.any().optional(), tags: z.any().optional(),
+    })).mutation(async ({ input }) => { const { externalId, ...updates } = input; return updateBucketItem(externalId, updates); }),
+    vote: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => voteBucketItem(input.externalId)),
+    delete: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => deleteBucketItem(input.externalId)),
+    aiTriage: publicProcedure.input(z.object({ title: z.string(), description: z.string() })).mutation(async ({ input }) => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the SONA Collective. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion"}` },
+            { role: 'user', content: `Triage this suggestion:\nTitle: ${input.title}\nDescription: ${input.description}\n\nContext: ${SPRINT_SUMMARY}` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'triage_result', strict: true, schema: {
+            type: 'object',
+            properties: { priority: { type: 'string' }, category: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedObjective: { type: 'string' }, rationale: { type: 'string' }, effort: { type: 'string' }, impact: { type: 'string' }, recommendation: { type: 'string' } },
+            required: ['priority', 'category', 'suggestedSprint', 'suggestedObjective', 'rationale', 'effort', 'impact', 'recommendation'], additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return JSON.parse(content);
+      } catch { return { priority: 'medium', category: 'general', suggestedSprint: null, suggestedObjective: null, rationale: 'AI triage unavailable', effort: 'medium', impact: 'medium', recommendation: 'needs-discussion' }; }
     }),
-    create: publicProcedure
-      .input(z.object({
-        externalId: z.string(),
-        title: z.string(),
-        description: z.string().optional(),
-        category: z.string(),
-        priority: z.string().optional(),
-        isUserDefined: z.number().default(1),
-        alignedSprints: z.any().optional(),
-        completionEstimate: z.number().optional(),
-        gaps: z.any().optional(),
-      }))
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // VERSIONS — Release management with objectives
+  // ═══════════════════════════════════════════════════════
+  versions: router({
+    list: publicProcedure.query(async () => getVersions()),
+    getByTag: publicProcedure.input(z.object({ versionTag: z.string() })).query(async ({ input }) => getVersionByTag(input.versionTag)),
+    create: publicProcedure.input(z.object({
+      versionTag: z.string(), name: z.string(), description: z.string().optional(),
+      status: z.string().optional(), targetDate: z.string().optional(), releaseDate: z.string().optional(),
+      sprintIds: z.any().optional(), dependencies: z.any().optional(), features: z.any().optional(), sortOrder: z.number().optional(),
+    })).mutation(async ({ input }) => saveVersion(input)),
+    update: publicProcedure.input(z.object({
+      versionTag: z.string(), name: z.string().optional(), description: z.string().optional(),
+      status: z.string().optional(), targetDate: z.string().optional(), releaseDate: z.string().optional(),
+      sprintIds: z.any().optional(), dependencies: z.any().optional(), features: z.any().optional(), sortOrder: z.number().optional(),
+    })).mutation(async ({ input }) => { const { versionTag, ...updates } = input; return updateVersion(versionTag, updates); }),
+    delete: publicProcedure.input(z.object({ versionTag: z.string() })).mutation(async ({ input }) => deleteVersion(input.versionTag)),
+    moveObjective: publicProcedure.input(z.object({ objectiveExternalId: z.string(), fromVersionId: z.number().optional(), toVersionId: z.number() }))
+      .mutation(async ({ input }) => updateObjective(input.objectiveExternalId, { versionId: input.toVersionId })),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // DOCUMENTS — Library with AI analysis
+  // ═══════════════════════════════════════════════════════
+  documents: router({
+    list: publicProcedure.input(z.object({ status: z.string().optional() })).query(async ({ input }) => getDocuments(input.status)),
+    create: publicProcedure.input(z.object({
+      externalId: z.string(), title: z.string(), description: z.string().optional(),
+      documentType: z.string(), url: z.string().optional(), filePath: z.string().optional(),
+      status: z.string().optional(), versionTag: z.string().optional(),
+      relatedSprints: z.any().optional(), tags: z.any().optional(),
+    })).mutation(async ({ input }) => saveDocument(input)),
+    update: publicProcedure.input(z.object({
+      externalId: z.string(), title: z.string().optional(), description: z.string().optional(),
+      documentType: z.string().optional(), url: z.string().optional(), status: z.string().optional(),
+      versionTag: z.string().optional(), relatedSprints: z.any().optional(), tags: z.any().optional(),
+      aiSummary: z.string().optional(),
+    })).mutation(async ({ input }) => { const { externalId, ...updates } = input; return updateDocument(externalId, updates); }),
+    archive: publicProcedure.input(z.object({ externalId: z.string(), supersededBy: z.string().optional() }))
+      .mutation(async ({ input }) => archiveDocument(input.externalId, input.supersededBy)),
+    aiAnalyze: publicProcedure.input(z.object({ title: z.string(), description: z.string(), documentType: z.string() }))
       .mutation(async ({ input }) => {
-        return saveObjective(input);
+        try {
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: `You are AEGIS-1. Analyze a project document and provide a summary and relevance assessment. Return JSON: {"summary": "string", "relevance": "critical|high|medium|low", "relatedSprints": ["SN"], "keyInsights": ["string"], "actionItems": ["string"], "isOutdated": false, "outdatedReason": "string or null"}` },
+              { role: 'user', content: `Analyze this document:\nTitle: ${input.title}\nType: ${input.documentType}\nDescription: ${input.description}\n\nContext: ${SPRINT_SUMMARY}` },
+            ],
+            response_format: { type: 'json_schema', json_schema: { name: 'doc_analysis', strict: true, schema: {
+              type: 'object',
+              properties: { summary: { type: 'string' }, relevance: { type: 'string' }, relatedSprints: { type: 'array', items: { type: 'string' } }, keyInsights: { type: 'array', items: { type: 'string' } }, actionItems: { type: 'array', items: { type: 'string' } }, isOutdated: { type: 'boolean' }, outdatedReason: { type: 'string' } },
+              required: ['summary', 'relevance', 'relatedSprints', 'keyInsights', 'actionItems', 'isOutdated', 'outdatedReason'], additionalProperties: false,
+            } } },
+          });
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty');
+          return JSON.parse(content);
+        } catch { return { summary: 'Analysis unavailable', relevance: 'medium', relatedSprints: [], keyInsights: [], actionItems: [], isOutdated: false, outdatedReason: null }; }
       }),
-    update: publicProcedure
-      .input(z.object({
-        externalId: z.string(),
-        title: z.string().optional(),
-        description: z.string().optional(),
-        category: z.string().optional(),
-        priority: z.string().optional(),
-        alignedSprints: z.any().optional(),
-        completionEstimate: z.number().optional(),
-        gaps: z.any().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { externalId, ...updates } = input;
-        return updateObjective(externalId, updates);
-      }),
-    delete: publicProcedure
-      .input(z.object({ externalId: z.string() }))
-      .mutation(async ({ input }) => {
-        return deleteObjective(input.externalId);
-      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // CONTEXT KEEPER — Snapshots + Prompt Generator
+  // ═══════════════════════════════════════════════════════
+  context: router({
+    snapshot: publicProcedure.input(z.object({
+      snapshotType: z.string().default('manual'), label: z.string().optional(),
+      sprintStates: z.any(), objectiveStates: z.any().optional(),
+      versionStates: z.any().optional(), bucketListCount: z.number().optional(),
+      documentCount: z.number().optional(), healthScore: z.number().optional(),
+      driftIndicators: z.any().optional(), notes: z.string().optional(),
+    })).mutation(async ({ input }) => saveContextSnapshot(input)),
+    list: publicProcedure.input(z.object({ limit: z.number().default(20) })).query(async ({ input }) => getContextSnapshots(input.limit)),
+    latest: publicProcedure.query(async () => getLatestSnapshot()),
+    generatePrompt: publicProcedure.input(z.object({
+      promptType: z.enum(['sprint-execution', 'code-review', 'architecture', 'testing', 'documentation', 'bug-fix', 'feature-add', 'custom']),
+      targetSprintId: z.string().optional(),
+      customContext: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1, the Manus Prompt Generator for the SONA Collective. Generate a precise, contextual prompt that a developer can copy/paste into the Manus AI interface to execute a task aligned with the SSOT roadmap. The prompt must:
+1. Reference the specific sprint, tasks, and dependencies
+2. Include anti-drift instructions (check existing code, avoid duplications)
+3. Reference the correct repositories and file paths
+4. Include validation criteria
+5. Be self-contained — the developer should not need additional context
+
+Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Short title for this prompt", "estimatedTokens": <number>, "prerequisites": ["What must be done before this prompt"], "validationSteps": ["How to verify the output"]}` },
+            { role: 'user', content: `Generate a Manus prompt for: ${input.promptType}${input.targetSprintId ? `\nTarget Sprint: ${input.targetSprintId}` : ''}${input.customContext ? `\nAdditional context: ${input.customContext}` : ''}\n\nProject context: ${SPRINT_SUMMARY}\n\nRepositories: bondrider/sonamusic (main app), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker)` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'prompt_generation', strict: true, schema: {
+            type: 'object',
+            properties: { prompt: { type: 'string' }, title: { type: 'string' }, estimatedTokens: { type: 'number' }, prerequisites: { type: 'array', items: { type: 'string' } }, validationSteps: { type: 'array', items: { type: 'string' } } },
+            required: ['prompt', 'title', 'estimatedTokens', 'prerequisites', 'validationSteps'], additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch { return { prompt: 'Prompt generation temporarily unavailable. Please try again.', title: 'Error', estimatedTokens: 0, prerequisites: [], validationSteps: [], generatedAt: new Date().toISOString() }; }
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // PROMPT TEMPLATES (persisted CRUD)
+  // ═══════════════════════════════════════════════════════
+  promptTemplates: router({
+    list: publicProcedure.input(z.object({ category: z.string().optional() })).query(async ({ input }) => getPromptTemplates(input.category)),
+    create: publicProcedure.input(z.object({
+      externalId: z.string(), name: z.string(), description: z.string().optional(),
+      category: z.string(), template: z.string(), variables: z.any().optional(), isBuiltIn: z.number().optional(),
+    })).mutation(async ({ input }) => savePromptTemplate(input)),
+    update: publicProcedure.input(z.object({
+      externalId: z.string(), name: z.string().optional(), description: z.string().optional(),
+      category: z.string().optional(), template: z.string().optional(), variables: z.any().optional(),
+    })).mutation(async ({ input }) => { const { externalId, ...updates } = input; return updatePromptTemplate(externalId, updates); }),
+    use: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => incrementPromptUsage(input.externalId)),
+    delete: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => deletePromptTemplate(input.externalId)),
   }),
 });
 

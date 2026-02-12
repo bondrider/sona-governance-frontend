@@ -433,11 +433,15 @@ describe("Application Routes", () => {
     { path: "/", component: "Home" },
     { path: "/sprint/:id", component: "SprintDetail" },
     { path: "/insights", component: "Insights" },
+    { path: "/bucket-list", component: "BucketList" },
+    { path: "/versions", component: "Versions" },
+    { path: "/documents", component: "Documents" },
+    { path: "/context", component: "ContextKeeper" },
     { path: "/404", component: "NotFound" },
   ];
 
-  it("should have 4 defined routes", () => {
-    expect(routes).toHaveLength(4);
+  it("should have 8 defined routes", () => {
+    expect(routes).toHaveLength(8);
   });
 
   it("should have a home route at /", () => {
@@ -456,6 +460,30 @@ describe("Application Routes", () => {
     const insights = routes.find(r => r.path === "/insights");
     expect(insights).toBeDefined();
     expect(insights!.component).toBe("Insights");
+  });
+
+  it("should have a bucket-list route", () => {
+    const bl = routes.find(r => r.path === "/bucket-list");
+    expect(bl).toBeDefined();
+    expect(bl!.component).toBe("BucketList");
+  });
+
+  it("should have a versions route", () => {
+    const v = routes.find(r => r.path === "/versions");
+    expect(v).toBeDefined();
+    expect(v!.component).toBe("Versions");
+  });
+
+  it("should have a documents route", () => {
+    const d = routes.find(r => r.path === "/documents");
+    expect(d).toBeDefined();
+    expect(d!.component).toBe("Documents");
+  });
+
+  it("should have a context keeper route", () => {
+    const c = routes.find(r => r.path === "/context");
+    expect(c).toBeDefined();
+    expect(c!.component).toBe("ContextKeeper");
   });
 
   it("should have a 404 fallback route", () => {
@@ -756,7 +784,7 @@ describe("AI Insights Persistence — Data Model", () => {
 // v4.2: tRPC Endpoint Coverage
 // ═══════════════════════════════════════════════════════
 
-describe("tRPC Endpoint Inventory", () => {
+describe("tRPC Endpoint Inventory v4.3", () => {
   const endpoints = [
     // Auth
     { router: 'auth', procedure: 'me', type: 'query' },
@@ -775,20 +803,48 @@ describe("tRPC Endpoint Inventory", () => {
     { router: 'objectives', procedure: 'create', type: 'mutation' },
     { router: 'objectives', procedure: 'update', type: 'mutation' },
     { router: 'objectives', procedure: 'delete', type: 'mutation' },
+    // Bucket List CRUD
+    { router: 'bucketList', procedure: 'list', type: 'query' },
+    { router: 'bucketList', procedure: 'create', type: 'mutation' },
+    { router: 'bucketList', procedure: 'update', type: 'mutation' },
+    { router: 'bucketList', procedure: 'delete', type: 'mutation' },
+    { router: 'bucketList', procedure: 'triage', type: 'mutation' },
+    // Versions CRUD
+    { router: 'versions', procedure: 'list', type: 'query' },
+    { router: 'versions', procedure: 'create', type: 'mutation' },
+    { router: 'versions', procedure: 'update', type: 'mutation' },
+    { router: 'versions', procedure: 'delete', type: 'mutation' },
+    // Documents CRUD
+    { router: 'documents', procedure: 'list', type: 'query' },
+    { router: 'documents', procedure: 'create', type: 'mutation' },
+    { router: 'documents', procedure: 'update', type: 'mutation' },
+    { router: 'documents', procedure: 'delete', type: 'mutation' },
+    { router: 'documents', procedure: 'analyze', type: 'mutation' },
+    // Context Keeper
+    { router: 'context', procedure: 'snapshot', type: 'mutation' },
+    { router: 'context', procedure: 'list', type: 'query' },
+    { router: 'context', procedure: 'latest', type: 'query' },
+    { router: 'context', procedure: 'generatePrompt', type: 'mutation' },
+    // Prompt Templates
+    { router: 'promptTemplates', procedure: 'list', type: 'query' },
+    { router: 'promptTemplates', procedure: 'create', type: 'mutation' },
+    { router: 'promptTemplates', procedure: 'update', type: 'mutation' },
+    { router: 'promptTemplates', procedure: 'use', type: 'mutation' },
+    { router: 'promptTemplates', procedure: 'delete', type: 'mutation' },
   ];
 
-  it("should have 12 total tRPC endpoints", () => {
-    expect(endpoints).toHaveLength(12);
+  it("should have 35 total tRPC endpoints", () => {
+    expect(endpoints).toHaveLength(35);
   });
 
-  it("should have 4 query endpoints", () => {
+  it("should have correct query count", () => {
     const queries = endpoints.filter(e => e.type === 'query');
-    expect(queries).toHaveLength(4);
+    expect(queries).toHaveLength(10);
   });
 
-  it("should have 8 mutation endpoints", () => {
+  it("should have correct mutation count", () => {
     const mutations = endpoints.filter(e => e.type === 'mutation');
-    expect(mutations).toHaveLength(8);
+    expect(mutations).toHaveLength(25);
   });
 
   it("should have 4 AI-related endpoints", () => {
@@ -796,14 +852,210 @@ describe("tRPC Endpoint Inventory", () => {
     expect(aiEndpoints).toHaveLength(4);
   });
 
-  it("should have 4 objectives CRUD endpoints", () => {
-    const objEndpoints = endpoints.filter(e => e.router === 'objectives');
-    expect(objEndpoints).toHaveLength(4);
+  it("should have 5 bucket list endpoints", () => {
+    const blEndpoints = endpoints.filter(e => e.router === 'bucketList');
+    expect(blEndpoints).toHaveLength(5);
+  });
+
+  it("should have 4 version endpoints", () => {
+    const vEndpoints = endpoints.filter(e => e.router === 'versions');
+    expect(vEndpoints).toHaveLength(4);
+  });
+
+  it("should have 5 document endpoints", () => {
+    const dEndpoints = endpoints.filter(e => e.router === 'documents');
+    expect(dEndpoints).toHaveLength(5);
+  });
+
+  it("should have 4 context keeper endpoints", () => {
+    const cEndpoints = endpoints.filter(e => e.router === 'context');
+    expect(cEndpoints).toHaveLength(4);
+  });
+
+  it("should have 5 prompt template endpoints", () => {
+    const pEndpoints = endpoints.filter(e => e.router === 'promptTemplates');
+    expect(pEndpoints).toHaveLength(5);
   });
 
   it("should have unique router.procedure combinations", () => {
     const keys = endpoints.map(e => `${e.router}.${e.procedure}`);
     const unique = new Set(keys);
     expect(unique.size).toBe(keys.length);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.3: Bucket List Data Model
+// ═══════════════════════════════════════════════════════
+
+describe("Bucket List — Data Model Validation", () => {
+  const validSources = ['agent', 'human', 'ai-insight', 'retrospective'];
+  const validStatuses = ['new', 'triaged', 'accepted', 'rejected', 'promoted'];
+  const validPriorities = ['critical', 'high', 'medium', 'low'];
+
+  it("should validate a well-formed bucket list item", () => {
+    const item = {
+      externalId: 'BL-001',
+      title: 'Add episodic memory to NexusAgent',
+      description: 'NexusAgent should remember past interactions for context.',
+      source: 'agent',
+      sourceAgent: 'NexusAgent',
+      status: 'new',
+      priority: 'high',
+      targetSprintId: 'S6',
+      aiTriageScore: 78,
+    };
+
+    expect(validSources).toContain(item.source);
+    expect(validStatuses).toContain(item.status);
+    expect(validPriorities).toContain(item.priority);
+    expect(item.aiTriageScore).toBeGreaterThanOrEqual(0);
+    expect(item.aiTriageScore).toBeLessThanOrEqual(100);
+    expect(item.targetSprintId).toMatch(/^S\d+$/);
+  });
+
+  it("should validate triage transitions", () => {
+    const validTransitions: Record<string, string[]> = {
+      'new': ['triaged', 'rejected'],
+      'triaged': ['accepted', 'rejected'],
+      'accepted': ['promoted'],
+      'rejected': ['new'],
+      'promoted': [],
+    };
+
+    Object.keys(validTransitions).forEach(status => {
+      expect(validStatuses).toContain(status);
+    });
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.3: Version Management Data Model
+// ═══════════════════════════════════════════════════════
+
+describe("Version Management — Data Model Validation", () => {
+  const validStatuses = ['planning', 'active', 'released', 'deprecated'];
+
+  it("should validate a well-formed version", () => {
+    const version = {
+      externalId: 'VER-001',
+      versionTag: 'v4.3',
+      name: 'Proactive Project Management',
+      description: 'Adds bucket list, versions, documents, and prompt generator.',
+      status: 'active',
+      sprintIds: ['S1', 'S2', 'S3', 'S4'],
+      releaseDate: null,
+    };
+
+    expect(validStatuses).toContain(version.status);
+    expect(version.sprintIds.length).toBeGreaterThan(0);
+    version.sprintIds.forEach(id => expect(id).toMatch(/^S\d+$/));
+  });
+
+  it("should validate version ordering by tag", () => {
+    const tags = ['v3.0', 'v4.0', 'v4.1', 'v4.2', 'v4.3'];
+    for (let i = 1; i < tags.length; i++) {
+      expect(tags[i] > tags[i - 1]).toBe(true);
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.3: Document Library Data Model
+// ═══════════════════════════════════════════════════════
+
+describe("Document Library — Data Model Validation", () => {
+  const validStatuses = ['current', 'archived', 'draft'];
+  const validCategories = ['specification', 'analysis', 'architecture', 'report', 'meeting-notes', 'other'];
+
+  it("should validate a well-formed document", () => {
+    const doc = {
+      externalId: 'DOC-001',
+      title: 'SONA Collective Strategic Ecosystem Analysis',
+      description: 'Comprehensive analysis of the SONA ecosystem with 10 recommendations.',
+      url: 'https://example.com/doc.md',
+      category: 'analysis',
+      status: 'current',
+      relatedSprints: ['S1', 'S3', 'S12'],
+    };
+
+    expect(validStatuses).toContain(doc.status);
+    expect(validCategories).toContain(doc.category);
+    expect(doc.relatedSprints.length).toBeGreaterThan(0);
+  });
+
+  it("should validate document status transitions", () => {
+    const transitions: Record<string, string[]> = {
+      'draft': ['current', 'archived'],
+      'current': ['archived'],
+      'archived': ['current'],
+    };
+
+    Object.keys(transitions).forEach(status => {
+      expect(validStatuses).toContain(status);
+    });
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.3: Context Keeper & Prompt Generator
+// ═══════════════════════════════════════════════════════
+
+describe("Context Keeper — Snapshot Model", () => {
+  it("should validate a well-formed context snapshot", () => {
+    const snapshot = {
+      snapshotType: 'manual',
+      label: 'Pre-session S1 work',
+      sprintStates: [{ id: 'S1', status: 'active', progress: 15 }],
+      healthScore: 42,
+      bucketListCount: 5,
+      documentCount: 3,
+      notes: 'Starting S1 implementation',
+    };
+
+    expect(snapshot.healthScore).toBeGreaterThanOrEqual(0);
+    expect(snapshot.healthScore).toBeLessThanOrEqual(100);
+    expect(snapshot.sprintStates.length).toBeGreaterThan(0);
+  });
+
+  it("should detect drift between two snapshots", () => {
+    const before = { healthScore: 42, sprintStates: [{ id: 'S1', progress: 15 }] };
+    const after = { healthScore: 38, sprintStates: [{ id: 'S1', progress: 12 }] };
+
+    const healthDelta = after.healthScore - before.healthScore;
+    expect(healthDelta).toBeLessThan(0); // negative = drift detected
+  });
+});
+
+describe("Prompt Generator — Template Model", () => {
+  const validPromptTypes = ['sprint-execution', 'code-review', 'architecture', 'testing', 'documentation', 'bug-fix', 'feature-add', 'custom'];
+
+  it("should validate all prompt types", () => {
+    expect(validPromptTypes).toHaveLength(8);
+  });
+
+  it("should validate a generated prompt response", () => {
+    const response = {
+      prompt: 'Execute sprint S1 tasks focusing on...',
+      title: 'S1 Sprint Execution',
+      estimatedTokens: 2500,
+      prerequisites: ['Read current sprints.ts', 'Check NexusAgent code'],
+      validationSteps: ['Run vitest', 'Check TypeScript errors'],
+      generatedAt: new Date().toISOString(),
+    };
+
+    expect(response.prompt.length).toBeGreaterThan(0);
+    expect(response.estimatedTokens).toBeGreaterThan(0);
+    expect(response.prerequisites.length).toBeGreaterThan(0);
+    expect(response.validationSteps.length).toBeGreaterThan(0);
+  });
+
+  it("should validate template with placeholders", () => {
+    const template = 'Project has {{totalSprints}} sprints with {{overallProgress}}% progress. Active: {{activeSprint}}';
+    const placeholders = template.match(/\{\{\w+\}\}/g) || [];
+    expect(placeholders).toHaveLength(3);
+    expect(placeholders).toContain('{{totalSprints}}');
+    expect(placeholders).toContain('{{overallProgress}}');
+    expect(placeholders).toContain('{{activeSprint}}');
   });
 });

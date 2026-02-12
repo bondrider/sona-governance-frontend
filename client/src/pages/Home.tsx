@@ -9,7 +9,7 @@ import { VelocityChart } from "@/components/VelocityChart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sprints, getTotalMetrics, getSprintsByHorizon, type Sprint } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain } from "lucide-react";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useState, useCallback, useMemo } from "react";
 import { Link } from "wouter";
@@ -58,7 +58,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              v4.1 SSOT
+              v4.3 SSOT
             </Badge>
           </div>
           
@@ -70,7 +70,31 @@ export default function Home() {
             <Link href="/insights">
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-purple-400">
                 <Brain className="w-4 h-4 mr-2" />
-                AI Insights
+                Insights
+              </Button>
+            </Link>
+            <Link href="/bucket-list">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-cyan-400">
+                <ListTodo className="w-4 h-4 mr-2" />
+                Bucket List
+              </Button>
+            </Link>
+            <Link href="/versions">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-green-400">
+                <Package className="w-4 h-4 mr-2" />
+                Versions
+              </Button>
+            </Link>
+            <Link href="/documents">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-400">
+                <FileText className="w-4 h-4 mr-2" />
+                Docs
+              </Button>
+            </Link>
+            <Link href="/context">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-amber-400">
+                <Terminal className="w-4 h-4 mr-2" />
+                Prompts
               </Button>
             </Link>
             <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5" asChild>

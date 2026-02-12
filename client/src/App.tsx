@@ -7,6 +7,10 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import SprintDetail from "./pages/SprintDetail";
 import Insights from "./pages/Insights";
+import BucketList from "./pages/BucketList";
+import Versions from "./pages/Versions";
+import Documents from "./pages/Documents";
+import ContextKeeper from "./pages/ContextKeeper";
 
 function Router() {
   return (
@@ -14,6 +18,10 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path={"/sprint/:id"} component={SprintDetail} />
       <Route path={"/insights"} component={Insights} />
+      <Route path={"/bucket-list"} component={BucketList} />
+      <Route path={"/versions"} component={Versions} />
+      <Route path={"/documents"} component={Documents} />
+      <Route path={"/context"} component={ContextKeeper} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

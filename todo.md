@@ -68,4 +68,24 @@
 - [x] AI Insights History — persist analysis results in database
 - [x] Database schema updates for objectives and AI insights history
 - [x] Write vitest tests for new features (81 tests passing)
-- [ ] Save checkpoint v4.2
+- [x] Save checkpoint v4.2 (bf205369)
+
+## v4.3 Features (Proactive Project Management Engine)
+- [x] Reanálise profunda do código para identificar lacunas
+- [x] DB Schema: Bucket List (suggestions from agents/humans with source, status, priority)
+- [x] DB Schema: Versions (version releases with objectives, features, dependencies)
+- [x] DB Schema: Documents (library with links, descriptions, status: current/archived)
+- [x] DB Schema: Context Snapshots (state snapshots for anti-drift auditing)
+- [x] DB Schema: Prompt Templates (Manus prompt generator templates)
+- [x] tRPC endpoints: Bucket List CRUD + AI triage + integration with objectives
+- [x] tRPC endpoints: Version Management CRUD + objective scaling between versions
+- [x] tRPC endpoints: Document Library CRUD + AI document analysis
+- [x] tRPC endpoints: Context Keeper snapshots + Prompt Generator
+- [x] UI: Bucket List page — suggestions from agents/humans, AI triage, promote to objectives
+- [x] UI: Version Management — objectives per version, feature scaling, dependency visualization
+- [x] UI: Document Library — current docs with links/explanations + archived history + AI analysis
+- [x] UI: Context Keeper — state snapshots, anti-drift audit, proactive alerts
+- [x] UI: Prompt Generator — generate contextual Manus prompts aligned with roadmap (copy/paste)
+- [x] Navigation: Add all new pages to header nav
+- [x] Write vitest tests for all v4.3 features (100 tests passing)
+- [ ] Save checkpoint v4.3

@@ -1,11 +1,19 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, and, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, aiInsightsHistory, InsertAIInsightsHistory, objectives, InsertObjective } from "../drizzle/schema";
+import {
+  InsertUser, users,
+  aiInsightsHistory, InsertAIInsightsHistory,
+  objectives, InsertObjective,
+  bucketList, InsertBucketListItem,
+  versions, InsertVersion,
+  documents, InsertDocument,
+  contextSnapshots, InsertContextSnapshot,
+  promptTemplates, InsertPromptTemplate,
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -18,26 +26,17 @@ export async function getDb() {
   return _db;
 }
 
+// ==================== Users ====================
+
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-
+  if (!user.openId) throw new Error("User openId is required for upsert");
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
-
+  if (!db) { console.warn("[Database] Cannot upsert user: database not available"); return; }
   try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
+    const values: InsertUser = { openId: user.openId };
     const updateSet: Record<string, unknown> = {};
-
     const textFields = ["name", "email", "loginMethod"] as const;
     type TextField = (typeof textFields)[number];
-
     const assignNullable = (field: TextField) => {
       const value = user[field];
       if (value === undefined) return;
@@ -45,47 +44,20 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values[field] = normalized;
       updateSet[field] = normalized;
     };
-
     textFields.forEach(assignNullable);
-
-    if (user.lastSignedIn !== undefined) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
-
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
-  }
+    if (user.lastSignedIn !== undefined) { values.lastSignedIn = user.lastSignedIn; updateSet.lastSignedIn = user.lastSignedIn; }
+    if (user.role !== undefined) { values.role = user.role; updateSet.role = user.role; }
+    else if (user.openId === ENV.ownerOpenId) { values.role = 'admin'; updateSet.role = 'admin'; }
+    if (!values.lastSignedIn) values.lastSignedIn = new Date();
+    if (Object.keys(updateSet).length === 0) updateSet.lastSignedIn = new Date();
+    await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
+  } catch (error) { console.error("[Database] Failed to upsert user:", error); throw error; }
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
+  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
   return result.length > 0 ? result[0] : undefined;
 }
 
@@ -94,8 +66,7 @@ export async function getUserByOpenId(openId: string) {
 export async function saveAIInsight(insight: InsertAIInsightsHistory) {
   const db = await getDb();
   if (!db) return null;
-  const result = await db.insert(aiInsightsHistory).values(insight);
-  return result;
+  return db.insert(aiInsightsHistory).values(insight);
 }
 
 export async function getAIInsightsHistory(limit = 20) {
@@ -109,8 +80,7 @@ export async function getLatestAIInsight(analysisType: string) {
   if (!db) return null;
   const result = await db.select().from(aiInsightsHistory)
     .where(eq(aiInsightsHistory.analysisType, analysisType))
-    .orderBy(desc(aiInsightsHistory.createdAt))
-    .limit(1);
+    .orderBy(desc(aiInsightsHistory.createdAt)).limit(1);
   return result.length > 0 ? result[0] : null;
 }
 
@@ -128,6 +98,14 @@ export async function getObjectives(status = 'active') {
   return db.select().from(objectives).where(eq(objectives.status, status));
 }
 
+export async function getObjectivesByVersion(versionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(objectives).where(
+    and(eq(objectives.versionId, versionId), eq(objectives.status, 'active'))
+  );
+}
+
 export async function updateObjective(externalId: string, updates: Partial<InsertObjective>) {
   const db = await getDb();
   if (!db) return null;
@@ -138,4 +116,160 @@ export async function deleteObjective(externalId: string) {
   const db = await getDb();
   if (!db) return null;
   return db.update(objectives).set({ status: 'archived' }).where(eq(objectives.externalId, externalId));
+}
+
+// ==================== Bucket List ====================
+
+export async function saveBucketItem(item: InsertBucketListItem) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(bucketList).values(item);
+}
+
+export async function getBucketList(status?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  if (status) {
+    return db.select().from(bucketList).where(eq(bucketList.status, status)).orderBy(desc(bucketList.createdAt));
+  }
+  return db.select().from(bucketList).orderBy(desc(bucketList.createdAt));
+}
+
+export async function updateBucketItem(externalId: string, updates: Partial<InsertBucketListItem>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(bucketList).set(updates).where(eq(bucketList.externalId, externalId));
+}
+
+export async function deleteBucketItem(externalId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(bucketList).set({ status: 'rejected' }).where(eq(bucketList.externalId, externalId));
+}
+
+export async function voteBucketItem(externalId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(bucketList).set({ votes: sql`${bucketList.votes} + 1` }).where(eq(bucketList.externalId, externalId));
+}
+
+// ==================== Versions ====================
+
+export async function saveVersion(version: InsertVersion) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(versions).values(version);
+}
+
+export async function getVersions() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(versions).orderBy(versions.sortOrder);
+}
+
+export async function getVersionByTag(versionTag: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(versions).where(eq(versions.versionTag, versionTag)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function updateVersion(versionTag: string, updates: Partial<InsertVersion>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(versions).set(updates).where(eq(versions.versionTag, versionTag));
+}
+
+export async function deleteVersion(versionTag: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(versions).set({ status: 'deprecated' }).where(eq(versions.versionTag, versionTag));
+}
+
+// ==================== Documents ====================
+
+export async function saveDocument(doc: InsertDocument) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(documents).values(doc);
+}
+
+export async function getDocuments(status?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  if (status) {
+    return db.select().from(documents).where(eq(documents.status, status)).orderBy(desc(documents.updatedAt));
+  }
+  return db.select().from(documents).orderBy(desc(documents.updatedAt));
+}
+
+export async function updateDocument(externalId: string, updates: Partial<InsertDocument>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(documents).set(updates).where(eq(documents.externalId, externalId));
+}
+
+export async function archiveDocument(externalId: string, supersededBy?: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(documents).set({ status: 'archived', supersededBy: supersededBy || null }).where(eq(documents.externalId, externalId));
+}
+
+// ==================== Context Snapshots ====================
+
+export async function saveContextSnapshot(snapshot: InsertContextSnapshot) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(contextSnapshots).values(snapshot);
+}
+
+export async function getContextSnapshots(limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(contextSnapshots).orderBy(desc(contextSnapshots.createdAt)).limit(limit);
+}
+
+export async function getLatestSnapshot() {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(contextSnapshots).orderBy(desc(contextSnapshots.createdAt)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+// ==================== Prompt Templates ====================
+
+export async function savePromptTemplate(template: InsertPromptTemplate) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(promptTemplates).values(template);
+}
+
+export async function getPromptTemplates(category?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  if (category) {
+    return db.select().from(promptTemplates).where(eq(promptTemplates.category, category)).orderBy(desc(promptTemplates.updatedAt));
+  }
+  return db.select().from(promptTemplates).orderBy(desc(promptTemplates.updatedAt));
+}
+
+export async function updatePromptTemplate(externalId: string, updates: Partial<InsertPromptTemplate>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(promptTemplates).set(updates).where(eq(promptTemplates.externalId, externalId));
+}
+
+export async function incrementPromptUsage(externalId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(promptTemplates).set({
+    usageCount: sql`${promptTemplates.usageCount} + 1`,
+    lastUsedAt: new Date(),
+  }).where(eq(promptTemplates.externalId, externalId));
+}
+
+export async function deletePromptTemplate(externalId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.delete(promptTemplates).where(eq(promptTemplates.externalId, externalId));
 }

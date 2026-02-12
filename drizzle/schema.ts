@@ -2,8 +2,6 @@ import { int, json, mysqlEnum, mysqlTable, text, timestamp, varchar } from "driz
 
 /**
  * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
  */
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -25,14 +23,14 @@ export type InsertUser = typeof users.$inferInsert;
  */
 export const aiInsightsHistory = mysqlTable("ai_insights_history", {
   id: int("id").autoincrement().primaryKey(),
-  analysisType: varchar("analysisType", { length: 64 }).notNull(), // 'full' | 'sprint' | 'evolution' | 'objectives'
-  healthScore: int("healthScore"), // 0-100
-  riskLevel: varchar("riskLevel", { length: 32 }), // 'low' | 'medium' | 'high' | 'critical'
+  analysisType: varchar("analysisType", { length: 64 }).notNull(),
+  healthScore: int("healthScore"),
+  riskLevel: varchar("riskLevel", { length: 32 }),
   insightsCount: int("insightsCount").default(0),
   newTasksProposed: int("newTasksProposed").default(0),
-  payload: json("payload"), // Full JSON response from LLM
+  payload: json("payload"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  createdBy: varchar("createdBy", { length: 64 }), // openId of user who triggered
+  createdBy: varchar("createdBy", { length: 64 }),
 });
 
 export type AIInsightsHistory = typeof aiInsightsHistory.$inferSelect;
@@ -43,16 +41,17 @@ export type InsertAIInsightsHistory = typeof aiInsightsHistory.$inferInsert;
  */
 export const objectives = mysqlTable("objectives", {
   id: int("id").autoincrement().primaryKey(),
-  externalId: varchar("externalId", { length: 64 }).notNull().unique(), // e.g. 'USR-1234' or 'AI-OBJ-1'
+  externalId: varchar("externalId", { length: 64 }).notNull().unique(),
   title: varchar("title", { length: 500 }).notNull(),
   description: text("description"),
-  category: varchar("category", { length: 64 }).notNull(), // technical, product, governance, innovation, quality
-  priority: varchar("priority", { length: 32 }).default("medium"), // critical, high, medium, low
-  isUserDefined: int("isUserDefined").default(1), // 1 = user, 0 = AI-inferred
-  alignedSprints: json("alignedSprints"), // JSON array of sprint IDs
-  completionEstimate: int("completionEstimate").default(0), // 0-100
-  gaps: json("gaps"), // JSON array of gap objects
-  status: varchar("status", { length: 32 }).default("active"), // active, archived
+  category: varchar("category", { length: 64 }).notNull(),
+  priority: varchar("priority", { length: 32 }).default("medium"),
+  isUserDefined: int("isUserDefined").default(1),
+  alignedSprints: json("alignedSprints"),
+  completionEstimate: int("completionEstimate").default(0),
+  gaps: json("gaps"),
+  status: varchar("status", { length: 32 }).default("active"),
+  versionId: int("versionId"), // FK to versions table — which version this objective belongs to
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   createdBy: varchar("createdBy", { length: 64 }),
@@ -60,3 +59,132 @@ export const objectives = mysqlTable("objectives", {
 
 export type Objective = typeof objectives.$inferSelect;
 export type InsertObjective = typeof objectives.$inferInsert;
+
+// ═══════════════════════════════════════════════════════
+// v4.3 — PROACTIVE PROJECT MANAGEMENT ENGINE
+// ═══════════════════════════════════════════════════════
+
+/**
+ * Bucket List — suggestions from agents or humans that need triage.
+ * Mirrors the SONA app bucket list concept where agents/humans submit improvement ideas.
+ */
+export const bucketList = mysqlTable("bucket_list", {
+  id: int("id").autoincrement().primaryKey(),
+  externalId: varchar("externalId", { length: 64 }).notNull().unique(),
+  title: varchar("title", { length: 500 }).notNull(),
+  description: text("description"),
+  source: varchar("source", { length: 64 }).notNull(), // 'agent' | 'human' | 'ai-insight' | 'github-issue'
+  sourceName: varchar("sourceName", { length: 128 }), // e.g. 'NexusAgent', 'João', 'AEGIS-1'
+  category: varchar("category", { length: 64 }).default("general"), // technical, product, governance, ux, performance
+  priority: varchar("priority", { length: 32 }).default("medium"),
+  status: varchar("status", { length: 32 }).default("pending"), // pending, triaged, accepted, rejected, promoted, deferred
+  targetSprintId: varchar("targetSprintId", { length: 16 }), // Sprint ID if promoted
+  targetVersionId: int("targetVersionId"), // FK to versions if assigned to a version
+  targetObjectiveId: varchar("targetObjectiveId", { length: 64 }), // FK to objectives if linked
+  aiTriageResult: json("aiTriageResult"), // AI analysis of the suggestion
+  votes: int("votes").default(0), // Upvotes from team
+  tags: json("tags"), // JSON array of tags
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type BucketListItem = typeof bucketList.$inferSelect;
+export type InsertBucketListItem = typeof bucketList.$inferInsert;
+
+/**
+ * Versions — release versions with objectives, features, and dependencies.
+ * Allows scaling objectives and features between versions.
+ */
+export const versions = mysqlTable("versions", {
+  id: int("id").autoincrement().primaryKey(),
+  versionTag: varchar("versionTag", { length: 32 }).notNull().unique(), // e.g. 'v1.0', 'v2.0-alpha'
+  name: varchar("name", { length: 256 }).notNull(), // e.g. 'SONA MVP', 'SONA Collective v2'
+  description: text("description"),
+  status: varchar("status", { length: 32 }).default("planned"), // planned, in-progress, released, deprecated
+  releaseDate: varchar("releaseDate", { length: 32 }), // ISO date string
+  targetDate: varchar("targetDate", { length: 32 }), // planned release date
+  sprintIds: json("sprintIds"), // JSON array of sprint IDs included in this version
+  dependencies: json("dependencies"), // JSON array of version tags this depends on
+  features: json("features"), // JSON array of feature descriptions
+  sortOrder: int("sortOrder").default(0), // For ordering versions
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type Version = typeof versions.$inferSelect;
+export type InsertVersion = typeof versions.$inferInsert;
+
+/**
+ * Documents — library of produced documents with links and descriptions.
+ * Tracks current documents and archived history for AI-powered document analysis.
+ */
+export const documents = mysqlTable("documents", {
+  id: int("id").autoincrement().primaryKey(),
+  externalId: varchar("externalId", { length: 64 }).notNull().unique(),
+  title: varchar("title", { length: 500 }).notNull(),
+  description: text("description"),
+  documentType: varchar("documentType", { length: 64 }).notNull(), // 'specification', 'analysis', 'report', 'guide', 'architecture', 'presentation', 'whitepaper'
+  url: varchar("url", { length: 1024 }), // Link to the document
+  filePath: varchar("filePath", { length: 512 }), // S3 path or local reference
+  status: varchar("status", { length: 32 }).default("current"), // current, archived, draft, superseded
+  supersededBy: varchar("supersededBy", { length: 64 }), // externalId of the document that supersedes this one
+  versionTag: varchar("versionTag", { length: 32 }), // Which version this doc relates to
+  relatedSprints: json("relatedSprints"), // JSON array of sprint IDs
+  tags: json("tags"), // JSON array of tags
+  aiSummary: text("aiSummary"), // AI-generated summary
+  lastAnalyzedAt: timestamp("lastAnalyzedAt"), // When AI last analyzed this doc
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = typeof documents.$inferInsert;
+
+/**
+ * Context Snapshots — periodic state snapshots for anti-drift auditing.
+ * Captures the state of the project at a point in time so the AI can detect drift.
+ */
+export const contextSnapshots = mysqlTable("context_snapshots", {
+  id: int("id").autoincrement().primaryKey(),
+  snapshotType: varchar("snapshotType", { length: 64 }).notNull(), // 'manual', 'auto', 'pre-session', 'post-session'
+  label: varchar("label", { length: 256 }),
+  sprintStates: json("sprintStates"), // JSON snapshot of all sprint progress
+  objectiveStates: json("objectiveStates"), // JSON snapshot of all objectives
+  versionStates: json("versionStates"), // JSON snapshot of all versions
+  bucketListCount: int("bucketListCount").default(0),
+  documentCount: int("documentCount").default(0),
+  healthScore: int("healthScore"), // AI health score at snapshot time
+  driftIndicators: json("driftIndicators"), // JSON array of detected drift signals
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type ContextSnapshot = typeof contextSnapshots.$inferSelect;
+export type InsertContextSnapshot = typeof contextSnapshots.$inferInsert;
+
+/**
+ * Prompt Templates — Manus prompt generator templates for maintaining context alignment.
+ * Generates contextual prompts users can copy/paste into Manus to stay on track.
+ */
+export const promptTemplates = mysqlTable("prompt_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  externalId: varchar("externalId", { length: 64 }).notNull().unique(),
+  name: varchar("name", { length: 256 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 64 }).notNull(), // 'sprint-execution', 'code-review', 'architecture', 'testing', 'documentation', 'custom'
+  template: text("template").notNull(), // The prompt template with {{placeholders}}
+  variables: json("variables"), // JSON array of variable definitions
+  isBuiltIn: int("isBuiltIn").default(0), // 1 = system template, 0 = user-created
+  usageCount: int("usageCount").default(0),
+  lastUsedAt: timestamp("lastUsedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type PromptTemplate = typeof promptTemplates.$inferSelect;
+export type InsertPromptTemplate = typeof promptTemplates.$inferInsert;
