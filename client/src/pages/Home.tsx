@@ -6,10 +6,11 @@ import { SprintCard } from "@/components/SprintCard";
 import { SprintFilters } from "@/components/SprintFilters";
 import { SprintProgressRadial } from "@/components/SprintProgressRadial";
 import { VelocityChart } from "@/components/VelocityChart";
+import { DashboardKPI } from "@/components/DashboardKPI";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sprints, getTotalMetrics, getSprintsByHorizon, type Sprint } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal } from "lucide-react";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal, Cpu } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useState, useCallback, useMemo } from "react";
 import { Link } from "wouter";
@@ -58,7 +59,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              v4.3 SSOT
+              v4.4 SSOT
             </Badge>
           </div>
           
@@ -89,6 +90,12 @@ export default function Home() {
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-400">
                 <FileText className="w-4 h-4 mr-2" />
                 Docs
+              </Button>
+            </Link>
+            <Link href="/tech-stack">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-orange-400">
+                <Cpu className="w-4 h-4 mr-2" />
+                Tech Stack
               </Button>
             </Link>
             <Link href="/context">
@@ -153,6 +160,9 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        {/* Aggregated KPI Dashboard */}
+        <DashboardKPI />
 
         {/* Horizon Summary Bar */}
         <div className="grid grid-cols-3 gap-4">

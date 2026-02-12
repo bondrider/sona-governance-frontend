@@ -11,6 +11,7 @@ import BucketList from "./pages/BucketList";
 import Versions from "./pages/Versions";
 import Documents from "./pages/Documents";
 import ContextKeeper from "./pages/ContextKeeper";
+import TechStack from "./pages/TechStack";
 
 function Router() {
   return (
@@ -22,6 +23,7 @@ function Router() {
       <Route path={"/versions"} component={Versions} />
       <Route path={"/documents"} component={Documents} />
       <Route path={"/context"} component={ContextKeeper} />
+      <Route path={"/tech-stack"} component={TechStack} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

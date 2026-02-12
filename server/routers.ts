@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
+import { notifyOwner } from "./_core/notification";
 import {
   saveAIInsight, getAIInsightsHistory as getAIHistory, saveObjective, getObjectives, updateObjective, deleteObjective,
   saveBucketItem, getBucketList, updateBucketItem, deleteBucketItem, voteBucketItem,
@@ -403,7 +404,22 @@ export const appRouter = router({
       versionStates: z.any().optional(), bucketListCount: z.number().optional(),
       documentCount: z.number().optional(), healthScore: z.number().optional(),
       driftIndicators: z.any().optional(), notes: z.string().optional(),
-    })).mutation(async ({ input }) => saveContextSnapshot(input)),
+    })).mutation(async ({ input }) => {
+      const result = await saveContextSnapshot(input);
+      // Auto-notify on drift detection
+      try {
+        if (input.healthScore !== undefined && input.healthScore < 40) {
+          await notifyOwner({ title: '⚠️ SONA Tracker: Critical Health Score', content: `Health score dropped to ${input.healthScore}%. Drift indicators: ${JSON.stringify(input.driftIndicators || {})}. Label: ${input.label || 'N/A'}` });
+        }
+        if (input.driftIndicators) {
+          const indicators = typeof input.driftIndicators === 'string' ? JSON.parse(input.driftIndicators) : input.driftIndicators;
+          if (indicators.scheduleSlippage > 20 || indicators.cognitiveLoad > 90) {
+            await notifyOwner({ title: '🚨 SONA Tracker: Drift Alert', content: `Schedule slippage: ${indicators.scheduleSlippage || 0}%, Cognitive load: ${indicators.cognitiveLoad || 0}%. Immediate attention required.` });
+          }
+        }
+      } catch (e) { console.warn('[Notification] Failed to send drift alert:', e); }
+      return result;
+    }),
     list: publicProcedure.input(z.object({ limit: z.number().default(20) })).query(async ({ input }) => getContextSnapshots(input.limit)),
     latest: publicProcedure.query(async () => getLatestSnapshot()),
     generatePrompt: publicProcedure.input(z.object({

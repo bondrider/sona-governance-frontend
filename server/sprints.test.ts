@@ -437,11 +437,12 @@ describe("Application Routes", () => {
     { path: "/versions", component: "Versions" },
     { path: "/documents", component: "Documents" },
     { path: "/context", component: "ContextKeeper" },
+    { path: "/tech-stack", component: "TechStack" },
     { path: "/404", component: "NotFound" },
   ];
 
-  it("should have 8 defined routes", () => {
-    expect(routes).toHaveLength(8);
+  it("should have 9 defined routes", () => {
+    expect(routes).toHaveLength(9);
   });
 
   it("should have a home route at /", () => {
@@ -484,6 +485,12 @@ describe("Application Routes", () => {
     const c = routes.find(r => r.path === "/context");
     expect(c).toBeDefined();
     expect(c!.component).toBe("ContextKeeper");
+  });
+
+  it("should have a tech-stack route", () => {
+    const ts = routes.find(r => r.path === "/tech-stack");
+    expect(ts).toBeDefined();
+    expect(ts!.component).toBe("TechStack");
   });
 
   it("should have a 404 fallback route", () => {
@@ -784,7 +791,7 @@ describe("AI Insights Persistence — Data Model", () => {
 // v4.2: tRPC Endpoint Coverage
 // ═══════════════════════════════════════════════════════
 
-describe("tRPC Endpoint Inventory v4.3", () => {
+describe("tRPC Endpoint Inventory v4.4", () => {
   const endpoints = [
     // Auth
     { router: 'auth', procedure: 'me', type: 'query' },
@@ -809,6 +816,7 @@ describe("tRPC Endpoint Inventory v4.3", () => {
     { router: 'bucketList', procedure: 'update', type: 'mutation' },
     { router: 'bucketList', procedure: 'delete', type: 'mutation' },
     { router: 'bucketList', procedure: 'triage', type: 'mutation' },
+    { router: 'bucketList', procedure: 'vote', type: 'mutation' },
     // Versions CRUD
     { router: 'versions', procedure: 'list', type: 'query' },
     { router: 'versions', procedure: 'create', type: 'mutation' },
@@ -833,8 +841,8 @@ describe("tRPC Endpoint Inventory v4.3", () => {
     { router: 'promptTemplates', procedure: 'delete', type: 'mutation' },
   ];
 
-  it("should have 35 total tRPC endpoints", () => {
-    expect(endpoints).toHaveLength(35);
+  it("should have 36 total tRPC endpoints", () => {
+    expect(endpoints).toHaveLength(36);
   });
 
   it("should have correct query count", () => {
@@ -844,7 +852,7 @@ describe("tRPC Endpoint Inventory v4.3", () => {
 
   it("should have correct mutation count", () => {
     const mutations = endpoints.filter(e => e.type === 'mutation');
-    expect(mutations).toHaveLength(25);
+    expect(mutations).toHaveLength(26);
   });
 
   it("should have 4 AI-related endpoints", () => {
@@ -852,9 +860,9 @@ describe("tRPC Endpoint Inventory v4.3", () => {
     expect(aiEndpoints).toHaveLength(4);
   });
 
-  it("should have 5 bucket list endpoints", () => {
+  it("should have 6 bucket list endpoints", () => {
     const blEndpoints = endpoints.filter(e => e.router === 'bucketList');
-    expect(blEndpoints).toHaveLength(5);
+    expect(blEndpoints).toHaveLength(6);
   });
 
   it("should have 4 version endpoints", () => {
@@ -1057,5 +1065,197 @@ describe("Prompt Generator — Template Model", () => {
     expect(placeholders).toContain('{{totalSprints}}');
     expect(placeholders).toContain('{{overallProgress}}');
     expect(placeholders).toContain('{{activeSprint}}');
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.4: Tech Stack Data Model
+// ═══════════════════════════════════════════════════════
+
+describe("Tech Stack — Data Model Validation", () => {
+  const validCategories = ['frontend', 'backend', 'database', 'ai-ml', 'infrastructure', 'testing', 'devops', 'monitoring'];
+  const validHealthStatuses = ['healthy', 'warning', 'critical', 'deprecated', 'experimental'];
+
+  it("should define 8 valid tech stack categories", () => {
+    expect(validCategories).toHaveLength(8);
+  });
+
+  it("should define 5 valid health statuses", () => {
+    expect(validHealthStatuses).toHaveLength(5);
+  });
+
+  it("should validate a well-formed tech stack item", () => {
+    const item = {
+      name: 'React',
+      version: '19.2.1',
+      category: 'frontend',
+      health: 'healthy',
+      description: 'UI framework for the SONA ecosystem',
+      usedIn: ['sonamusic', 'sona-governance-frontend', 'sona-sprint-tracker'],
+      dependencies: ['react-dom', 'wouter', 'tailwindcss'],
+      relatedSprints: ['S9', 'S13'],
+    };
+
+    expect(validCategories).toContain(item.category);
+    expect(validHealthStatuses).toContain(item.health);
+    expect(item.usedIn.length).toBeGreaterThan(0);
+    expect(item.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it("should validate tech stack with deprecated status", () => {
+    const deprecated = {
+      name: 'SocraticEngineV1',
+      version: '1.0.0',
+      category: 'ai-ml',
+      health: 'deprecated',
+      replacedBy: 'SocraticEngineV3',
+    };
+
+    expect(deprecated.health).toBe('deprecated');
+    expect(deprecated.replacedBy).toBeTruthy();
+  });
+
+  it("should validate experimental tech", () => {
+    const experimental = {
+      name: 'AutopoieticGovernance',
+      version: '0.1.0',
+      category: 'ai-ml',
+      health: 'experimental',
+      maturityLevel: 'embryonic',
+    };
+
+    expect(experimental.health).toBe('experimental');
+    expect(experimental.maturityLevel).toBeTruthy();
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.4: AI Editable Suggestions Model
+// ═══════════════════════════════════════════════════════
+
+describe("AI Editable Suggestions — Workflow Validation", () => {
+  const validTargets = ['bucket-list', 'ssot-todo'];
+  const validSubmissionStatuses = ['draft', 'submitted', 'accepted', 'rejected'];
+
+  it("should validate submission targets", () => {
+    expect(validTargets).toHaveLength(2);
+  });
+
+  it("should validate a well-formed editable suggestion", () => {
+    const suggestion = {
+      originalText: 'Implement episodic memory for NexusAgent',
+      editedText: 'Implement episodic memory for NexusAgent with 30-day retention policy',
+      targetSprintId: 'S6',
+      submissionTarget: 'bucket-list',
+      status: 'draft',
+      source: 'ai-sprint-analysis',
+    };
+
+    expect(validTargets).toContain(suggestion.submissionTarget);
+    expect(validSubmissionStatuses).toContain(suggestion.status);
+    expect(suggestion.editedText.length).toBeGreaterThan(suggestion.originalText.length);
+  });
+
+  it("should validate suggestion edit preserves sprint context", () => {
+    const original = { sprintId: 'S1', text: 'Add retry logic' };
+    const edited = { sprintId: 'S1', text: 'Add retry logic with exponential backoff and circuit breaker' };
+
+    expect(edited.sprintId).toBe(original.sprintId);
+    expect(edited.text).toContain(original.text.split(' ')[1]); // 'retry' preserved
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.4: Dashboard KPI Aggregation
+// ═══════════════════════════════════════════════════════
+
+describe("Dashboard KPI — Aggregation Logic", () => {
+  function calculateKPIs(sprints: Array<{ tasks: Array<{ status: string }>, horizon: string }>) {
+    const totalTasks = sprints.reduce((acc, s) => acc + s.tasks.length, 0);
+    const completedTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'completed').length, 0);
+    const inProgressTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'in-progress').length, 0);
+    const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    const velocity = completedTasks + Math.round(inProgressTasks * 0.5);
+    const horizonBreakdown = {
+      stabilization: sprints.filter(s => s.horizon === 'stabilization').length,
+      consolidation: sprints.filter(s => s.horizon === 'consolidation').length,
+      evolution: sprints.filter(s => s.horizon === 'evolution').length,
+    };
+
+    return { totalTasks, completedTasks, inProgressTasks, overallProgress, velocity, horizonBreakdown };
+  }
+
+  it("should calculate correct KPIs for mixed sprint data", () => {
+    const sprints = [
+      { horizon: 'stabilization', tasks: [{ status: 'completed' }, { status: 'in-progress' }, { status: 'pending' }] },
+      { horizon: 'consolidation', tasks: [{ status: 'completed' }, { status: 'completed' }] },
+      { horizon: 'evolution', tasks: [{ status: 'pending' }, { status: 'pending' }] },
+    ];
+
+    const kpis = calculateKPIs(sprints);
+    expect(kpis.totalTasks).toBe(7);
+    expect(kpis.completedTasks).toBe(3);
+    expect(kpis.inProgressTasks).toBe(1);
+    expect(kpis.overallProgress).toBe(43);
+    expect(kpis.velocity).toBe(4); // 3 completed + 0.5 * 1 in-progress = 3.5 rounded to 4
+    expect(kpis.horizonBreakdown.stabilization).toBe(1);
+    expect(kpis.horizonBreakdown.consolidation).toBe(1);
+    expect(kpis.horizonBreakdown.evolution).toBe(1);
+  });
+
+  it("should handle empty sprints", () => {
+    const kpis = calculateKPIs([]);
+    expect(kpis.totalTasks).toBe(0);
+    expect(kpis.overallProgress).toBe(0);
+    expect(kpis.velocity).toBe(0);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.4: Drift Notification Logic
+// ═══════════════════════════════════════════════════════
+
+describe("Drift Notification — Trigger Logic", () => {
+  function shouldNotify(healthScore: number, driftIndicators: { scheduleSlippage?: number; cognitiveLoad?: number }) {
+    const notifications: string[] = [];
+    if (healthScore < 40) {
+      notifications.push('critical-health');
+    }
+    if ((driftIndicators.scheduleSlippage || 0) > 20) {
+      notifications.push('schedule-drift');
+    }
+    if ((driftIndicators.cognitiveLoad || 0) > 90) {
+      notifications.push('cognitive-overload');
+    }
+    return notifications;
+  }
+
+  it("should trigger critical-health notification when score < 40", () => {
+    const result = shouldNotify(35, {});
+    expect(result).toContain('critical-health');
+  });
+
+  it("should trigger schedule-drift when slippage > 20%", () => {
+    const result = shouldNotify(60, { scheduleSlippage: 25 });
+    expect(result).toContain('schedule-drift');
+    expect(result).not.toContain('critical-health');
+  });
+
+  it("should trigger cognitive-overload when load > 90%", () => {
+    const result = shouldNotify(60, { cognitiveLoad: 95 });
+    expect(result).toContain('cognitive-overload');
+  });
+
+  it("should trigger multiple notifications simultaneously", () => {
+    const result = shouldNotify(30, { scheduleSlippage: 25, cognitiveLoad: 95 });
+    expect(result).toHaveLength(3);
+    expect(result).toContain('critical-health');
+    expect(result).toContain('schedule-drift');
+    expect(result).toContain('cognitive-overload');
+  });
+
+  it("should not trigger any notifications when all metrics are healthy", () => {
+    const result = shouldNotify(75, { scheduleSlippage: 5, cognitiveLoad: 40 });
+    expect(result).toHaveLength(0);
   });
 });

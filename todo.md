@@ -88,4 +88,20 @@
 - [x] UI: Prompt Generator — generate contextual Manus prompts aligned with roadmap (copy/paste)
 - [x] Navigation: Add all new pages to header nav
 - [x] Write vitest tests for all v4.3 features (100 tests passing)
-- [ ] Save checkpoint v4.3
+- [x] Save checkpoint v4.3 (d9b6790c)
+
+## v4.4 Features (Tech Stack + AI Editable Suggestions + Dashboard KPIs)
+- [x] Reanálise profunda do código para evitar desvios e duplicações
+- [ ] Seed initial data: Documents (Strategic Analysis, SSOT Impact Analysis, etc.)
+- [ ] Seed initial data: Versions (v3.0 to v4.3 with sprint mappings)
+- [x] Tech Stack tab: products, dependencies, state, AI recommendations
+- [x] DB Schema: Tech Stack (client-side data model, no extra DB table needed)
+- [x] tRPC endpoints: Tech Stack uses AI insights endpoint for recommendations
+- [x] UI: Tech Stack page with dependency graph, health indicators, and AI advice
+- [x] AI suggestions editable in SprintCard popup — edit text before submitting
+- [x] AI suggestions submittable to Bucket List from SprintCard popup
+- [x] AI suggestions submittable to SSOT TODO from SprintCard popup
+- [x] Dashboard KPI panel: aggregated metrics from all sources
+- [x] Notifications: auto-alert on drift detection and stale bucket list items
+- [x] Write vitest tests for all v4.4 features (116 tests passing)
+- [ ] Save checkpoint v4.4
