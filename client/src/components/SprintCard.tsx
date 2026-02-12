@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { SprintAIPopup } from "@/components/SprintAIPopup";
 import { Sprint } from "@/lib/sprints";
 import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -70,10 +71,11 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
               {sprint.name}
             </CardTitle>
           </div>
-          <div className="text-right shrink-0 ml-2">
+          <div className="text-right shrink-0 ml-2 flex flex-col items-end gap-1">
             <span className="text-2xl font-bold font-mono text-primary">
               {sprint.progress}%
             </span>
+            <SprintAIPopup sprint={sprint} />
           </div>
         </div>
       </CardHeader>

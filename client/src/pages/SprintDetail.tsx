@@ -8,8 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sprints, getSprintDependencies, type Sprint, type Task } from "@/lib/sprints";
 import { cn } from "@/lib/utils";
+import { GanttChart } from "@/components/GanttChart";
 import {
-  Activity, ArrowLeft, CheckCircle2, Circle, Clock, ExternalLink,
+  Activity, ArrowLeft, BarChart3, CheckCircle2, Circle, Clock, ExternalLink,
   GitBranch, Layers, Lock, Rocket, Zap, AlertTriangle, Target, Users
 } from "lucide-react";
 import { Link, useParams } from "wouter";
@@ -294,6 +295,10 @@ export default function SprintDetail() {
               <GitBranch className="w-4 h-4" />
               Dependencies
             </TabsTrigger>
+            <TabsTrigger value="gantt" className="gap-1.5">
+              <BarChart3 className="w-4 h-4" />
+              Gantt View
+            </TabsTrigger>
             <TabsTrigger value="gaps" className="gap-1.5">
               <AlertTriangle className="w-4 h-4" />
               Gaps & Recommendations ({sprint.gapsResolved.length})
@@ -375,6 +380,21 @@ export default function SprintDetail() {
               </CardHeader>
               <CardContent>
                 <DependencyGraph sprint={sprint} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Gantt Chart Tab */}
+          <TabsContent value="gantt" className="mt-6">
+            <Card className="glass-card">
+              <CardHeader>
+                <CardTitle className="text-lg font-display flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-primary" />
+                  Gantt Timeline — {sprint.id} Context
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <GanttChart currentSprint={sprint} />
               </CardContent>
             </Card>
           </TabsContent>

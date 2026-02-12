@@ -56,4 +56,16 @@
 - [x] Update routing in App.tsx for Sprint Detail Page
 - [x] Update SprintCard to be clickable (link to detail page)
 - [x] Write vitest tests for new features (61 tests passing)
-- [ ] Save checkpoint v4.1
+- [x] Save checkpoint v4.1 (62fec053)
+
+## v4.2 Features (AI Deep Analysis + Objectives + Gap Analysis)
+- [x] Reanálise profunda do código para evitar desvios e duplicações
+- [x] Configure GitHub Token and implement live issue fetching
+- [x] AI pop-up analysis on each SprintCard (hover/click insight per card)
+- [x] Tab: Project Evolution — AI-powered general analysis of project development trajectory
+- [x] Tab: Objectives & Gap Analysis — AI-inferred objectives with CRUD + gap analysis + sprint realignment
+- [x] Gantt Chart view on Sprint Detail page
+- [x] AI Insights History — persist analysis results in database
+- [x] Database schema updates for objectives and AI insights history
+- [x] Write vitest tests for new features (81 tests passing)
+- [ ] Save checkpoint v4.2

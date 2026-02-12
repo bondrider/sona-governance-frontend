@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, aiInsightsHistory, InsertAIInsightsHistory, objectives, InsertObjective } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,53 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ==================== AI Insights History ====================
+
+export async function saveAIInsight(insight: InsertAIInsightsHistory) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.insert(aiInsightsHistory).values(insight);
+  return result;
+}
+
+export async function getAIInsightsHistory(limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(aiInsightsHistory).orderBy(desc(aiInsightsHistory.createdAt)).limit(limit);
+}
+
+export async function getLatestAIInsight(analysisType: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(aiInsightsHistory)
+    .where(eq(aiInsightsHistory.analysisType, analysisType))
+    .orderBy(desc(aiInsightsHistory.createdAt))
+    .limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+// ==================== Strategic Objectives ====================
+
+export async function saveObjective(obj: InsertObjective) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(objectives).values(obj);
+}
+
+export async function getObjectives(status = 'active') {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(objectives).where(eq(objectives.status, status));
+}
+
+export async function updateObjective(externalId: string, updates: Partial<InsertObjective>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(objectives).set(updates).where(eq(objectives.externalId, externalId));
+}
+
+export async function deleteObjective(externalId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(objectives).set({ status: 'archived' }).where(eq(objectives.externalId, externalId));
+}

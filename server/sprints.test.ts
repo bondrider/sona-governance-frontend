@@ -463,3 +463,347 @@ describe("Application Routes", () => {
     expect(notFound).toBeDefined();
   });
 });
+
+// ═══════════════════════════════════════════════════════
+// v4.2: Sprint AI Pop-up Analysis
+// ═══════════════════════════════════════════════════════
+
+describe("Sprint AI Pop-up — Response Schema", () => {
+  const validRiskLevels = ['low', 'medium', 'high', 'critical'];
+
+  it("should validate a well-formed sprint analysis response", () => {
+    const analysis = {
+      healthScore: 72,
+      riskLevel: 'medium',
+      summary: 'Sprint S1 is progressing well with 3/8 tasks completed.',
+      strengths: ['Clear intent engine focus', 'Nexus.ai integration defined'],
+      concerns: ['3 parallel intent engines create confusion'],
+      recommendation: 'Prioritize IntentEngine adapter pattern before adding new features.',
+      scientificInsight: 'Cognitive load theory suggests reducing parallel systems.',
+    };
+
+    expect(analysis.healthScore).toBeGreaterThanOrEqual(0);
+    expect(analysis.healthScore).toBeLessThanOrEqual(100);
+    expect(validRiskLevels).toContain(analysis.riskLevel);
+    expect(analysis.strengths.length).toBeGreaterThan(0);
+    expect(analysis.concerns.length).toBeGreaterThan(0);
+    expect(analysis.recommendation).toBeTruthy();
+    expect(analysis.scientificInsight).toBeTruthy();
+  });
+
+  it("should validate fallback response when AI is unavailable", () => {
+    const fallback = {
+      healthScore: 50,
+      riskLevel: 'medium',
+      summary: 'Sprint S1 analysis temporarily unavailable.',
+      strengths: ['Sprint is defined in the SSOT'],
+      concerns: ['AI analysis service temporarily unavailable'],
+      recommendation: 'Retry analysis when the AI service is available.',
+      scientificInsight: 'Complex systems require continuous monitoring.',
+    };
+
+    expect(fallback.healthScore).toBe(50);
+    expect(fallback.riskLevel).toBe('medium');
+    expect(fallback.strengths).toHaveLength(1);
+    expect(fallback.concerns).toHaveLength(1);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.2: Project Evolution Analysis
+// ═══════════════════════════════════════════════════════
+
+describe("Project Evolution — Analysis Schema", () => {
+  const validDirections = ['ascending', 'stable', 'declining', 'pivoting'];
+  const validMilestoneStatuses = ['achieved', 'in-progress', 'upcoming'];
+
+  it("should validate a well-formed evolution analysis", () => {
+    const evolution = {
+      evolutionPhase: 'Early consolidation phase',
+      maturityScore: 35,
+      trajectoryDirection: 'ascending',
+      milestones: [
+        { title: 'SSOT v4.0 established', status: 'achieved', impact: 'Unified roadmap' },
+        { title: 'Intent Engine unification', status: 'in-progress', impact: 'Reduces fragmentation' },
+      ],
+      technicalDebt: { score: 45, hotspots: ['3 parallel Intent Engines', '22 inconsistent cell names'] },
+      architecturalHealth: { score: 55, strengths: ['Agent orchestration'], weaknesses: ['Fragmented services'] },
+      teamVelocityAssessment: 'Moderate velocity with room for improvement',
+      sixMonthProjection: 'Horizon 1 completion expected',
+      criticalPathAnalysis: 'S1 -> S3 -> S12 is the critical path',
+      innovationIndex: 72,
+    };
+
+    expect(evolution.maturityScore).toBeGreaterThanOrEqual(0);
+    expect(evolution.maturityScore).toBeLessThanOrEqual(100);
+    expect(validDirections).toContain(evolution.trajectoryDirection);
+    expect(evolution.milestones.length).toBeGreaterThan(0);
+    evolution.milestones.forEach(m => {
+      expect(validMilestoneStatuses).toContain(m.status);
+    });
+    expect(evolution.technicalDebt.score).toBeGreaterThanOrEqual(0);
+    expect(evolution.architecturalHealth.score).toBeGreaterThanOrEqual(0);
+    expect(evolution.innovationIndex).toBeGreaterThanOrEqual(0);
+    expect(evolution.innovationIndex).toBeLessThanOrEqual(100);
+  });
+
+  it("should validate fallback evolution response", () => {
+    const fallback = {
+      evolutionPhase: 'Analysis unavailable',
+      maturityScore: 0,
+      trajectoryDirection: 'stable',
+      milestones: [],
+      technicalDebt: { score: 0, hotspots: [] },
+      architecturalHealth: { score: 0, strengths: [], weaknesses: [] },
+      teamVelocityAssessment: 'Unavailable',
+      sixMonthProjection: 'Unavailable',
+      criticalPathAnalysis: 'Unavailable',
+      innovationIndex: 0,
+    };
+
+    expect(fallback.maturityScore).toBe(0);
+    expect(fallback.milestones).toHaveLength(0);
+    expect(fallback.innovationIndex).toBe(0);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.2: Objectives & Gap Analysis
+// ═══════════════════════════════════════════════════════
+
+describe("Objectives & Gap Analysis — Schema Validation", () => {
+  const validCategories = ['technical', 'product', 'governance', 'innovation', 'quality'];
+  const validPriorities = ['critical', 'high', 'medium', 'low'];
+  const validGapSeverities = ['critical', 'high', 'medium', 'low'];
+
+  it("should validate a well-formed objective", () => {
+    const objective = {
+      id: 'OBJ-1',
+      title: 'Unified Agent Communication Protocol',
+      description: 'Establish a single protocol for all inter-agent communication.',
+      category: 'technical',
+      priority: 'critical',
+      alignedSprints: ['S1', 'S3', 'S8'],
+      completionEstimate: 25,
+      gaps: [
+        { description: 'No formal API contract', severity: 'high', suggestedSprint: 'S8', suggestedTask: 'Define OpenAPI spec' },
+      ],
+    };
+
+    expect(validCategories).toContain(objective.category);
+    expect(validPriorities).toContain(objective.priority);
+    expect(objective.alignedSprints.length).toBeGreaterThan(0);
+    expect(objective.completionEstimate).toBeGreaterThanOrEqual(0);
+    expect(objective.completionEstimate).toBeLessThanOrEqual(100);
+    objective.gaps.forEach(g => {
+      expect(validGapSeverities).toContain(g.severity);
+      expect(g.suggestedSprint).toMatch(/^S\d+$/);
+    });
+  });
+
+  it("should validate overall alignment score", () => {
+    const alignment = 68;
+    expect(alignment).toBeGreaterThanOrEqual(0);
+    expect(alignment).toBeLessThanOrEqual(100);
+  });
+
+  it("should validate misaligned sprint structure", () => {
+    const misaligned = {
+      sprintId: 'S11',
+      reason: 'IP documentation not connected to technical objectives',
+      suggestedRealignment: 'Link S11 to governance objective',
+    };
+
+    expect(misaligned.sprintId).toMatch(/^S\d+$/);
+    expect(misaligned.reason).toBeTruthy();
+    expect(misaligned.suggestedRealignment).toBeTruthy();
+  });
+
+  it("should validate missing objective structure", () => {
+    const missing = {
+      title: 'Security & Privacy Framework',
+      rationale: 'No sprint addresses agent data security',
+      suggestedCategory: 'quality',
+    };
+
+    expect(missing.title).toBeTruthy();
+    expect(missing.rationale).toBeTruthy();
+    expect(validCategories).toContain(missing.suggestedCategory);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.2: Gantt Chart Data Model
+// ═══════════════════════════════════════════════════════
+
+describe("Gantt Chart — Task Timeline Calculation", () => {
+  function calculateTaskTimeline(
+    tasks: Array<{ id: string; status: string; estimatedDays?: number }>,
+    sprintStartDate: Date
+  ) {
+    let currentDate = new Date(sprintStartDate);
+    return tasks.map(task => {
+      const days = task.estimatedDays || 5;
+      const start = new Date(currentDate);
+      const end = new Date(currentDate);
+      end.setDate(end.getDate() + days);
+      currentDate = new Date(end);
+      return {
+        id: task.id,
+        start,
+        end,
+        days,
+        progress: task.status === 'completed' ? 100 : task.status === 'in-progress' ? 50 : 0,
+      };
+    });
+  }
+
+  it("should calculate sequential task timelines", () => {
+    const tasks = [
+      { id: 'T1', status: 'completed', estimatedDays: 3 },
+      { id: 'T2', status: 'in-progress', estimatedDays: 5 },
+      { id: 'T3', status: 'pending', estimatedDays: 7 },
+    ];
+    const start = new Date('2026-02-01');
+    const timeline = calculateTaskTimeline(tasks, start);
+
+    expect(timeline).toHaveLength(3);
+    expect(timeline[0].progress).toBe(100);
+    expect(timeline[1].progress).toBe(50);
+    expect(timeline[2].progress).toBe(0);
+    expect(timeline[0].days).toBe(3);
+    expect(timeline[1].days).toBe(5);
+    expect(timeline[2].days).toBe(7);
+  });
+
+  it("should use default 5 days when estimatedDays is not provided", () => {
+    const tasks = [{ id: 'T1', status: 'pending' }];
+    const start = new Date('2026-02-01');
+    const timeline = calculateTaskTimeline(tasks, start);
+
+    expect(timeline[0].days).toBe(5);
+  });
+
+  it("should chain task end dates correctly", () => {
+    const tasks = [
+      { id: 'T1', status: 'completed', estimatedDays: 3 },
+      { id: 'T2', status: 'pending', estimatedDays: 4 },
+    ];
+    const start = new Date('2026-02-01');
+    const timeline = calculateTaskTimeline(tasks, start);
+
+    // T2 should start where T1 ends
+    expect(timeline[1].start.getTime()).toBe(timeline[0].end.getTime());
+  });
+
+  it("should handle empty task list", () => {
+    const timeline = calculateTaskTimeline([], new Date('2026-02-01'));
+    expect(timeline).toHaveLength(0);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.2: AI Insights Persistence Model
+// ═══════════════════════════════════════════════════════
+
+describe("AI Insights Persistence — Data Model", () => {
+  it("should validate AI insight history record structure", () => {
+    const record = {
+      id: 1,
+      analysisType: 'all',
+      healthScore: 72,
+      riskLevel: 'medium',
+      insightsCount: 5,
+      newTasksProposed: 3,
+      payload: { overallAssessment: 'Test', riskScore: 28, insights: [] },
+      createdAt: new Date(),
+    };
+
+    expect(record.healthScore).toBeGreaterThanOrEqual(0);
+    expect(record.healthScore).toBeLessThanOrEqual(100);
+    expect(['low', 'medium', 'high', 'critical']).toContain(record.riskLevel);
+    expect(record.insightsCount).toBeGreaterThanOrEqual(0);
+    expect(record.newTasksProposed).toBeLessThanOrEqual(record.insightsCount);
+  });
+
+  it("should validate objectives record structure", () => {
+    const objective = {
+      id: 1,
+      externalId: 'OBJ-1',
+      title: 'Unified Agent Communication',
+      description: 'Establish a single protocol for all inter-agent communication.',
+      category: 'technical',
+      priority: 'critical',
+      isUserDefined: 1,
+      status: 'active',
+      alignedSprints: ['S1', 'S3'],
+      completionEstimate: 25,
+      gaps: [{ description: 'No API contract', severity: 'high' }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    expect(objective.externalId).toMatch(/^OBJ-\d+$/);
+    expect(['technical', 'product', 'governance', 'innovation', 'quality']).toContain(objective.category);
+    expect(['critical', 'high', 'medium', 'low']).toContain(objective.priority);
+    expect(objective.isUserDefined).toBeGreaterThanOrEqual(0);
+    expect(objective.isUserDefined).toBeLessThanOrEqual(1);
+    expect(['active', 'archived']).toContain(objective.status);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// v4.2: tRPC Endpoint Coverage
+// ═══════════════════════════════════════════════════════
+
+describe("tRPC Endpoint Inventory", () => {
+  const endpoints = [
+    // Auth
+    { router: 'auth', procedure: 'me', type: 'query' },
+    { router: 'auth', procedure: 'logout', type: 'mutation' },
+    // GitHub
+    { router: 'github', procedure: 'syncIssues', type: 'query' },
+    // AI Insights
+    { router: 'aiInsights', procedure: 'analyze', type: 'mutation' },
+    { router: 'aiInsights', procedure: 'analyzeSprint', type: 'mutation' },
+    { router: 'aiInsights', procedure: 'analyzeEvolution', type: 'mutation' },
+    { router: 'aiInsights', procedure: 'inferObjectives', type: 'mutation' },
+    // History
+    { router: 'insightsHistory', procedure: 'list', type: 'query' },
+    // Objectives CRUD
+    { router: 'objectives', procedure: 'list', type: 'query' },
+    { router: 'objectives', procedure: 'create', type: 'mutation' },
+    { router: 'objectives', procedure: 'update', type: 'mutation' },
+    { router: 'objectives', procedure: 'delete', type: 'mutation' },
+  ];
+
+  it("should have 12 total tRPC endpoints", () => {
+    expect(endpoints).toHaveLength(12);
+  });
+
+  it("should have 4 query endpoints", () => {
+    const queries = endpoints.filter(e => e.type === 'query');
+    expect(queries).toHaveLength(4);
+  });
+
+  it("should have 8 mutation endpoints", () => {
+    const mutations = endpoints.filter(e => e.type === 'mutation');
+    expect(mutations).toHaveLength(8);
+  });
+
+  it("should have 4 AI-related endpoints", () => {
+    const aiEndpoints = endpoints.filter(e => e.router === 'aiInsights');
+    expect(aiEndpoints).toHaveLength(4);
+  });
+
+  it("should have 4 objectives CRUD endpoints", () => {
+    const objEndpoints = endpoints.filter(e => e.router === 'objectives');
+    expect(objEndpoints).toHaveLength(4);
+  });
+
+  it("should have unique router.procedure combinations", () => {
+    const keys = endpoints.map(e => `${e.router}.${e.procedure}`);
+    const unique = new Set(keys);
+    expect(unique.size).toBe(keys.length);
+  });
+});

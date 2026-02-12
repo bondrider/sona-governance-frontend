@@ -1,10 +1,12 @@
 import { AIInsightsPanel } from "@/components/AIInsightsPanel";
 import { GitHubSyncPanel } from "@/components/GitHubSyncPanel";
+import { ObjectivesGapAnalysis } from "@/components/ObjectivesGapAnalysis";
+import { ProjectEvolution } from "@/components/ProjectEvolution";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Activity, ArrowLeft, Brain, Github } from "lucide-react";
+import { Activity, ArrowLeft, Brain, Github, Rocket, Target } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Insights() {
@@ -29,7 +31,7 @@ export default function Insights() {
                 SONA <span className="text-primary">TRACKER</span>
               </span>
               <Badge variant="outline" className="ml-2 font-mono text-[10px] border-purple-500/30 text-purple-400">
-                AI Insights
+                v4.2 AI Command Center
               </Badge>
             </div>
           </div>
@@ -43,6 +45,14 @@ export default function Insights() {
               <Brain className="w-4 h-4" />
               AI Insights
             </TabsTrigger>
+            <TabsTrigger value="evolution" className="gap-1.5">
+              <Rocket className="w-4 h-4" />
+              Evolution
+            </TabsTrigger>
+            <TabsTrigger value="objectives" className="gap-1.5">
+              <Target className="w-4 h-4" />
+              Objectives & Gaps
+            </TabsTrigger>
             <TabsTrigger value="github-sync" className="gap-1.5">
               <Github className="w-4 h-4" />
               GitHub Sync
@@ -51,6 +61,14 @@ export default function Insights() {
 
           <TabsContent value="ai-insights" className="mt-6">
             <AIInsightsPanel />
+          </TabsContent>
+
+          <TabsContent value="evolution" className="mt-6">
+            <ProjectEvolution />
+          </TabsContent>
+
+          <TabsContent value="objectives" className="mt-6">
+            <ObjectivesGapAnalysis />
           </TabsContent>
 
           <TabsContent value="github-sync" className="mt-6">
