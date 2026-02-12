@@ -10,22 +10,32 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
+  ReferenceLine,
 } from "recharts";
+
+const horizonColors = {
+  stabilization: "rgba(239,68,68,0.7)",
+  consolidation: "rgba(245,158,11,0.7)",
+  evolution: "rgba(16,185,129,0.7)",
+};
 
 // Derive velocity data from sprint definitions
 const velocityData = sprints.map((s) => {
   const completed = s.tasks.filter((t) => t.status === "completed").length;
   const inProgress = s.tasks.filter((t) => t.status === "in-progress").length;
+  const newTasks = s.tasks.filter((t) => t.source).length;
   const total = s.tasks.length;
   return {
     sprint: s.id,
     name: s.name,
     completed,
     inProgress,
+    newTasks,
     pending: total - completed - inProgress,
     total,
     velocity: s.progress,
     isActive: s.status === "active",
+    horizon: s.horizon,
   };
 });
 
@@ -37,6 +47,9 @@ function CustomTooltip({ active, payload, label }: any) {
     <div className="rounded-lg border border-white/10 bg-popover/95 p-3 text-popover-foreground shadow-xl backdrop-blur-sm text-sm">
       <p className="font-display font-bold mb-1">
         {label} — {data?.name}
+      </p>
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
+        {data?.horizon}
       </p>
       <div className="space-y-1 text-xs">
         <p>
@@ -51,6 +64,11 @@ function CustomTooltip({ active, payload, label }: any) {
           <span className="inline-block w-2 h-2 rounded-full bg-muted-foreground/40 mr-1.5" />
           Pending: {data?.pending}
         </p>
+        {data?.newTasks > 0 && (
+          <p className="text-cyan-400 pt-1 border-t border-white/10 mt-1">
+            +{data?.newTasks} from strategic audit
+          </p>
+        )}
       </div>
     </div>
   );
@@ -65,11 +83,11 @@ export function VelocityChart() {
           Sprint Velocity
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          Task completion rate across all 12 sprints
+          Task breakdown across {sprints.length} sprints — 3 horizons
         </p>
       </CardHeader>
       <CardContent>
-        <div className="h-[280px] w-full">
+        <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={velocityData}
@@ -82,9 +100,10 @@ export function VelocityChart() {
               />
               <XAxis
                 dataKey="sprint"
-                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }}
+                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 10 }}
                 axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                 tickLine={false}
+                interval={0}
               />
               <YAxis
                 tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }}
@@ -92,6 +111,9 @@ export function VelocityChart() {
                 tickLine={false}
                 domain={[0, "dataMax + 1"]}
               />
+              {/* Horizon separator lines */}
+              <ReferenceLine x="S4" stroke="rgba(245,158,11,0.3)" strokeDasharray="4 4" />
+              <ReferenceLine x="S9" stroke="rgba(16,185,129,0.3)" strokeDasharray="4 4" />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(0,212,212,0.05)" }} />
               <Bar dataKey="completed" stackId="tasks" radius={[0, 0, 0, 0]} name="Completed">
                 {velocityData.map((entry, index) => (
@@ -105,11 +127,17 @@ export function VelocityChart() {
               </Bar>
               <Bar dataKey="pending" stackId="tasks" radius={[4, 4, 0, 0]} name="Pending">
                 {velocityData.map((entry, index) => (
-                  <Cell key={`pending-${index}`} fill="rgba(255,255,255,0.08)" />
+                  <Cell key={`pending-${index}`} fill={horizonColors[entry.horizon] || "rgba(255,255,255,0.08)"} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+        </div>
+        {/* Legend */}
+        <div className="flex items-center justify-center gap-4 mt-2 text-[10px] text-muted-foreground">
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500/70" /> Stabilization</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500/70" /> Consolidation</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500/70" /> Evolution</span>
         </div>
       </CardContent>
     </Card>

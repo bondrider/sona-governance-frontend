@@ -1,18 +1,6 @@
-import { AlertTriangle, BrainCircuit, Clock } from "lucide-react";
+import { AlertTriangle, BrainCircuit, Clock, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-interface DriftMetrics {
-  scheduleSlippage: number; // Percentage (0-100)
-  cognitiveLoad: number; // Percentage (0-100)
-  unplannedTasks: number; // Count
-}
-
-// Simulated drift metrics - in a real app, this would be calculated from GitHub data
-const currentMetrics: DriftMetrics = {
-  scheduleSlippage: 12, // 12% behind schedule
-  cognitiveLoad: 85, // High cognitive load due to context switching
-  unplannedTasks: 1, // The "Emergent" task detected
-};
+import { sprints, getTotalMetrics } from "@/lib/sprints";
 
 function MetricBar({ value, color }: { value: number; color: string }) {
   return (
@@ -26,9 +14,26 @@ function MetricBar({ value, color }: { value: number; color: string }) {
 }
 
 export function DriftAlertSystem() {
-  const { scheduleSlippage, cognitiveLoad, unplannedTasks } = currentMetrics;
+  const metrics = getTotalMetrics();
 
-  // Determine alert level based on metrics
+  // Compute real metrics from SSOT
+  const activeSprint = sprints.find(s => s.status === 'active');
+  const newTasksFromAudit = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.source).length, 0);
+  const scopeExpansion = Math.round((newTasksFromAudit / metrics.totalTasks) * 100);
+
+  // Schedule slippage: based on active sprint progress vs expected
+  // If active sprint exists and has low progress, slippage increases
+  const scheduleSlippage = activeSprint ? Math.max(0, 15 - activeSprint.progress) : 0;
+
+  // Cognitive load: based on total tasks, new tasks, and active sprint complexity
+  const activeSprintTasks = activeSprint?.tasks.length || 0;
+  const cognitiveLoad = Math.min(95, Math.round(
+    (activeSprintTasks / 10) * 40 + // Active sprint complexity
+    (scopeExpansion / 100) * 30 + // Scope expansion pressure
+    (metrics.totalTasks / 100) * 25 // Overall system complexity
+  ));
+
+  // Determine alert level
   const alertLevel = 
     scheduleSlippage > 20 || cognitiveLoad > 90 ? "critical" :
     scheduleSlippage > 10 || cognitiveLoad > 75 ? "warning" : "nominal";
@@ -81,10 +86,24 @@ export function DriftAlertSystem() {
           <MetricBar value={cognitiveLoad} color={cognitiveLoad > 80 ? "bg-red-500" : "bg-purple-500"} />
         </div>
 
-        {/* Unplanned Tasks Warning */}
-        {unplannedTasks > 0 && (
-          <div className="mt-2 rounded-md bg-yellow-500/10 p-2 text-xs text-yellow-500 border border-yellow-500/20">
-            <strong>Warning:</strong> {unplannedTasks} unplanned task(s) detected. This increases entropy and risk of drift.
+        {/* Scope Expansion from Strategic Audit */}
+        <div className="space-y-1">
+          <div className="flex justify-between text-sm">
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <Sparkles className="h-3 w-3" /> Scope Expansion (Audit)
+            </span>
+            <span className="text-cyan-400 font-bold">
+              +{newTasksFromAudit} tasks ({scopeExpansion}%)
+            </span>
+          </div>
+          <MetricBar value={scopeExpansion} color="bg-cyan-500" />
+        </div>
+
+        {/* Audit Impact Warning */}
+        {newTasksFromAudit > 0 && (
+          <div className="mt-2 rounded-md bg-cyan-500/10 p-2 text-xs text-cyan-400 border border-cyan-500/20">
+            <strong>Strategic Audit:</strong> {newTasksFromAudit} new tasks added from ecosystem analysis (R1–R10 + 5 Insights). 
+            Roadmap expanded from 12→{metrics.totalSprints} sprints, 35→{metrics.totalTasks} tasks.
           </div>
         )}
       </CardContent>

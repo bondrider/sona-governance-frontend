@@ -7,18 +7,19 @@ import { SprintProgressRadial } from "@/components/SprintProgressRadial";
 import { VelocityChart } from "@/components/VelocityChart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { sprints } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard, LogIn, LogOut } from "lucide-react";
+import { sprints, getTotalMetrics, getSprintsByHorizon } from "@/lib/sprints";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket } from "lucide-react";
 import { getLoginUrl } from "@/const";
 
 export default function Home() {
   const { user, isAuthenticated, logout } = useAuth();
 
   const activeSprint = sprints.find(s => s.status === 'active');
-  const plannedSprints = sprints.filter(s => s.status === 'planned');
-  const totalTasks = sprints.reduce((acc, s) => acc + s.tasks.length, 0);
-  const completedTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'completed').length, 0);
-  const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const metrics = getTotalMetrics();
+
+  const stabilizationSprints = getSprintsByHorizon('stabilization').filter(s => s.status !== 'active');
+  const consolidationSprints = getSprintsByHorizon('consolidation');
+  const evolutionSprints = getSprintsByHorizon('evolution');
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
@@ -33,7 +34,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              v3.0
+              v4.0 SSOT
             </Badge>
           </div>
           
@@ -74,23 +75,58 @@ export default function Home() {
               <span className="text-primary">Anti-Drift Roadmap</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl">
-              Live tracking of the 12 consolidated sprints to restore architectural integrity to the SONA Collective.
+              Live tracking of {metrics.totalSprints} strategic sprints across 3 horizons — {metrics.totalTasks} tasks to restore and evolve the SONA Collective.
             </p>
           </div>
           
           {/* Stats / Quick Metrics */}
-          <div className="grid grid-cols-3 gap-4 w-full md:w-auto">
-            <div className="glass-panel p-4 rounded-lg text-center min-w-[120px]">
-              <div className="text-3xl font-mono font-bold text-primary">12</div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full md:w-auto">
+            <div className="glass-panel p-4 rounded-lg text-center min-w-[100px]">
+              <div className="text-3xl font-mono font-bold text-primary">{metrics.totalSprints}</div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Sprints</div>
             </div>
-            <div className="glass-panel p-4 rounded-lg text-center min-w-[120px]">
-              <div className="text-3xl font-mono font-bold text-purple-400">8</div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Drifts Fixed</div>
+            <div className="glass-panel p-4 rounded-lg text-center min-w-[100px]">
+              <div className="text-3xl font-mono font-bold text-cyan-400">{metrics.totalTasks}</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Tasks</div>
             </div>
-            <div className="glass-panel p-4 rounded-lg text-center min-w-[120px]">
-              <div className="text-3xl font-mono font-bold text-green-400">{overallProgress}%</div>
+            <div className="glass-panel p-4 rounded-lg text-center min-w-[100px]">
+              <div className="text-3xl font-mono font-bold text-purple-400">{metrics.newTasks}</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">New (Audit)</div>
+            </div>
+            <div className="glass-panel p-4 rounded-lg text-center min-w-[100px]">
+              <div className="text-3xl font-mono font-bold text-green-400">{metrics.overallProgress}%</div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Overall</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Horizon Summary Bar */}
+        <div className="grid grid-cols-3 gap-4">
+          <div className="glass-panel rounded-lg p-4 border-l-4 border-red-500/60">
+            <div className="flex items-center gap-2 mb-1">
+              <Zap className="w-4 h-4 text-red-400" />
+              <span className="text-sm font-bold text-red-400 uppercase tracking-wider">Stabilization</span>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {metrics.horizonBreakdown.stabilization} sprints — S1–S3 — Immediate fixes
+            </div>
+          </div>
+          <div className="glass-panel rounded-lg p-4 border-l-4 border-amber-500/60">
+            <div className="flex items-center gap-2 mb-1">
+              <Layers className="w-4 h-4 text-amber-400" />
+              <span className="text-sm font-bold text-amber-400 uppercase tracking-wider">Consolidation</span>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {metrics.horizonBreakdown.consolidation} sprints — S4–S8 — Architecture
+            </div>
+          </div>
+          <div className="glass-panel rounded-lg p-4 border-l-4 border-emerald-500/60">
+            <div className="flex items-center gap-2 mb-1">
+              <Rocket className="w-4 h-4 text-emerald-400" />
+              <span className="text-sm font-bold text-emerald-400 uppercase tracking-wider">Evolution</span>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {metrics.horizonBreakdown.evolution} sprints — S9–S16 — Advanced capabilities
             </div>
           </div>
         </div>
@@ -125,16 +161,59 @@ export default function Home() {
             <AntiDriftPanel />
           </div>
 
-          {/* Right Column: Future Sprints Grid */}
-          <div className="lg:col-span-8 space-y-4">
-            <h2 className="text-xl font-display font-bold text-muted-foreground">
-              Upcoming Sprints
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {plannedSprints.map(sprint => (
-                <SprintCard key={sprint.id} sprint={sprint} />
-              ))}
+          {/* Right Column: Sprints by Horizon */}
+          <div className="lg:col-span-8 space-y-8">
+            
+            {/* Horizon 1: Stabilization */}
+            {stabilizationSprints.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-display font-bold flex items-center gap-2 text-red-400">
+                  <Zap className="w-5 h-5" />
+                  Stabilization
+                  <Badge variant="outline" className="text-[10px] border-red-500/30 text-red-400 ml-2">
+                    S1–S3
+                  </Badge>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {stabilizationSprints.map(sprint => (
+                    <SprintCard key={sprint.id} sprint={sprint} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Horizon 2: Consolidation */}
+            <div className="space-y-4">
+              <h2 className="text-xl font-display font-bold flex items-center gap-2 text-amber-400">
+                <Layers className="w-5 h-5" />
+                Consolidation
+                <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400 ml-2">
+                  S4–S8
+                </Badge>
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {consolidationSprints.map(sprint => (
+                  <SprintCard key={sprint.id} sprint={sprint} />
+                ))}
+              </div>
             </div>
+
+            {/* Horizon 3: Evolution */}
+            <div className="space-y-4">
+              <h2 className="text-xl font-display font-bold flex items-center gap-2 text-emerald-400">
+                <Rocket className="w-5 h-5" />
+                Evolution
+                <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 ml-2">
+                  S9–S16
+                </Badge>
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {evolutionSprints.map(sprint => (
+                  <SprintCard key={sprint.id} sprint={sprint} />
+                ))}
+              </div>
+            </div>
+
           </div>
 
         </div>
@@ -144,7 +223,9 @@ export default function Home() {
       <footer className="border-t border-white/5 py-8 mt-12 bg-black/20">
         <div className="container text-center text-sm text-muted-foreground">
           <p>SONA Collective &copy; 2026. Powered by Manus AI (AEGIS-1).</p>
-          <p className="mt-2 font-mono text-xs opacity-50">System Status: ONLINE | Drift Levels: 0%</p>
+          <p className="mt-2 font-mono text-xs opacity-50">
+            System Status: ONLINE | {metrics.totalSprints} Sprints | {metrics.totalTasks} Tasks | {metrics.newTasks} from Strategic Audit
+          </p>
         </div>
       </footer>
     </div>

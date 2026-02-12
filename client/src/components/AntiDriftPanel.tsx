@@ -1,12 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, GitMerge, FileCode, Users, CheckSquare } from "lucide-react";
+import { ShieldCheck, GitMerge, FileCode, Users, CheckSquare, Brain, Layers } from "lucide-react";
 
 export function AntiDriftPanel() {
   const principles = [
     {
       icon: ShieldCheck,
       title: "Single Source of Truth",
-      desc: "Roadmap v3.0 is the only valid plan. All others are deprecated."
+      desc: "Roadmap v4.0 SSOT is the only valid plan. 16 sprints, 3 horizons, 73 tasks."
     },
     {
       icon: FileCode,
@@ -16,7 +16,17 @@ export function AntiDriftPanel() {
     {
       icon: Users,
       title: "Agent-Centric Arch",
-      desc: "Features implemented via SONA Collective agents only."
+      desc: "Features implemented via SONA Collective agents. 5 canonical Intelligence Cells."
+    },
+    {
+      icon: Brain,
+      title: "Science-Grounded",
+      desc: "Architecture informed by Neuroscience, PNL, CAS, Cybernetics, and Game Theory."
+    },
+    {
+      icon: Layers,
+      title: "3-Horizon Strategy",
+      desc: "Stabilize → Consolidate → Evolve. No horizon skipping allowed."
     },
     {
       icon: GitMerge,
@@ -26,7 +36,7 @@ export function AntiDriftPanel() {
     {
       icon: CheckSquare,
       title: "Definition of Done",
-      desc: "Code + Docs + Roadmap Update = Sprint Complete."
+      desc: "Code + Docs + Roadmap Update + Tests = Sprint Complete."
     }
   ];
 
@@ -38,7 +48,7 @@ export function AntiDriftPanel() {
           Anti-Drift Methodology
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3">
         {principles.map((p, i) => (
           <div key={i} className="flex gap-3 items-start group">
             <div className="mt-1 p-1.5 rounded bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">

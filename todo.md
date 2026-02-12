@@ -24,4 +24,24 @@
 - [x] Team Velocity Metrics with Recharts charts
 - [ ] Sprint detail page with expanded task view
 - [x] Write vitest tests for sprint data and drift detection logic (16 tests passing)
-- [ ] Save checkpoint and present to user
+- [x] Save checkpoint and present to user
+
+## SSOT Roadmap Update (Strategic Analysis Integration)
+- [x] Update Sprint data model to support new fields (priority, horizon, recommendations, dependencies)
+- [x] Expand S1 with 3 new tasks from R3 (Unified Intent Engine Interface)
+- [x] Expand S4 with 2 new tasks from R6 (PNL Modality Detection)
+- [x] Expand S5 with 3 new tasks from R7 (Emotional Processing Consolidation)
+- [x] Expand S6 with 2 new tasks from Insight 1 (Agent Memory)
+- [x] Expand S8 with 2 new tasks from Insight 2 (API Contract Drift)
+- [x] Expand S10 with 3 new tasks from Insight 3+4 (Observability + Quorum)
+- [x] Expand S11 with 2 new tasks from §6.2 (IP Prior Art Documentation)
+- [x] Expand S12 with 4 new tasks from R1+R2+Insight 5 (Cell Taxonomy + Deprecation + Changelog)
+- [x] Create S13 — Shared Component Library (4 tasks from R4)
+- [x] Create S14 — Cognitive Architecture Enhancement (5 tasks from R5+R8+R10)
+- [x] Create S15 — Evolutionary Fitness & Governance (5 tasks from R9+Insight 4+§4.8)
+- [x] Create S16 — Autopoietic Self-Governance (4 tasks from §4.3+§4.6)
+- [x] Update Home.tsx hero stats to reflect 16 sprints
+- [x] Update VelocityChart and SprintProgressRadial for new sprint count
+- [x] Write SSOT Impact Analysis document
+- [x] Run vitest tests (32 passing)
+- [ ] Save checkpoint
