@@ -2,8 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Sprint } from "@/lib/sprints";
-import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle } from "lucide-react";
+import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Link } from "wouter";
 
 interface SprintCardProps {
   sprint: Sprint;
@@ -30,6 +31,7 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
   const newTaskCount = sprint.tasks.filter(t => t.source).length;
 
   return (
+    <Link href={`/sprint/${sprint.id}`} className="block">
     <Card className={cn(
       "glass-card overflow-hidden transition-all duration-500",
       isActive ? "border-primary/50 shadow-[0_0_30px_-5px_var(--primary)] scale-[1.02]" : "opacity-80 hover:opacity-100"
@@ -159,5 +161,6 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
         </div>
       </CardContent>
     </Card>
+    </Link>
   );
 }

@@ -3,23 +3,47 @@ import { AntiDriftPanel } from "@/components/AntiDriftPanel";
 import { DriftAlertSystem } from "@/components/DriftAlertSystem";
 import { RoadmapTimeline } from "@/components/RoadmapTimeline";
 import { SprintCard } from "@/components/SprintCard";
+import { SprintFilters } from "@/components/SprintFilters";
 import { SprintProgressRadial } from "@/components/SprintProgressRadial";
 import { VelocityChart } from "@/components/VelocityChart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { sprints, getTotalMetrics, getSprintsByHorizon } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket } from "lucide-react";
+import { sprints, getTotalMetrics, getSprintsByHorizon, type Sprint } from "@/lib/sprints";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain } from "lucide-react";
 import { getLoginUrl } from "@/const";
+import { useState, useCallback, useMemo } from "react";
+import { Link } from "wouter";
 
 export default function Home() {
   const { user, isAuthenticated, logout } = useAuth();
+  const [filteredSprints, setFilteredSprints] = useState<Sprint[] | null>(null);
 
   const activeSprint = sprints.find(s => s.status === 'active');
   const metrics = getTotalMetrics();
 
-  const stabilizationSprints = getSprintsByHorizon('stabilization').filter(s => s.status !== 'active');
-  const consolidationSprints = getSprintsByHorizon('consolidation');
-  const evolutionSprints = getSprintsByHorizon('evolution');
+  const displaySprints = filteredSprints ?? sprints;
+  const isFiltered = filteredSprints !== null;
+
+  const stabilizationSprints = useMemo(() =>
+    displaySprints.filter(s => s.horizon === 'stabilization' && s.status !== 'active'),
+    [displaySprints]
+  );
+  const consolidationSprints = useMemo(() =>
+    displaySprints.filter(s => s.horizon === 'consolidation'),
+    [displaySprints]
+  );
+  const evolutionSprints = useMemo(() =>
+    displaySprints.filter(s => s.horizon === 'evolution'),
+    [displaySprints]
+  );
+
+  const handleFilterChange = useCallback((filtered: Sprint[]) => {
+    if (filtered.length === sprints.length) {
+      setFilteredSprints(null);
+    } else {
+      setFilteredSprints(filtered);
+    }
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
@@ -34,7 +58,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              v4.0 SSOT
+              v4.1 SSOT
             </Badge>
           </div>
           
@@ -43,6 +67,12 @@ export default function Home() {
               <LayoutDashboard className="w-4 h-4 mr-2" />
               Dashboard
             </Button>
+            <Link href="/insights">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-purple-400">
+                <Brain className="w-4 h-4 mr-2" />
+                AI Insights
+              </Button>
+            </Link>
             <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5" asChild>
               <a href="https://github.com/bondrider/sonamusic" target="_blank" rel="noopener noreferrer">
                 <Github className="w-4 h-4 mr-2" />
@@ -131,9 +161,12 @@ export default function Home() {
           </div>
         </div>
 
+        {/* Filters */}
+        <SprintFilters sprints={sprints} onFilterChange={handleFilterChange} />
+
         {/* Timeline */}
         <section className="glass-panel rounded-xl p-1">
-          <RoadmapTimeline sprints={sprints} />
+          <RoadmapTimeline sprints={displaySprints} />
         </section>
 
         {/* Velocity & Overview Charts */}
@@ -147,13 +180,15 @@ export default function Home() {
           
           {/* Left Column: Active Sprint, Drift Alert & Anti-Drift Panel */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="space-y-4">
-              <h2 className="text-xl font-display font-bold flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                Current Focus
-              </h2>
-              {activeSprint && <SprintCard sprint={activeSprint} isActive={true} />}
-            </div>
+            {activeSprint && !isFiltered && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-display font-bold flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                  Current Focus
+                </h2>
+                <SprintCard sprint={activeSprint} isActive={true} />
+              </div>
+            )}
             
             {/* Drift Alert System */}
             <DriftAlertSystem />
@@ -183,36 +218,48 @@ export default function Home() {
             )}
 
             {/* Horizon 2: Consolidation */}
-            <div className="space-y-4">
-              <h2 className="text-xl font-display font-bold flex items-center gap-2 text-amber-400">
-                <Layers className="w-5 h-5" />
-                Consolidation
-                <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400 ml-2">
-                  S4–S8
-                </Badge>
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {consolidationSprints.map(sprint => (
-                  <SprintCard key={sprint.id} sprint={sprint} />
-                ))}
+            {consolidationSprints.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-display font-bold flex items-center gap-2 text-amber-400">
+                  <Layers className="w-5 h-5" />
+                  Consolidation
+                  <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400 ml-2">
+                    S4–S8
+                  </Badge>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {consolidationSprints.map(sprint => (
+                    <SprintCard key={sprint.id} sprint={sprint} />
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Horizon 3: Evolution */}
-            <div className="space-y-4">
-              <h2 className="text-xl font-display font-bold flex items-center gap-2 text-emerald-400">
-                <Rocket className="w-5 h-5" />
-                Evolution
-                <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 ml-2">
-                  S9–S16
-                </Badge>
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {evolutionSprints.map(sprint => (
-                  <SprintCard key={sprint.id} sprint={sprint} />
-                ))}
+            {evolutionSprints.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-display font-bold flex items-center gap-2 text-emerald-400">
+                  <Rocket className="w-5 h-5" />
+                  Evolution
+                  <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 ml-2">
+                    S9–S16
+                  </Badge>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {evolutionSprints.map(sprint => (
+                    <SprintCard key={sprint.id} sprint={sprint} />
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* No results */}
+            {isFiltered && stabilizationSprints.length === 0 && consolidationSprints.length === 0 && evolutionSprints.length === 0 && (
+              <div className="text-center py-16 text-muted-foreground">
+                <p className="text-lg">No sprints match the current filters.</p>
+                <p className="text-sm mt-2">Try adjusting the filter criteria above.</p>
+              </div>
+            )}
 
           </div>
 
