@@ -128,7 +128,7 @@
 - [x] Sugestão 3: Histórico de prompts Genius-Mode gerados (persistir na BD)
 - [x] Corrigir gaps/falhas identificados na auditoria para V0.1.0 ALPHA (badge V0.1.0-α, GanttChart import fix, all 31 gap IDs covered)
 - [x] Write vitest tests for V0.1.0 ALPHA features (137 tests passing across 4 files)
-- [ ] Save checkpoint V0.1.0 ALPHA
+- [x] Save checkpoint V0.1.0 ALPHA (8b22779c)
 - [x] Tab Reports no Sprint Detail com 4+ tipos de relatório PDF
 - [x] Relatório Executive Summary (C-level, alto nível)
 - [x] Relatório Technical Report (arquitectura, código, engenheiros)
@@ -136,3 +136,14 @@
 - [x] Relatório Project Management (timeline, riscos, dependências)
 - [x] Diagramas Mermaid renderizados nos PDFs (5 diagram types: pie, architecture, dependency, gantt, risk matrix)
 - [x] Endpoint tRPC reports.generate + reports.types implementado
+
+## V0.1.1 ALPHA — GENIUS-MODE UX + GitHub Integration
+
+- [x] Página Prompt History dedicada (/prompts/history) com filtros sprint/gap e status tracking
+- [x] Documentos: opção open/download PDF para cada documento (imagem 1)
+- [x] Tooltips descritivos não-técnicos em hover para Documents page (type badges, status badges, action buttons)
+- [x] Warning signs: popup com explicação tech + non-tech + prompt copiável para Manus (imagem 2)
+- [x] Integração GitHub real com bondrider/sonamusic + sona-governance-frontend (50 commits, 9 sprint links, 7 branches, live API)
+- [x] Testar geração de relatórios PDF no Sprint Detail (Executive Summary gerado com sucesso, Download PDF funcional)
+- [x] Write vitest tests for V0.1.1 features (154 tests passing across 6 files, 0 failures)
+- [ ] Save checkpoint V0.1.1 ALPHA

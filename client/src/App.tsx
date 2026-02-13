@@ -12,6 +12,8 @@ import Versions from "./pages/Versions";
 import Documents from "./pages/Documents";
 import ContextKeeper from "./pages/ContextKeeper";
 import TechStack from "./pages/TechStack";
+import PromptHistory from "./pages/PromptHistory";
+import GitHub from "./pages/GitHub";
 
 function Router() {
   return (
@@ -24,6 +26,8 @@ function Router() {
       <Route path={"/documents"} component={Documents} />
       <Route path={"/context"} component={ContextKeeper} />
       <Route path={"/tech-stack"} component={TechStack} />
+      <Route path={"/prompts/history"} component={PromptHistory} />
+      <Route path={"/github"} component={GitHub} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

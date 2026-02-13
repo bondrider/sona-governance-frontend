@@ -104,12 +104,18 @@ export default function Home() {
                 Prompts
               </Button>
             </Link>
-            <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5" asChild>
-              <a href="https://github.com/bondrider/sonamusic" target="_blank" rel="noopener noreferrer">
+            <Link href="/prompts/history">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-teal-400">
+                <Terminal className="w-4 h-4 mr-2" />
+                History
+              </Button>
+            </Link>
+            <Link href="/github">
+              <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
                 <Github className="w-4 h-4 mr-2" />
                 Repository
-              </a>
-            </Button>
+              </Button>
+            </Link>
             {isAuthenticated ? (
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={() => logout()}>
                 <LogOut className="w-4 h-4 mr-2" />

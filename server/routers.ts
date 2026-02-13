@@ -15,6 +15,7 @@ import {
   savePromptHistoryItem, getPromptHistory, updatePromptHistoryStatus, getPromptHistoryStats,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
+import * as ghIntegration from "./githubIntegration";
 import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════
@@ -161,6 +162,26 @@ export const appRouter = router({
         }
         return { syncedAt: new Date().toISOString(), repos: results, totalMatches: results.reduce((acc, r) => acc + r.sprintMatches.length, 0) };
       }),
+    activity: publicProcedure.query(async () => {
+      return ghIntegration.getFullGitHubActivity();
+    }),
+    validate: publicProcedure.query(async () => {
+      return ghIntegration.validateGitHubToken();
+    }),
+    commits: publicProcedure.input(z.object({
+      owner: z.string().default('bondrider'),
+      repo: z.string().default('sonamusic'),
+      perPage: z.number().default(30),
+    })).query(async ({ input }) => {
+      return ghIntegration.getRecentCommits(input.owner, input.repo, input.perPage);
+    }),
+    pullRequests: publicProcedure.input(z.object({
+      owner: z.string().default('bondrider'),
+      repo: z.string().default('sonamusic'),
+      state: z.enum(['open', 'closed', 'all']).default('all'),
+    })).query(async ({ input }) => {
+      return ghIntegration.getPullRequests(input.owner, input.repo, input.state);
+    }),
   }),
 
   // ═══════════════════════════════════════════════════════
@@ -693,6 +714,7 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
     })).mutation(async ({ input }) => updatePromptHistoryStatus(input.id, input.status, input.notes)),
     stats: publicProcedure.query(async () => getPromptHistoryStats()),
   }),
+
 
   promptTemplates: router({
     list: publicProcedure.input(z.object({ category: z.string().optional() })).query(async ({ input }) => getPromptTemplates(input.category)),

@@ -16,7 +16,7 @@ import {
   Activity, ArrowLeft, BarChart3, CheckCircle2, Circle, Clock, ExternalLink,
   GitBranch, Layers, Lock, Rocket, Zap, AlertTriangle, Target, Users,
   ChevronDown, ChevronUp, Brain, Copy, Check, Loader2, FileCode, Shield,
-  Lightbulb, Beaker, Sparkles, X, FileDown, Briefcase, Code, FileText, GanttChart as GanttChartIcon, Download
+  Lightbulb, Beaker, Sparkles, X, FileDown, Briefcase, Code, FileText, Download
 } from "lucide-react";
 import { sprints as allSprintsData } from "@/lib/sprints";
 import { gapDescriptions } from "@/lib/gapDescriptions";
@@ -476,7 +476,7 @@ const reportTypes = [
     id: 'project-management' as const,
     title: 'Project Management',
     description: 'Timeline, risks, dependencies, and resource allocation. Includes RAID log and earned value metrics.',
-    icon: GanttChartIcon,
+    icon: BarChart3,
     color: 'text-amber-400',
     bgColor: 'bg-amber-500/10',
     borderColor: 'border-amber-500/30',

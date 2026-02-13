@@ -7,16 +7,20 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
+import { getWarningForTechItem, type WarningDescription } from "@/lib/warningDescriptions";
 import {
   Activity, ArrowLeft, Brain, CheckCircle2, AlertTriangle, XCircle,
   Package, Server, Database, Globe, Cpu, Shield, Layers, Loader2,
   RefreshCw, Plus, ExternalLink, Lightbulb, TrendingUp, Clock,
-  Boxes, Code2, Wrench, Zap, Search
+  Boxes, Code2, Wrench, Zap, Search, Copy, Check, Info
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Link } from "wouter";
+import { toast } from "sonner";
 
 // ═══════════════════════════════════════════════════════
 // TECH STACK DATA — SONA Collective Technology Inventory
@@ -31,8 +35,8 @@ interface TechItem {
   category: 'core-framework' | 'ai-engine' | 'agent-infra' | 'database' | 'frontend' | 'devops' | 'service' | 'library';
   description: string;
   status: StackStatus;
-  repo?: string; // Which repo uses this
-  dependencies?: string[]; // IDs of other tech items this depends on
+  repo?: string;
+  dependencies?: string[];
   relatedSprints?: string[];
   url?: string;
   notes?: string;
@@ -84,31 +88,173 @@ const techStack: TechItem[] = [
   { id: 'shared-component-lib', name: 'Shared Component Library', category: 'frontend', description: 'Unified UI component library across all repos — planned for S13', status: 'planned', relatedSprints: ['S13'], risk: 'low', notes: 'R4: 3 duplicated components across repos' },
 ];
 
-const categoryConfig: Record<string, { label: string; icon: typeof Package; color: string }> = {
-  'core-framework': { label: 'Core Framework', icon: Boxes, color: 'text-blue-400' },
-  'ai-engine': { label: 'AI Engine', icon: Brain, color: 'text-purple-400' },
-  'agent-infra': { label: 'Agent Infrastructure', icon: Cpu, color: 'text-cyan-400' },
-  'database': { label: 'Database & Storage', icon: Database, color: 'text-green-400' },
-  'frontend': { label: 'Frontend', icon: Globe, color: 'text-pink-400' },
-  'devops': { label: 'DevOps & Tools', icon: Wrench, color: 'text-amber-400' },
-  'service': { label: 'Service', icon: Server, color: 'text-orange-400' },
-  'library': { label: 'Library', icon: Code2, color: 'text-slate-400' },
+const categoryConfig: Record<string, { label: string; icon: typeof Package; color: string; description: string }> = {
+  'core-framework': { label: 'Core Framework', icon: Boxes, color: 'text-blue-400', description: 'Foundational technologies that power the entire SONA platform' },
+  'ai-engine': { label: 'AI Engine', icon: Brain, color: 'text-purple-400', description: 'Artificial intelligence engines for understanding, creating, and analysing music' },
+  'agent-infra': { label: 'Agent Infrastructure', icon: Cpu, color: 'text-cyan-400', description: 'Infrastructure for coordinating the 38 autonomous AI agents' },
+  'database': { label: 'Database & Storage', icon: Database, color: 'text-green-400', description: 'Data persistence and file storage systems' },
+  'frontend': { label: 'Frontend', icon: Globe, color: 'text-pink-400', description: 'User interface libraries and frameworks' },
+  'devops': { label: 'DevOps & Tools', icon: Wrench, color: 'text-amber-400', description: 'Development tools, build systems, and deployment infrastructure' },
+  'service': { label: 'Service', icon: Server, color: 'text-orange-400', description: 'External services and API integrations' },
+  'library': { label: 'Library', icon: Code2, color: 'text-slate-400', description: 'Utility libraries and shared code packages' },
 };
 
-const statusConfig: Record<StackStatus, { label: string; color: string; bgColor: string; icon: typeof CheckCircle2 }> = {
-  active: { label: 'Active', color: 'text-green-400', bgColor: 'bg-green-500/10', icon: CheckCircle2 },
-  planned: { label: 'Planned', color: 'text-blue-400', bgColor: 'bg-blue-500/10', icon: Clock },
-  deprecated: { label: 'Deprecated', color: 'text-red-400', bgColor: 'bg-red-500/10', icon: XCircle },
-  evaluating: { label: 'Evaluating', color: 'text-amber-400', bgColor: 'bg-amber-500/10', icon: Search },
-  critical: { label: 'Critical Issue', color: 'text-red-400', bgColor: 'bg-red-500/10', icon: AlertTriangle },
+const statusConfig: Record<StackStatus, { label: string; color: string; bgColor: string; icon: typeof CheckCircle2; description: string }> = {
+  active: { label: 'Active', color: 'text-green-400', bgColor: 'bg-green-500/10', icon: CheckCircle2, description: 'Currently in production and actively maintained' },
+  planned: { label: 'Planned', color: 'text-blue-400', bgColor: 'bg-blue-500/10', icon: Clock, description: 'Scheduled for implementation in a future sprint' },
+  deprecated: { label: 'Deprecated', color: 'text-red-400', bgColor: 'bg-red-500/10', icon: XCircle, description: 'Being phased out — should not be used for new features' },
+  evaluating: { label: 'Evaluating', color: 'text-amber-400', bgColor: 'bg-amber-500/10', icon: Search, description: 'Under evaluation to determine if it fits the project needs' },
+  critical: { label: 'Critical Issue', color: 'text-red-400', bgColor: 'bg-red-500/10', icon: AlertTriangle, description: 'Has a critical issue that needs immediate attention' },
 };
 
-const riskConfig: Record<string, { color: string; bgColor: string }> = {
-  low: { color: 'text-green-400', bgColor: 'bg-green-500/10' },
-  medium: { color: 'text-amber-400', bgColor: 'bg-amber-500/10' },
-  high: { color: 'text-orange-400', bgColor: 'bg-orange-500/10' },
-  critical: { color: 'text-red-400', bgColor: 'bg-red-500/10' },
+const riskConfig: Record<string, { color: string; bgColor: string; description: string }> = {
+  low: { color: 'text-green-400', bgColor: 'bg-green-500/10', description: 'Low risk — stable and well-tested' },
+  medium: { color: 'text-amber-400', bgColor: 'bg-amber-500/10', description: 'Medium risk — some known issues or incomplete calibration' },
+  high: { color: 'text-orange-400', bgColor: 'bg-orange-500/10', description: 'High risk — significant issues that affect reliability' },
+  critical: { color: 'text-red-400', bgColor: 'bg-red-500/10', description: 'Critical risk — blocking issue that needs immediate resolution' },
 };
+
+// ═══════════════════════════════════════════════════════
+// WARNING POPUP COMPONENT
+// ═══════════════════════════════════════════════════════
+
+function WarningPopup({ item }: { item: TechItem }) {
+  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<'simple' | 'tech'>('simple');
+  const warning = getWarningForTechItem(item.id);
+
+  if (!warning) {
+    // Fallback for items with risk but no detailed warning description
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="cursor-help">
+            <AlertTriangle className={cn("w-4 h-4 shrink-0", riskConfig[item.risk || 'medium'].color)} />
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="left" className="max-w-xs">
+          <p className="text-xs font-bold mb-1">{item.name} — {(item.risk || 'medium').toUpperCase()} RISK</p>
+          <p className="text-xs">{item.notes || item.description}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(warning.manusPrompt);
+    setCopied(true);
+    toast.success('Manus instruction copied to clipboard');
+    setTimeout(() => setCopied(false), 3000);
+  };
+
+  const severityColors = {
+    critical: 'border-red-500/40 bg-red-500/5',
+    high: 'border-orange-500/40 bg-orange-500/5',
+    medium: 'border-amber-500/40 bg-amber-500/5',
+  };
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button className="cursor-pointer hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-primary/50 rounded">
+          <AlertTriangle className={cn("w-4 h-4 shrink-0 animate-pulse", riskConfig[item.risk || 'medium'].color)} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="left" align="start" className={cn("w-[420px] max-h-[500px] overflow-y-auto p-0 border-2", severityColors[warning.severity])}>
+        {/* Header */}
+        <div className="p-4 border-b border-white/10">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertTriangle className={cn("w-5 h-5", riskConfig[item.risk || 'medium'].color)} />
+            <h3 className="font-bold text-sm text-foreground">{warning.title}</h3>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className={cn("text-[10px]", 
+              warning.severity === 'critical' ? 'text-red-400 border-red-500/30 bg-red-500/10' :
+              warning.severity === 'high' ? 'text-orange-400 border-orange-500/30 bg-orange-500/10' :
+              'text-amber-400 border-amber-500/30 bg-amber-500/10'
+            )}>
+              {warning.severity.toUpperCase()}
+            </Badge>
+            <Badge variant="outline" className="text-[10px] border-white/10 text-muted-foreground">
+              ~{warning.estimatedEffort}
+            </Badge>
+            {warning.relatedDrifts.map(d => (
+              <Badge key={d} variant="outline" className="text-[10px] border-red-500/20 text-red-400">{d}</Badge>
+            ))}
+            {warning.relatedSprints.map(s => (
+              <Link key={s} href={`/sprint/${s}`}>
+                <Badge variant="outline" className="text-[10px] border-primary/30 text-primary cursor-pointer hover:bg-primary/10">{s}</Badge>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Tab Switcher */}
+        <div className="flex border-b border-white/10">
+          <button
+            onClick={() => setActiveTab('simple')}
+            className={cn(
+              "flex-1 py-2 text-xs font-medium transition-colors",
+              activeTab === 'simple' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Info className="w-3 h-3 inline mr-1" />
+            Simple Explanation
+          </button>
+          <button
+            onClick={() => setActiveTab('tech')}
+            className={cn(
+              "flex-1 py-2 text-xs font-medium transition-colors",
+              activeTab === 'tech' ? 'text-cyan-400 border-b-2 border-cyan-400 bg-cyan-500/5' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Code2 className="w-3 h-3 inline mr-1" />
+            Technical Details
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-4">
+          {activeTab === 'simple' ? (
+            <p className="text-sm text-muted-foreground leading-relaxed">{warning.nonTechExplanation}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground leading-relaxed font-mono">{warning.techExplanation}</p>
+          )}
+        </div>
+
+        {/* Manus Fix Prompt */}
+        <div className="p-4 border-t border-white/10 bg-primary/5">
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-xs font-bold text-primary flex items-center gap-1">
+              <Zap className="w-3 h-3" />
+              Manus Fix Instruction
+            </h4>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopy}
+              className="h-6 text-[10px] border-primary/30 text-primary hover:bg-primary/10"
+            >
+              {copied ? <><Check className="w-3 h-3 mr-1" />Copied</> : <><Copy className="w-3 h-3 mr-1" />Copy Prompt</>}
+            </Button>
+          </div>
+          <div className="bg-black/30 rounded-lg p-3 max-h-32 overflow-y-auto">
+            <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">
+              {warning.manusPrompt.substring(0, 300)}...
+            </pre>
+          </div>
+          <p className="text-[10px] text-muted-foreground mt-2 italic">
+            Copy the full prompt and paste it into a new Manus conversation to get step-by-step resolution guidance.
+          </p>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// TECH ITEM CARD (with warning popup)
+// ═══════════════════════════════════════════════════════
 
 function TechItemCard({ item }: { item: TechItem }) {
   const cat = categoryConfig[item.category] || categoryConfig['library'];
@@ -122,23 +268,39 @@ function TechItemCard({ item }: { item: TechItem }) {
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-2">
-            <CatIcon className={cn("w-4 h-4", cat.color)} />
+            <Tooltip>
+              <TooltipTrigger><CatIcon className={cn("w-4 h-4", cat.color)} /></TooltipTrigger>
+              <TooltipContent><p className="text-xs">{cat.description}</p></TooltipContent>
+            </Tooltip>
             <CardTitle className="text-sm font-display">{item.name}</CardTitle>
             {item.version && (
-              <Badge variant="outline" className="text-[10px] h-5 font-mono border-white/10">
-                {item.version}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Badge variant="outline" className="text-[10px] h-5 font-mono border-white/10">{item.version}</Badge>
+                </TooltipTrigger>
+                <TooltipContent><p className="text-xs">Current version deployed in the SONA Collective</p></TooltipContent>
+              </Tooltip>
             )}
           </div>
           <div className="flex items-center gap-1.5">
-            <Badge variant="outline" className={cn("text-[10px] h-5", status.color, status.bgColor)}>
-              <StatusIcon className="w-3 h-3 mr-0.5" />
-              {status.label}
-            </Badge>
+            <Tooltip>
+              <TooltipTrigger>
+                <Badge variant="outline" className={cn("text-[10px] h-5", status.color, status.bgColor)}>
+                  <StatusIcon className="w-3 h-3 mr-0.5" />
+                  {status.label}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">{status.description}</p></TooltipContent>
+            </Tooltip>
             {item.risk && item.risk !== 'low' && (
-              <Badge variant="outline" className={cn("text-[10px] h-5", risk.color, risk.bgColor)}>
-                {item.risk.toUpperCase()} RISK
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Badge variant="outline" className={cn("text-[10px] h-5", risk.color, risk.bgColor)}>
+                    {item.risk.toUpperCase()} RISK
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent><p className="text-xs">{risk.description}</p></TooltipContent>
+              </Tooltip>
             )}
           </div>
         </div>
@@ -152,27 +314,42 @@ function TechItemCard({ item }: { item: TechItem }) {
 
         <div className="flex items-center gap-2 flex-wrap">
           {item.repo && (
-            <Badge variant="outline" className="text-[9px] h-4 border-white/10 text-muted-foreground">
-              {item.repo}
-            </Badge>
+            <Tooltip>
+              <TooltipTrigger>
+                <Badge variant="outline" className="text-[9px] h-4 border-white/10 text-muted-foreground">{item.repo}</Badge>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">Repository where this technology is used</p></TooltipContent>
+            </Tooltip>
           )}
           {item.relatedSprints?.map(s => (
-            <Link key={s} href={`/sprint/${s}`}>
-              <Badge variant="outline" className="text-[9px] h-4 border-primary/30 text-primary cursor-pointer hover:bg-primary/10">
-                {s}
-              </Badge>
-            </Link>
+            <Tooltip key={s}>
+              <TooltipTrigger asChild>
+                <Link href={`/sprint/${s}`}>
+                  <Badge variant="outline" className="text-[9px] h-4 border-primary/30 text-primary cursor-pointer hover:bg-primary/10">{s}</Badge>
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">Sprint that addresses issues with this technology</p></TooltipContent>
+            </Tooltip>
           ))}
           {item.url && (
-            <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary">
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary">
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">Open official documentation in a new tab</p></TooltipContent>
+            </Tooltip>
           )}
         </div>
       </CardContent>
     </Card>
   );
 }
+
+// ═══════════════════════════════════════════════════════
+// AI STACK ANALYSIS
+// ═══════════════════════════════════════════════════════
 
 function AIStackAnalysis() {
   const [analysis, setAnalysis] = useState<any>(null);
@@ -195,19 +372,24 @@ function AIStackAnalysis() {
           <Brain className="w-5 h-5 text-purple-400" />
           AI Stack Recommendations
         </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleAnalyze}
-          disabled={analyzeMutation.isPending}
-          className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
-        >
-          {analyzeMutation.isPending ? (
-            <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Analyzing...</>
-          ) : (
-            <><Brain className="w-4 h-4 mr-2" />Analyze Stack</>
-          )}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleAnalyze}
+              disabled={analyzeMutation.isPending}
+              className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+            >
+              {analyzeMutation.isPending ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Analyzing...</>
+              ) : (
+                <><Brain className="w-4 h-4 mr-2" />Analyze Stack</>
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p className="text-xs">Ask AEGIS-1 to analyse the entire tech stack and provide risk assessment, maturity scoring, and recommendations</p></TooltipContent>
+        </Tooltip>
       </div>
 
       {analysis ? (
@@ -215,16 +397,26 @@ function AIStackAnalysis() {
           <div className="glass-panel rounded-lg p-4">
             <p className="text-sm text-foreground">{analysis.overallAssessment}</p>
             <div className="flex items-center gap-4 mt-3">
-              <Badge variant="outline" className={cn("text-xs",
-                analysis.riskScore > 60 ? "text-red-400 bg-red-500/10" :
-                analysis.riskScore > 30 ? "text-amber-400 bg-amber-500/10" :
-                "text-green-400 bg-green-500/10"
-              )}>
-                Risk Score: {analysis.riskScore}/100
-              </Badge>
-              <Badge variant="outline" className="text-xs text-purple-400 bg-purple-500/10">
-                Maturity: {analysis.maturityLevel}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Badge variant="outline" className={cn("text-xs",
+                    analysis.riskScore > 60 ? "text-red-400 bg-red-500/10" :
+                    analysis.riskScore > 30 ? "text-amber-400 bg-amber-500/10" :
+                    "text-green-400 bg-green-500/10"
+                  )}>
+                    Risk Score: {analysis.riskScore}/100
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent><p className="text-xs">Overall risk score based on the number and severity of issues across all technologies</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Badge variant="outline" className="text-xs text-purple-400 bg-purple-500/10">
+                    Maturity: {analysis.maturityLevel}
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent><p className="text-xs">How mature and production-ready the overall tech stack is</p></TooltipContent>
+              </Tooltip>
             </div>
           </div>
 
@@ -280,6 +472,10 @@ function AIStackAnalysis() {
   );
 }
 
+// ═══════════════════════════════════════════════════════
+// MAIN TECH STACK PAGE
+// ═══════════════════════════════════════════════════════
+
 export default function TechStack() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -322,9 +518,14 @@ export default function TechStack() {
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-primary" />
             <h1 className="font-display font-bold text-lg">Tech Stack</h1>
-            <Badge variant="outline" className="font-mono text-[10px] border-primary/30 text-primary">
-              {stats.total} items
-            </Badge>
+            <Tooltip>
+              <TooltipTrigger>
+                <Badge variant="outline" className="font-mono text-[10px] border-primary/30 text-primary">
+                  {stats.total} items
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">Complete inventory of all technologies used in the SONA Collective ecosystem</p></TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </header>
@@ -332,42 +533,82 @@ export default function TechStack() {
       <main className="flex-1 container py-6 space-y-6">
         {/* Stats Row */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div className="glass-panel p-3 rounded-lg text-center">
-            <div className="text-2xl font-mono font-bold text-primary">{stats.total}</div>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</div>
-          </div>
-          <div className="glass-panel p-3 rounded-lg text-center">
-            <div className="text-2xl font-mono font-bold text-green-400">{stats.active}</div>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Active</div>
-          </div>
-          <div className="glass-panel p-3 rounded-lg text-center">
-            <div className="text-2xl font-mono font-bold text-blue-400">{stats.planned}</div>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Planned</div>
-          </div>
-          <div className="glass-panel p-3 rounded-lg text-center">
-            <div className="text-2xl font-mono font-bold text-red-400">{stats.critical}</div>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Critical</div>
-          </div>
-          <div className="glass-panel p-3 rounded-lg text-center">
-            <div className="text-2xl font-mono font-bold text-orange-400">{stats.highRisk}</div>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">High Risk</div>
-          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="glass-panel p-3 rounded-lg text-center cursor-help">
+                <div className="text-2xl font-mono font-bold text-primary">{stats.total}</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Total number of technologies in the SONA ecosystem</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="glass-panel p-3 rounded-lg text-center cursor-help">
+                <div className="text-2xl font-mono font-bold text-green-400">{stats.active}</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Active</div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Technologies currently in production and actively maintained</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="glass-panel p-3 rounded-lg text-center cursor-help">
+                <div className="text-2xl font-mono font-bold text-blue-400">{stats.planned}</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Planned</div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Technologies scheduled for implementation in upcoming sprints</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="glass-panel p-3 rounded-lg text-center cursor-help">
+                <div className="text-2xl font-mono font-bold text-red-400">{stats.critical}</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Critical</div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Technologies with critical issues that need immediate attention — click the warning icons for details</p></TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="glass-panel p-3 rounded-lg text-center cursor-help">
+                <div className="text-2xl font-mono font-bold text-orange-400">{stats.highRisk}</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">High Risk</div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-xs">Technologies with high or critical risk levels that may impact project stability</p></TooltipContent>
+          </Tooltip>
         </div>
 
         <Tabs defaultValue="inventory" className="space-y-4">
           <TabsList className="bg-muted/30 border border-white/5">
-            <TabsTrigger value="inventory" className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary">
-              <Boxes className="w-4 h-4 mr-2" />
-              Inventory
-            </TabsTrigger>
-            <TabsTrigger value="dependencies" className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary">
-              <Layers className="w-4 h-4 mr-2" />
-              Dependencies
-            </TabsTrigger>
-            <TabsTrigger value="ai-analysis" className="data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-400">
-              <Brain className="w-4 h-4 mr-2" />
-              AI Analysis
-            </TabsTrigger>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <TabsTrigger value="inventory" className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary">
+                  <Boxes className="w-4 h-4 mr-2" />
+                  Inventory
+                </TabsTrigger>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">Browse all technologies with search and category filters</p></TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <TabsTrigger value="dependencies" className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary">
+                  <Layers className="w-4 h-4 mr-2" />
+                  Dependencies
+                </TabsTrigger>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">View technology dependencies and relationships — warning icons show issues that need attention</p></TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <TabsTrigger value="ai-analysis" className="data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-400">
+                  <Brain className="w-4 h-4 mr-2" />
+                  AI Analysis
+                </TabsTrigger>
+              </TooltipTrigger>
+              <TooltipContent><p className="text-xs">Get AI-powered analysis of the entire tech stack with risk scoring and recommendations</p></TooltipContent>
+            </Tooltip>
           </TabsList>
 
           {/* Inventory Tab */}
@@ -387,20 +628,24 @@ export default function TechStack() {
                 {categories.map(cat => {
                   const config = cat === 'all' ? null : categoryConfig[cat];
                   return (
-                    <Button
-                      key={cat}
-                      variant={selectedCategory === cat ? "default" : "outline"}
-                      size="sm"
-                      className={cn(
-                        "text-xs h-7",
-                        selectedCategory === cat
-                          ? "bg-primary/20 text-primary border-primary/30"
-                          : "border-white/10 text-muted-foreground"
-                      )}
-                      onClick={() => setSelectedCategory(cat)}
-                    >
-                      {config ? config.label : 'All'}
-                    </Button>
+                    <Tooltip key={cat}>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant={selectedCategory === cat ? "default" : "outline"}
+                          size="sm"
+                          className={cn(
+                            "text-xs h-7",
+                            selectedCategory === cat
+                              ? "bg-primary/20 text-primary border-primary/30"
+                              : "border-white/10 text-muted-foreground"
+                          )}
+                          onClick={() => setSelectedCategory(cat)}
+                        >
+                          {config ? config.label : 'All'}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent><p className="text-xs">{config ? config.description : 'Show all technologies across all categories'}</p></TooltipContent>
+                    </Tooltip>
                   );
                 })}
               </div>
@@ -421,7 +666,7 @@ export default function TechStack() {
             )}
           </TabsContent>
 
-          {/* Dependencies Tab */}
+          {/* Dependencies Tab — with Warning Popups */}
           <TabsContent value="dependencies" className="space-y-4">
             <div className="space-y-6">
               {Object.entries(categoryConfig).map(([catKey, catConfig]) => {
@@ -430,13 +675,18 @@ export default function TechStack() {
                 const CatIcon = catConfig.icon;
                 return (
                   <div key={catKey}>
-                    <h3 className={cn("text-sm font-display font-bold flex items-center gap-2 mb-3", catConfig.color)}>
-                      <CatIcon className="w-4 h-4" />
-                      {catConfig.label}
-                      <Badge variant="outline" className="text-[10px] h-4 border-white/10 text-muted-foreground ml-1">
-                        {items.length}
-                      </Badge>
-                    </h3>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <h3 className={cn("text-sm font-display font-bold flex items-center gap-2 mb-3 cursor-help", catConfig.color)}>
+                          <CatIcon className="w-4 h-4" />
+                          {catConfig.label}
+                          <Badge variant="outline" className="text-[10px] h-4 border-white/10 text-muted-foreground ml-1">
+                            {items.length}
+                          </Badge>
+                        </h3>
+                      </TooltipTrigger>
+                      <TooltipContent><p className="text-xs">{catConfig.description}</p></TooltipContent>
+                    </Tooltip>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {items.map(item => {
                         const deps = item.dependencies?.map(d => techStack.find(t => t.id === d)).filter(Boolean) || [];
@@ -447,9 +697,14 @@ export default function TechStack() {
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-medium text-foreground">{item.name}</span>
                                 {item.version && <span className="text-[10px] font-mono text-muted-foreground">{item.version}</span>}
-                                <Badge variant="outline" className={cn("text-[9px] h-4", statusConfig[item.status].color, statusConfig[item.status].bgColor)}>
-                                  {item.status}
-                                </Badge>
+                                <Tooltip>
+                                  <TooltipTrigger>
+                                    <Badge variant="outline" className={cn("text-[9px] h-4", statusConfig[item.status].color, statusConfig[item.status].bgColor)}>
+                                      {item.status}
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p className="text-xs">{statusConfig[item.status].description}</p></TooltipContent>
+                                </Tooltip>
                               </div>
                               {deps.length > 0 && (
                                 <div className="flex items-center gap-1 mt-1">
@@ -468,8 +723,9 @@ export default function TechStack() {
                                 </div>
                               )}
                             </div>
+                            {/* WARNING POPUP — replaces the plain AlertTriangle */}
                             {item.risk && item.risk !== 'low' && (
-                              <AlertTriangle className={cn("w-4 h-4 shrink-0", riskConfig[item.risk].color)} />
+                              <WarningPopup item={item} />
                             )}
                           </div>
                         );
