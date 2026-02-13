@@ -10,8 +10,8 @@ import { DashboardKPI } from "@/components/DashboardKPI";
 import { PromptMetrics } from "@/components/PromptMetrics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { sprints, getTotalMetrics, getSprintsByHorizon, type Sprint } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal, Cpu, Scale, Shield } from "lucide-react";
+import { sprints, getTotalMetrics, getSprintsByHorizon, getSprintsByProductLine, type Sprint, type ProductLine } from "@/lib/sprints";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal, Cpu, Scale, Shield, Music, Gauge } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useState, useCallback, useMemo } from "react";
 import { Link } from "wouter";
@@ -20,8 +20,11 @@ export default function Home() {
   const { user, isAuthenticated, logout } = useAuth();
   const [filteredSprints, setFilteredSprints] = useState<Sprint[] | null>(null);
 
-  const activeSprint = sprints.find(s => s.status === 'active');
+  const activeSprints = sprints.filter(s => s.status === 'active');
+  const activeSprint = activeSprints[0];
   const metrics = getTotalMetrics();
+  const musicMetrics = getTotalMetrics('sona-music');
+  const trackerMetrics = getTotalMetrics('sona-tracker');
 
   const displaySprints = filteredSprints ?? sprints;
   const isFiltered = filteredSprints !== null;
@@ -175,9 +178,31 @@ export default function Home() {
             </div>
             <div className="glass-panel p-4 rounded-lg text-center min-w-[100px]">
               <div className="text-3xl font-mono font-bold text-green-400">{metrics.overallProgress}%</div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Overall</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Overall</div>
+          </div>
+        </div>
+
+        {/* Product Line Breakdown */}
+        <div className="grid grid-cols-2 gap-3 w-full">
+          <div className="glass-panel p-3 rounded-lg flex items-center gap-3 border border-cyan-500/20">
+            <div className="w-10 h-10 rounded-lg bg-cyan-500/15 flex items-center justify-center">
+              <Music className="w-5 h-5 text-cyan-400" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-cyan-400">SONA Music</div>
+              <div className="text-xs text-muted-foreground">{musicMetrics.totalSprints} sprints · {musicMetrics.totalTasks} tasks · {musicMetrics.overallProgress}%</div>
             </div>
           </div>
+          <div className="glass-panel p-3 rounded-lg flex items-center gap-3 border border-amber-500/20">
+            <div className="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center">
+              <Gauge className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-amber-400">SONA Tracker</div>
+              <div className="text-xs text-muted-foreground">{trackerMetrics.totalSprints} sprints · {trackerMetrics.totalTasks} tasks · {trackerMetrics.overallProgress}%</div>
+            </div>
+          </div>
+        </div>
         </div>
 
         {/* Aggregated KPI Dashboard */}
@@ -194,7 +219,7 @@ export default function Home() {
               <span className="text-sm font-bold text-red-400 uppercase tracking-wider">Stabilization</span>
             </div>
             <div className="text-xs text-muted-foreground">
-              {metrics.horizonBreakdown.stabilization} sprints — S1–S3 — Immediate fixes
+              {metrics.horizonBreakdown.stabilization} sprints — Immediate fixes
             </div>
           </div>
           <div className="glass-panel rounded-lg p-4 border-l-4 border-amber-500/60">
@@ -203,7 +228,7 @@ export default function Home() {
               <span className="text-sm font-bold text-amber-400 uppercase tracking-wider">Consolidation</span>
             </div>
             <div className="text-xs text-muted-foreground">
-              {metrics.horizonBreakdown.consolidation} sprints — S4–S8 — Architecture
+              {metrics.horizonBreakdown.consolidation} sprints — Architecture
             </div>
           </div>
           <div className="glass-panel rounded-lg p-4 border-l-4 border-emerald-500/60">
@@ -212,7 +237,7 @@ export default function Home() {
               <span className="text-sm font-bold text-emerald-400 uppercase tracking-wider">Evolution</span>
             </div>
             <div className="text-xs text-muted-foreground">
-              {metrics.horizonBreakdown.evolution} sprints — S9–S16 — Advanced capabilities
+              {metrics.horizonBreakdown.evolution} sprints — Advanced capabilities
             </div>
           </div>
         </div>

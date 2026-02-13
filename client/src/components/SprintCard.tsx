@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SprintAIPopup } from "@/components/SprintAIPopup";
 import { Sprint } from "@/lib/sprints";
-import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle, ExternalLink } from "lucide-react";
+import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle, ExternalLink, Music, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "wouter";
 
@@ -56,6 +56,18 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
               <Badge variant="outline" className={cn("text-[10px] h-5", priority.className)}>
                 {priority.label}
               </Badge>
+              {sprint.productLine === 'sona-tracker' && (
+                <Badge variant="outline" className="text-[10px] h-5 bg-amber-500/15 text-amber-400 border-amber-500/40">
+                  <Gauge className="w-3 h-3 mr-0.5" />
+                  TRACKER
+                </Badge>
+              )}
+              {sprint.productLine === 'sona-music' && sprint.id.startsWith('S') && (
+                <Badge variant="outline" className="text-[10px] h-5 bg-cyan-500/10 text-cyan-500/60 border-cyan-500/20">
+                  <Music className="w-3 h-3 mr-0.5" />
+                  MUSIC
+                </Badge>
+              )}
               {isActive && (
                 <Badge variant="default" className="bg-primary text-primary-foreground animate-pulse text-[10px] h-5">
                   ACTIVE

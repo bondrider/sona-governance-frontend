@@ -12,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { sprints } from "@/lib/sprints";
+import { Check, CheckCircle2, XCircle } from "lucide-react";
 
 const RISK_COLORS: Record<string, { text: string; bg: string; border: string }> = {
   low: { text: 'text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/30' },
@@ -71,9 +72,19 @@ export default function SprintRebalancing() {
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showSuggestions, setShowSuggestions] = useState(true);
 
+  const [appliedSuggestions, setAppliedSuggestions] = useState<Set<number>>(new Set());
+  const [applyingAll, setApplyingAll] = useState(false);
+
   const rebalanceMut = trpc.aiRebalancing.analyze.useMutation({
-    onSuccess: () => toast.success('Rebalancing analysis complete!'),
+    onSuccess: () => { toast.success('Rebalancing analysis complete!'); setAppliedSuggestions(new Set()); },
     onError: () => toast.error('Rebalancing analysis failed'),
+  });
+
+  const applyMut = trpc.applyRebalancing.applyChanges.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Applied ${data.applied} suggestion(s)${data.failed > 0 ? `, ${data.failed} failed` : ''}`);
+    },
+    onError: () => toast.error('Failed to apply suggestions'),
   });
 
   const sprintData = useMemo(() => sprints.map(s => ({
@@ -326,7 +337,51 @@ export default function SprintRebalancing() {
                     <h3 className="text-lg font-bold">Rebalancing Suggestions</h3>
                     <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">{result.suggestions.length} actions</Badge>
                   </div>
-                  {showSuggestions ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  <div className="flex items-center gap-2">
+                    {result.suggestions.filter((s: any) => s.type === 'move_task' && s.fromSprintId && s.toSprintId).length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs border-green-500/30 text-green-400 hover:bg-green-500/10"
+                        disabled={applyMut.isPending || applyingAll}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setApplyingAll(true);
+                          const moveSuggestions = result.suggestions
+                            .map((s: any, idx: number) => ({ ...s, idx }))
+                            .filter((s: any) => s.type === 'move_task' && s.fromSprintId && s.toSprintId && !appliedSuggestions.has(s.idx));
+                          if (moveSuggestions.length === 0) {
+                            toast.info('All applicable suggestions already applied');
+                            setApplyingAll(false);
+                            return;
+                          }
+                          applyMut.mutate({
+                            suggestions: moveSuggestions.map((s: any) => ({
+                              taskId: `${s.fromSprintId}-T1`,
+                              fromSprintId: s.fromSprintId,
+                              toSprintId: s.toSprintId,
+                              reason: s.rationale || s.description,
+                            })),
+                          }, {
+                            onSuccess: () => {
+                              const newApplied = new Set(Array.from(appliedSuggestions));
+                              moveSuggestions.forEach((s: any) => newApplied.add(s.idx));
+                              setAppliedSuggestions(newApplied);
+                              setApplyingAll(false);
+                            },
+                            onError: () => setApplyingAll(false),
+                          });
+                        }}
+                      >
+                        {applyMut.isPending && applyingAll ? (
+                          <><Loader2 className="w-3 h-3 animate-spin mr-1" />Applying...</>
+                        ) : (
+                          <><CheckCircle2 className="w-3 h-3 mr-1" />Apply All Moves</>
+                        )}
+                      </Button>
+                    )}
+                    {showSuggestions ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  </div>
                 </button>
                 {showSuggestions && (
                   <div className="space-y-3">
@@ -378,9 +433,42 @@ export default function SprintRebalancing() {
                                 <div className="text-xs font-bold text-purple-400">Scientific Basis</div>
                                 <p className="text-xs text-muted-foreground">{suggestion.scientificBasis}</p>
                               </div>
-                              <div className="flex items-center gap-4 text-xs flex-wrap">
-                                <span className={driftColor}>Drift Risk: {suggestion.driftRisk}</span>
-                                <span className="text-muted-foreground">Effort: {suggestion.estimatedEffort}</span>
+                              <div className="flex items-center justify-between gap-4 text-xs flex-wrap">
+                                <div className="flex items-center gap-4">
+                                  <span className={driftColor}>Drift Risk: {suggestion.driftRisk}</span>
+                                  <span className="text-muted-foreground">Effort: {suggestion.estimatedEffort}</span>
+                                </div>
+                                {suggestion.type === 'move_task' && suggestion.fromSprintId && suggestion.toSprintId && (
+                                  appliedSuggestions.has(i) ? (
+                                    <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
+                                      <CheckCircle2 className="w-3 h-3 mr-1" />Applied
+                                    </Badge>
+                                  ) : (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                                      disabled={applyMut.isPending}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        applyMut.mutate({
+                                          suggestions: [{
+                                            taskId: `${suggestion.fromSprintId}-T1`,
+                                            fromSprintId: suggestion.fromSprintId,
+                                            toSprintId: suggestion.toSprintId,
+                                            reason: suggestion.rationale || suggestion.description,
+                                          }],
+                                        }, {
+                                          onSuccess: () => {
+                                            setAppliedSuggestions(prev => new Set([...Array.from(prev), i]));
+                                          },
+                                        });
+                                      }}
+                                    >
+                                      <Check className="w-3 h-3 mr-1" />Apply
+                                    </Button>
+                                  )
+                                )}
                               </div>
                             </div>
                           )}

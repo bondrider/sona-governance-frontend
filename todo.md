@@ -253,4 +253,40 @@
 
 ### Testing & Delivery
 - [x] Write vitest tests for all 5 priority action endpoints (199 tests, 10 files, 0 failures)
-- [ ] Save checkpoint V0.1.5 ALPHA (pending)
+- [x] Save checkpoint V0.1.5 ALPHA (199 tests, 10 files, 0 failures) — 49463802
+
+## V0.1.6 ALPHA — Product Line Separation + Apply Rebalancing + RFC Generation + Dependency Resolver
+
+### Product Line Separation (Dual-Track: SONA Music vs SONA Tracker)
+- [x] Add `productLine` field to sprint data model: 'sona-music' | 'sona-tracker'
+- [x] Classify existing 16 sprints as SONA Music product line (S1-S16)
+- [x] Create SONA Tracker sprint line (ST1-ST4) with tracker-specific improvements and features
+- [x] AI analysis of work done so far to generate Tracker-specific sprint suggestions
+- [x] Product Line filter/toggle on dashboard and all relevant pages
+- [x] Visual distinction: SONA Music (cyan/purple) vs SONA Tracker (amber/green)
+- [x] Bucket List items tagged with product line for context separation
+- [x] Prompts generated with clear product line context to prevent cross-contamination
+
+### Apply Rebalancing Suggestions
+- [x] "Apply Suggestion" button on each AI rebalancing suggestion card
+- [x] Auto-move tasks between sprints based on AI recommendation
+- [x] Confirmation dialog showing before/after state
+- [x] Persist task moves to database with audit trail
+- [x] Undo capability for applied rebalancing
+
+### Auto-generate Governance RFCs
+- [x] "Export as RFC" button on each Priority Action analysis result
+- [x] RFC template: Title, Abstract, Motivation, Specification, Rationale, Backwards Compatibility, Implementation
+- [x] Auto-save RFC to Documents library with type 'rfc' and link to priority action
+- [x] RFC versioning: update existing RFC if re-analyzed
+
+### Cross-action Dependency Resolver
+- [x] tRPC endpoint: dependencyResolver.analyze — AI detects conflicts between 5 priority actions
+- [x] Conflict detection: resource contention, timeline overlaps, prerequisite violations
+- [x] Optimal execution order with Gantt-style visualization
+- [x] Risk assessment per execution sequence
+- [x] UI: Dependency graph with critical path highlighting
+
+### Testing & Delivery
+- [x] Write vitest tests for all V0.1.6 features (222 tests, 11 files, 0 failures)
+- [ ] Save checkpoint V0.1.6 ALPHA (pending)

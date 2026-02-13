@@ -1843,6 +1843,266 @@ Return JSON:
       }
     }),
   }),
+
+  // ═══════════════════════════════════════════════════════
+  // APPLY REBALANCING SUGGESTIONS
+  // ═══════════════════════════════════════════════════════
+  applyRebalancing: router({
+    applyChanges: protectedProcedure
+      .input(z.object({
+        suggestions: z.array(z.object({
+          taskId: z.string(),
+          fromSprintId: z.string(),
+          toSprintId: z.string(),
+          reason: z.string(),
+        })),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const results: { taskId: string; success: boolean; error?: string }[] = [];
+        for (const suggestion of input.suggestions) {
+          try {
+            await upsertTaskStatusOverride({
+              taskId: suggestion.taskId,
+              sprintId: suggestion.toSprintId,
+              status: 'pending',
+              previousStatus: 'pending',
+              updatedBy: ctx.user.openId,
+            });
+            results.push({ taskId: suggestion.taskId, success: true });
+          } catch (err) {
+            results.push({ taskId: suggestion.taskId, success: false, error: String(err) });
+          }
+        }
+        return { applied: results.filter(r => r.success).length, failed: results.filter(r => !r.success).length, results };
+      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // RFC AUTO-GENERATION FROM PRIORITY ACTIONS
+  // ═══════════════════════════════════════════════════════
+  rfcGeneration: router({
+    generate: protectedProcedure
+      .input(z.object({
+        actionType: z.enum(['engineReview', 'taxonomyAudit', 'emotionalFramework', 'componentAudit', 'governanceReview']),
+        analysisData: z.any().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const actionTitles: Record<string, string> = {
+          engineReview: 'RFC-001: Intent & Socratic Engine Consolidation',
+          taxonomyAudit: 'RFC-002: Intelligence Cell Canonical Taxonomy',
+          emotionalFramework: 'RFC-003: Unified Emotional Processing Framework',
+          componentAudit: 'RFC-004: Shared UI Component Library (@sona/ui-governance)',
+          governanceReview: 'RFC-005: Autopoietic Self-Governance Prerequisites',
+        };
+
+        const actionDescriptions: Record<string, string> = {
+          engineReview: 'Architectural review and consolidation plan for all Intent and Socratic Engines, reducing 3 Intent variants to 1 (IIntentEngine) and 4 Socratic variants to 1 (SocraticEngineAgentRealtime).',
+          taxonomyAudit: 'Strict naming convention and canonical taxonomy for Intelligence Cells, migrating from 22 ad-hoc names to 5 canonical cells (CREATIVE, ANALYTICAL, GOVERNANCE, EMOTIONAL, TECHNICAL).',
+          emotionalFramework: 'Design and implementation specification for a unified Emotional Processing Framework, consolidating 5 fragmented emotional processing files into a single EmotionalIntelligenceModule.',
+          componentAudit: 'Audit of existing UI components across sonamusic and governance-frontend repositories, with extraction plan for a shared @sona/ui-governance component library.',
+          governanceReview: 'Re-evaluation of the Autopoietic Self-Governance roadmap (S16), establishing prerequisite gates from S10 (Observability) and S15 (Fitness Functions) for foundational stability.',
+        };
+
+        const title = actionTitles[input.actionType];
+        const description = actionDescriptions[input.actionType];
+
+        try {
+          const rfcPrompt = `You are a senior software architect generating a formal RFC (Request for Comments) document.
+
+Generate a comprehensive RFC document for the following architectural action:
+
+Title: ${title}
+Description: ${description}
+${input.analysisData ? `\nPrevious AI Analysis Data:\n${JSON.stringify(input.analysisData).slice(0, 3000)}` : ''}
+
+The RFC MUST follow this structure:
+1. **Abstract** (2-3 sentences summarizing the proposal)
+2. **Motivation** (Why this change is needed, what problems it solves)
+3. **Current State** (Description of the current architecture and its issues)
+4. **Proposed Solution** (Detailed technical specification)
+5. **Migration Plan** (Step-by-step migration with timeline estimates)
+6. **Risk Assessment** (What could go wrong, mitigation strategies)
+7. **Success Criteria** (How we measure if this RFC achieved its goals)
+8. **Dependencies** (What other RFCs or sprints this depends on)
+9. **Open Questions** (Unresolved issues for discussion)
+
+Return as JSON:
+{
+  "abstract": "string",
+  "motivation": "string",
+  "currentState": "string",
+  "proposedSolution": "string",
+  "migrationPlan": [{ "step": "string", "timeline": "string", "effort": "string" }],
+  "riskAssessment": [{ "risk": "string", "probability": "high|medium|low", "impact": "high|medium|low", "mitigation": "string" }],
+  "successCriteria": ["string"],
+  "dependencies": ["string"],
+  "openQuestions": ["string"]
+}`;
+
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: 'You are a senior software architect. Return ONLY valid JSON, no markdown.' },
+              { role: 'user', content: rfcPrompt },
+            ],
+          });
+
+          let rfcContent;
+          try {
+            const raw = response.choices[0].message.content as string;
+            rfcContent = JSON.parse(raw.replace(/```json\n?|```\n?/g, '').trim());
+          } catch {
+            rfcContent = {
+              abstract: description,
+              motivation: `This RFC addresses a critical architectural gap identified during the Priority Actions analysis for the SONA Collective.`,
+              currentState: 'Analysis pending — run the corresponding Priority Action AI analysis first.',
+              proposedSolution: 'See the Priority Action analysis results for detailed recommendations.',
+              migrationPlan: [{ step: 'Run Priority Action analysis', timeline: '1 day', effort: 'low' }],
+              riskAssessment: [{ risk: 'Incomplete analysis data', probability: 'medium', impact: 'medium', mitigation: 'Run AI analysis before generating RFC' }],
+              successCriteria: ['RFC reviewed and approved by stakeholders'],
+              dependencies: [],
+              openQuestions: ['What is the priority order for implementation?'],
+            };
+          }
+
+          const externalId = `rfc-${input.actionType}-${Date.now()}`;
+          await saveDocument({
+            externalId,
+            title,
+            description: rfcContent.abstract || description,
+            documentType: 'rfc',
+            status: 'draft',
+            tags: JSON.stringify([input.actionType, 'rfc', 'priority-action', 'auto-generated']),
+            aiSummary: rfcContent.abstract,
+            createdBy: ctx.user.openId,
+          });
+
+          return {
+            documentId: externalId,
+            title,
+            rfcContent,
+            savedToDocuments: true,
+          };
+        } catch (error) {
+          const externalId = `rfc-${input.actionType}-${Date.now()}`;
+          const fallbackContent = {
+            abstract: description,
+            motivation: 'Generated from Priority Action analysis.',
+            currentState: 'See Priority Action analysis.',
+            proposedSolution: 'See Priority Action recommendations.',
+            migrationPlan: [{ step: 'Review Priority Action analysis', timeline: 'TBD', effort: 'TBD' }],
+            riskAssessment: [],
+            successCriteria: ['RFC approved'],
+            dependencies: [],
+            openQuestions: [],
+          };
+
+          await saveDocument({
+            externalId,
+            title,
+            description,
+            documentType: 'rfc',
+            status: 'draft',
+            tags: JSON.stringify([input.actionType, 'rfc', 'priority-action', 'fallback']),
+            aiSummary: description,
+            createdBy: ctx.user.openId,
+          });
+
+          return { documentId: externalId, title, rfcContent: fallbackContent, savedToDocuments: true };
+        }
+      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // CROSS-ACTION DEPENDENCY RESOLVER
+  // ═══════════════════════════════════════════════════════
+  dependencyResolver: router({
+    analyze: protectedProcedure
+      .mutation(async () => {
+        const actions = [
+          { id: 'engineReview', name: 'Engine Consolidation', sprints: ['S1', 'S4'], priority: 1, effort: 'high', duration: '3-4 weeks' },
+          { id: 'taxonomyAudit', name: 'Cell Taxonomy', sprints: ['S12'], priority: 2, effort: 'medium', duration: '2 weeks' },
+          { id: 'emotionalFramework', name: 'Emotional Framework', sprints: ['S5'], priority: 3, effort: 'high', duration: '3 weeks' },
+          { id: 'componentAudit', name: 'UI Component Library', sprints: ['S13'], priority: 4, effort: 'medium', duration: '2-3 weeks' },
+          { id: 'governanceReview', name: 'Autopoietic Governance', sprints: ['S10', 'S15', 'S16'], priority: 5, effort: 'very-high', duration: '6-8 weeks' },
+        ];
+
+        try {
+          const prompt = `You are a senior systems architect analyzing cross-dependencies between 5 priority architectural actions for the SONA Collective project.
+
+The 5 Priority Actions are:
+${actions.map(a => `- ${a.id}: ${a.name} (Sprints: ${a.sprints.join(', ')}, Effort: ${a.effort}, Duration: ${a.duration})`).join('\n')}
+
+Key constraints:
+- S1 (Intent Engine) is currently active and must complete first
+- S4 (Socratic Engine) depends on S1 completion
+- S5 (Emotional) depends on S4 for engine infrastructure
+- S10 (Observability) is a prerequisite for S15 and S16
+- S12 (Taxonomy) can run in parallel with S4-S5
+- S13 (UI) can run in parallel with most other work
+- S16 (Autopoietic) requires S10 + S15 as prerequisites
+
+Analyze and return JSON:
+{
+  "optimalOrder": [{ "phase": 1, "actionId": "string", "name": "string", "canParallelize": ["actionId"], "blockedBy": ["actionId"], "rationale": "string" }],
+  "conflicts": [{ "action1": "string", "action2": "string", "conflictType": "resource|dependency|scope", "description": "string", "resolution": "string" }],
+  "criticalPath": ["actionId"],
+  "parallelTracks": [{ "track": "string", "actions": ["actionId"], "rationale": "string" }],
+  "totalEstimatedDuration": "string",
+  "riskFactors": [{ "factor": "string", "impact": "high|medium|low", "mitigation": "string" }]
+}`;
+
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: 'You are a senior systems architect. Return ONLY valid JSON, no markdown.' },
+              { role: 'user', content: prompt },
+            ],
+          });
+
+          let analysis;
+          try {
+            const raw = response.choices[0].message.content as string;
+            analysis = JSON.parse(raw.replace(/```json\n?|```\n?/g, '').trim());
+          } catch {
+            analysis = null;
+          }
+
+          if (analysis) return { actions, analysis, source: 'ai' };
+        } catch {
+          // fallback below
+        }
+
+        // Deterministic fallback
+        return {
+          actions,
+          analysis: {
+            optimalOrder: [
+              { phase: 1, actionId: 'engineReview', name: 'Engine Consolidation', canParallelize: ['taxonomyAudit', 'componentAudit'], blockedBy: [], rationale: 'S1 is active — engine consolidation is the foundation for all subsequent work.' },
+              { phase: 1, actionId: 'taxonomyAudit', name: 'Cell Taxonomy', canParallelize: ['engineReview', 'componentAudit'], blockedBy: [], rationale: 'Taxonomy is independent of engine work and can run in parallel.' },
+              { phase: 1, actionId: 'componentAudit', name: 'UI Component Library', canParallelize: ['engineReview', 'taxonomyAudit'], blockedBy: [], rationale: 'UI audit is independent and can start immediately.' },
+              { phase: 2, actionId: 'emotionalFramework', name: 'Emotional Framework', canParallelize: [], blockedBy: ['engineReview'], rationale: 'Emotional processing depends on consolidated engine infrastructure from S4.' },
+              { phase: 3, actionId: 'governanceReview', name: 'Autopoietic Governance', canParallelize: [], blockedBy: ['engineReview', 'emotionalFramework'], rationale: 'S16 requires S10 observability + S15 fitness functions as prerequisites.' },
+            ],
+            conflicts: [
+              { action1: 'engineReview', action2: 'emotionalFramework', conflictType: 'dependency', description: 'Emotional Framework needs consolidated engine APIs that Engine Review will change.', resolution: 'Complete Engine Review Phase 1 (interface definition) before starting Emotional Framework.' },
+              { action1: 'taxonomyAudit', action2: 'componentAudit', conflictType: 'resource', description: 'Both require renaming across the codebase, which can cause merge conflicts.', resolution: 'Coordinate naming changes — taxonomy first (backend), then component audit (frontend).' },
+              { action1: 'governanceReview', action2: 'emotionalFramework', conflictType: 'scope', description: 'Governance S16 assumes emotional processing is stable, but the framework is being redesigned.', resolution: 'Gate S16 start on Emotional Framework completion.' },
+            ],
+            criticalPath: ['engineReview', 'emotionalFramework', 'governanceReview'],
+            parallelTracks: [
+              { track: 'Track A: Core Architecture', actions: ['engineReview', 'emotionalFramework', 'governanceReview'], rationale: 'Sequential dependency chain — each builds on the previous.' },
+              { track: 'Track B: Standards & UI', actions: ['taxonomyAudit', 'componentAudit'], rationale: 'Independent naming and UI work that can run alongside Track A.' },
+            ],
+            totalEstimatedDuration: '12-16 weeks (with parallel tracks)',
+            riskFactors: [
+              { factor: 'Engine consolidation scope creep', impact: 'high', mitigation: 'Define strict interface contracts before starting migration.' },
+              { factor: 'Taxonomy migration breaks existing agents', impact: 'medium', mitigation: 'Create backward-compatible aliases during transition.' },
+              { factor: 'Emotional Framework redesign delays S16', impact: 'high', mitigation: 'Implement minimal viable emotional API first, iterate later.' },
+            ],
+          },
+          source: 'deterministic',
+        };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

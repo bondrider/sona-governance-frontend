@@ -1,11 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type SprintHorizon, type Sprint } from "@/lib/sprints";
+import { type SprintHorizon, type Sprint, type ProductLine } from "@/lib/sprints";
 import { cn } from "@/lib/utils";
-import { Filter, Layers, Rocket, X, Zap } from "lucide-react";
+import { Filter, Layers, Rocket, X, Zap, Music, Gauge } from "lucide-react";
 import { useState, useMemo, useCallback } from "react";
 
 type FilterState = {
+  productLine: ProductLine | 'all';
   horizon: SprintHorizon | 'all';
   priority: Sprint['priority'] | 'all';
   source: 'all' | 'original' | 'audit';
@@ -16,6 +17,12 @@ interface SprintFiltersProps {
   sprints: Sprint[];
   onFilterChange: (filtered: Sprint[]) => void;
 }
+
+const productLineOptions: { value: ProductLine | 'all'; label: string; icon: typeof Music; color: string; activeColor: string }[] = [
+  { value: 'all', label: 'All Products', icon: Filter, color: 'text-foreground', activeColor: 'bg-primary/20 border-primary/40 text-primary' },
+  { value: 'sona-music', label: 'SONA Music', icon: Music, color: 'text-cyan-400', activeColor: 'bg-cyan-500/20 border-cyan-500/40 text-cyan-400' },
+  { value: 'sona-tracker', label: 'SONA Tracker', icon: Gauge, color: 'text-amber-400', activeColor: 'bg-amber-500/20 border-amber-500/40 text-amber-400' },
+];
 
 const horizonOptions: { value: SprintHorizon | 'all'; label: string; icon: typeof Zap; color: string }[] = [
   { value: 'all', label: 'All Horizons', icon: Filter, color: 'text-foreground' },
@@ -47,17 +54,21 @@ const statusOptions: { value: Sprint['status'] | 'all'; label: string; color: st
 
 export function SprintFilters({ sprints, onFilterChange }: SprintFiltersProps) {
   const [filters, setFilters] = useState<FilterState>({
+    productLine: 'all',
     horizon: 'all',
     priority: 'all',
     source: 'all',
     status: 'all',
   });
 
-  const isFiltered = filters.horizon !== 'all' || filters.priority !== 'all' || filters.source !== 'all' || filters.status !== 'all';
+  const isFiltered = filters.productLine !== 'all' || filters.horizon !== 'all' || filters.priority !== 'all' || filters.source !== 'all' || filters.status !== 'all';
 
   const applyFilters = useCallback((newFilters: FilterState) => {
     let result = [...sprints];
 
+    if (newFilters.productLine !== 'all') {
+      result = result.filter(s => s.productLine === newFilters.productLine);
+    }
     if (newFilters.horizon !== 'all') {
       result = result.filter(s => s.horizon === newFilters.horizon);
     }
@@ -85,7 +96,7 @@ export function SprintFilters({ sprints, onFilterChange }: SprintFiltersProps) {
   }, [filters, applyFilters]);
 
   const clearFilters = useCallback(() => {
-    const defaultFilters: FilterState = { horizon: 'all', priority: 'all', source: 'all', status: 'all' };
+    const defaultFilters: FilterState = { productLine: 'all', horizon: 'all', priority: 'all', source: 'all', status: 'all' };
     setFilters(defaultFilters);
     applyFilters(defaultFilters);
   }, [applyFilters]);
@@ -103,6 +114,29 @@ export function SprintFilters({ sprints, onFilterChange }: SprintFiltersProps) {
             Clear
           </Button>
         )}
+      </div>
+
+      {/* Product Line Toggle - Prominent */}
+      <div className="flex items-center gap-2 pb-3 border-b border-white/5">
+        <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-mono mr-2">Product</label>
+        {productLineOptions.map(opt => {
+          const Icon = opt.icon;
+          return (
+            <button
+              key={opt.value}
+              onClick={() => updateFilter('productLine', opt.value)}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all border",
+                filters.productLine === opt.value
+                  ? opt.activeColor
+                  : "border-white/10 text-muted-foreground hover:border-white/20 hover:text-foreground"
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {opt.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

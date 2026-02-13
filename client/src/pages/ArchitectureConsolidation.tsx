@@ -719,11 +719,15 @@ export default function ArchitectureConsolidation() {
   const [analysisResults, setAnalysisResults] = useState<Record<string, any>>({});
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
 
+  const [generatingRfc, setGeneratingRfc] = useState<string | null>(null);
+  const [generatedRfcs, setGeneratedRfcs] = useState<Set<string>>(new Set());
+
   const engineReview = trpc.priorityActions.engineReview.useMutation();
   const taxonomyAudit = trpc.priorityActions.taxonomyAudit.useMutation();
   const emotionalFramework = trpc.priorityActions.emotionalFramework.useMutation();
   const componentAudit = trpc.priorityActions.componentAudit.useMutation();
   const governanceReview = trpc.priorityActions.governanceReview.useMutation();
+  const generateRfc = trpc.rfcGeneration.generate.useMutation();
 
   const runAnalysis = useCallback(async (actionId: string) => {
     setLoadingAction(actionId);
@@ -877,12 +881,57 @@ export default function ArchitectureConsolidation() {
 
                 {/* Expanded Content */}
                 {isExpanded && hasResult && (
-                  <div className="border-t border-white/5 p-4">
+                  <div className="border-t border-white/5 p-4 space-y-4">
                     {action.id === 'engine-review' && <EngineReviewPanel data={analysisResults[action.id]} />}
                     {action.id === 'taxonomy-audit' && <TaxonomyAuditPanel data={analysisResults[action.id]} />}
                     {action.id === 'emotional-framework' && <EmotionalFrameworkPanel data={analysisResults[action.id]} />}
                     {action.id === 'component-audit' && <ComponentAuditPanel data={analysisResults[action.id]} />}
                     {action.id === 'governance-review' && <GovernanceReviewPanel data={analysisResults[action.id]} />}
+                    
+                    {/* RFC Generation Button */}
+                    <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/5">
+                      {generatedRfcs.has(action.id) ? (
+                        <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
+                          <CheckCircle2 className="w-3 h-3 mr-1" />RFC Generated & Saved to Documents
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-primary/30 text-primary hover:bg-primary/10"
+                          disabled={generatingRfc === action.id}
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            setGeneratingRfc(action.id);
+                            try {
+                              const actionTypeMap: Record<string, string> = {
+                                'engine-review': 'engineReview',
+                                'taxonomy-audit': 'taxonomyAudit',
+                                'emotional-framework': 'emotionalFramework',
+                                'component-audit': 'componentAudit',
+                                'governance-review': 'governanceReview',
+                              };
+                              await generateRfc.mutateAsync({
+                                actionType: actionTypeMap[action.id] as any,
+                                analysisData: analysisResults[action.id],
+                              });
+                              setGeneratedRfcs(prev => new Set([...Array.from(prev), action.id]));
+                              toast.success('RFC Generated', { description: `RFC for PA${action.number} saved to Documents library.` });
+                            } catch {
+                              toast.error('RFC generation failed');
+                            } finally {
+                              setGeneratingRfc(null);
+                            }
+                          }}
+                        >
+                          {generatingRfc === action.id ? (
+                            <><Loader2 className="w-3 h-3 animate-spin mr-1" />Generating RFC...</>
+                          ) : (
+                            <><FileText className="w-3 h-3 mr-1" />Generate Governance RFC</>
+                          )}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -898,6 +947,15 @@ export default function ArchitectureConsolidation() {
               </div>
             );
           })}
+        </div>
+
+        {/* Dependency Resolver Link */}
+        <div className="flex items-center gap-3">
+          <Link href="/architecture/dependencies">
+            <Button variant="outline" className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10">
+              <GitBranch className="w-4 h-4 mr-2" />Cross-Action Dependency Resolver
+            </Button>
+          </Link>
         </div>
 
         {/* Summary Section (when all complete) */}

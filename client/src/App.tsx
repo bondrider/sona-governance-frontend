@@ -17,6 +17,7 @@ import GitHub from "./pages/GitHub";
 import VersionCompare from "./pages/VersionCompare";
 import SprintRebalancing from "./pages/SprintRebalancing";
 import ArchitectureConsolidation from "./pages/ArchitectureConsolidation";
+import DependencyResolver from "./pages/DependencyResolver";
 
 function Router() {
   return (
@@ -29,6 +30,7 @@ function Router() {
       <Route path={"/versions/compare"} component={VersionCompare} />
       <Route path={"/rebalancing"} component={SprintRebalancing} />
       <Route path={"/architecture"} component={ArchitectureConsolidation} />
+      <Route path={"/architecture/dependencies"} component={DependencyResolver} />
       <Route path={"/documents"} component={Documents} />
       <Route path={"/context"} component={ContextKeeper} />
       <Route path={"/tech-stack"} component={TechStack} />
