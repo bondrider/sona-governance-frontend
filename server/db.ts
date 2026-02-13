@@ -9,6 +9,7 @@ import {
   documents, InsertDocument,
   contextSnapshots, InsertContextSnapshot,
   promptTemplates, InsertPromptTemplate,
+  taskStatusOverrides, InsertTaskStatusOverride,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -272,4 +273,36 @@ export async function deletePromptTemplate(externalId: string) {
   const db = await getDb();
   if (!db) return null;
   return db.delete(promptTemplates).where(eq(promptTemplates.externalId, externalId));
+}
+
+// ==================== Task Status Overrides ====================
+
+export async function getTaskStatusOverrides() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(taskStatusOverrides);
+}
+
+export async function getTaskStatusOverridesBySprintId(sprintId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(taskStatusOverrides).where(eq(taskStatusOverrides.sprintId, sprintId));
+}
+
+export async function upsertTaskStatusOverride(override: InsertTaskStatusOverride) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(taskStatusOverrides).values(override).onDuplicateKeyUpdate({
+    set: {
+      status: override.status,
+      previousStatus: override.previousStatus,
+      updatedBy: override.updatedBy,
+    },
+  });
+}
+
+export async function deleteTaskStatusOverride(taskId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.delete(taskStatusOverrides).where(eq(taskStatusOverrides.taskId, taskId));
 }

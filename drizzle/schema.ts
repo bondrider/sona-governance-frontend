@@ -188,3 +188,22 @@ export const promptTemplates = mysqlTable("prompt_templates", {
 
 export type PromptTemplate = typeof promptTemplates.$inferSelect;
 export type InsertPromptTemplate = typeof promptTemplates.$inferInsert;
+
+/**
+ * Task Status Overrides — persists user-driven task status changes.
+ * The SSOT sprint data is client-side; this table stores overrides
+ * so that when a user marks a task as in-progress or completed,
+ * the change persists across sessions.
+ */
+export const taskStatusOverrides = mysqlTable("task_status_overrides", {
+  id: int("id").autoincrement().primaryKey(),
+  taskId: varchar("taskId", { length: 32 }).notNull().unique(), // e.g. 'S1-T1'
+  sprintId: varchar("sprintId", { length: 16 }).notNull(), // e.g. 'S1'
+  status: varchar("status", { length: 32 }).notNull(), // 'pending' | 'in-progress' | 'completed' | 'blocked'
+  previousStatus: varchar("previousStatus", { length: 32 }), // status before the change
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  updatedBy: varchar("updatedBy", { length: 64 }),
+});
+
+export type TaskStatusOverride = typeof taskStatusOverrides.$inferSelect;
+export type InsertTaskStatusOverride = typeof taskStatusOverrides.$inferInsert;

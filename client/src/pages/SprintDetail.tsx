@@ -7,13 +7,22 @@ import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sprints, getSprintDependencies, type Sprint, type Task } from "@/lib/sprints";
+import { getGapDescription, type GapDescription } from "@/lib/gapDescriptions";
 import { cn } from "@/lib/utils";
 import { GanttChart } from "@/components/GanttChart";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import {
   Activity, ArrowLeft, BarChart3, CheckCircle2, Circle, Clock, ExternalLink,
-  GitBranch, Layers, Lock, Rocket, Zap, AlertTriangle, Target, Users
+  GitBranch, Layers, Lock, Rocket, Zap, AlertTriangle, Target, Users,
+  ChevronDown, ChevronUp, Brain, Copy, Check, Loader2, FileCode, Shield,
+  Lightbulb, Beaker, Sparkles, X
 } from "lucide-react";
 import { Link, useParams } from "wouter";
+import { useState, useCallback, useMemo } from "react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 
 const horizonConfig = {
   stabilization: { icon: Zap, color: 'text-red-400', borderColor: 'border-red-500/30', bgColor: 'bg-red-500/10', label: 'Stabilization' },
@@ -33,6 +42,22 @@ const statusConfig: Record<Task['status'], { icon: typeof CheckCircle2; color: s
   'in-progress': { icon: Clock, color: 'text-primary', label: 'In Progress' },
   blocked: { icon: Lock, color: 'text-red-400', label: 'Blocked' },
   pending: { icon: Circle, color: 'text-muted-foreground', label: 'Pending' },
+};
+
+const gapTypeConfig: Record<GapDescription['type'], { color: string; borderColor: string; bgColor: string; icon: typeof AlertTriangle; label: string }> = {
+  drift: { color: 'text-red-400', borderColor: 'border-red-500/50', bgColor: 'bg-red-500/5', icon: AlertTriangle, label: 'Architectural Drift' },
+  recommendation: { color: 'text-cyan-400', borderColor: 'border-cyan-500/50', bgColor: 'bg-cyan-500/5', icon: Lightbulb, label: 'Strategic Recommendation' },
+  insight: { color: 'text-purple-400', borderColor: 'border-purple-500/50', bgColor: 'bg-purple-500/5', icon: Brain, label: 'Deep Audit Insight' },
+  gap: { color: 'text-orange-400', borderColor: 'border-orange-500/50', bgColor: 'bg-orange-500/5', icon: Target, label: 'Specification Gap' },
+  patent: { color: 'text-emerald-400', borderColor: 'border-emerald-500/50', bgColor: 'bg-emerald-500/5', icon: Shield, label: 'IP Protection' },
+  scientific: { color: 'text-amber-400', borderColor: 'border-amber-500/50', bgColor: 'bg-amber-500/5', icon: Beaker, label: 'Scientific Framework' },
+};
+
+const severityConfig = {
+  critical: { className: 'bg-red-500/20 text-red-400 border-red-500/40' },
+  high: { className: 'bg-orange-500/20 text-orange-400 border-orange-500/40' },
+  medium: { className: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40' },
+  low: { className: 'bg-slate-500/20 text-slate-400 border-slate-500/40' },
 };
 
 function TaskStatusBadge({ status }: { status: Task['status'] }) {
@@ -116,6 +141,277 @@ function DependencyGraph({ sprint }: { sprint: Sprint }) {
   );
 }
 
+// ═══════════════════════════════════════════════════════
+// ENHANCED GAP CARD — Expandable with detailed info + prompt generation
+// ═══════════════════════════════════════════════════════
+
+function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
+  const [expanded, setExpanded] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generatedPrompt, setGeneratedPrompt] = useState<{
+    prompt: string; title: string; methodology: string; scientificRationale: string;
+    geniusInspiration: string; estimatedComplexity: string; prerequisites: string[];
+    validationSteps: string[]; antiDriftChecks: string[];
+  } | null>(null);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  const gap = getGapDescription(gapId);
+  const typeConfig = gapTypeConfig[gap.type];
+  const TypeIcon = typeConfig.icon;
+  const severity = severityConfig[gap.severity];
+
+  const generateMut = trpc.context.generateGapPrompt.useMutation({
+    onSuccess: (data) => {
+      setGeneratedPrompt(data as typeof generatedPrompt);
+      setGenerating(false);
+      toast.success('Genius-mode prompt generated');
+    },
+    onError: () => {
+      setGenerating(false);
+      toast.error('Failed to generate prompt');
+    },
+  });
+
+  const handleGeneratePrompt = () => {
+    setGenerating(true);
+    generateMut.mutate({
+      gapId: gap.id,
+      gapTitle: gap.title,
+      gapDescription: gap.description,
+      gapImpact: gap.impact,
+      gapResolutionPath: gap.resolutionPath,
+      gapScientificBasis: gap.scientificBasis,
+      gapRelatedFiles: gap.relatedFiles,
+      gapRelatedAgents: gap.relatedAgents,
+      sprintId: sprint.id,
+      sprintName: sprint.name,
+      sprintFocus: sprint.focus,
+    });
+  };
+
+  const copyToClipboard = useCallback((text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedPrompt(true);
+    toast.success('Prompt copied to clipboard');
+    setTimeout(() => setCopiedPrompt(false), 2000);
+  }, []);
+
+  return (
+    <div className={cn(
+      "glass-panel rounded-xl border-l-4 transition-all",
+      typeConfig.borderColor,
+      expanded && "ring-1 ring-white/10"
+    )}>
+      {/* Header — always visible */}
+      <div
+        className="p-4 cursor-pointer"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant="outline" className={cn("text-xs", typeConfig.color, typeConfig.bgColor, typeConfig.borderColor)}>
+                <TypeIcon className="w-3 h-3 mr-1" />
+                {gap.id}
+              </Badge>
+              <Badge variant="outline" className={cn("text-[10px]", severity.className)}>
+                {gap.severity.toUpperCase()}
+              </Badge>
+              <Badge variant="outline" className="text-[10px] border-white/10 text-muted-foreground">
+                {typeConfig.label}
+              </Badge>
+            </div>
+            <h4 className="font-bold text-sm text-foreground">{gap.title}</h4>
+            <p className="text-xs text-muted-foreground line-clamp-2">{gap.description.slice(0, 150)}...</p>
+          </div>
+          <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground h-8 w-8 p-0">
+            {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </Button>
+        </div>
+      </div>
+
+      {/* Expanded Content */}
+      {expanded && (
+        <div className="px-4 pb-4 space-y-4 border-t border-white/5 pt-4">
+          {/* Full Description */}
+          <div className="space-y-1">
+            <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <AlertTriangle className="w-3 h-3" /> Problem Description
+            </h5>
+            <p className="text-sm text-foreground leading-relaxed">{gap.description}</p>
+          </div>
+
+          {/* Codebase Location */}
+          <div className="space-y-1">
+            <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <FileCode className="w-3 h-3" /> Codebase Location
+            </h5>
+            <p className="text-sm text-cyan-400 font-mono">{gap.codebaseLocation}</p>
+          </div>
+
+          {/* Impact */}
+          <div className="space-y-1">
+            <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Zap className="w-3 h-3" /> Impact
+            </h5>
+            <p className="text-sm text-foreground leading-relaxed">{gap.impact}</p>
+          </div>
+
+          {/* Resolution Path */}
+          <div className="space-y-1">
+            <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Target className="w-3 h-3" /> Resolution Path
+            </h5>
+            <p className="text-sm text-foreground leading-relaxed">{gap.resolutionPath}</p>
+          </div>
+
+          {/* Scientific Basis */}
+          <div className="space-y-1">
+            <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Beaker className="w-3 h-3" /> Scientific Basis
+            </h5>
+            <p className="text-sm text-amber-300/90 leading-relaxed italic">{gap.scientificBasis}</p>
+          </div>
+
+          {/* Related Agents & Files */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {gap.relatedAgents.length > 0 && (
+              <div className="space-y-1">
+                <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Related Agents</h5>
+                <div className="flex flex-wrap gap-1">
+                  {gap.relatedAgents.map(agent => (
+                    <Badge key={agent} variant="outline" className="text-[10px] border-purple-500/30 text-purple-400 bg-purple-500/5">
+                      {agent}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {gap.relatedFiles.length > 0 && (
+              <div className="space-y-1">
+                <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Related Files</h5>
+                <div className="flex flex-wrap gap-1">
+                  {gap.relatedFiles.map(file => (
+                    <Badge key={file} variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400 bg-cyan-500/5 font-mono">
+                      {file}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Generate Realignment Prompt Button */}
+          <div className="pt-2 border-t border-white/5">
+            <Button
+              onClick={handleGeneratePrompt}
+              disabled={generating}
+              size="sm"
+              className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white border-0"
+            >
+              {generating ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Sparkles className="w-4 h-4 mr-2" />
+              )}
+              {generating ? 'Generating Genius-Mode Prompt...' : 'Generate Realignment Prompt for Manus'}
+            </Button>
+            <p className="text-[10px] text-muted-foreground mt-1">
+              Uses CoT + ToT + ReAct methodologies, 8 scientific disciplines, and genius-inspired prompt engineering
+            </p>
+          </div>
+
+          {/* Generated Prompt Display */}
+          {generatedPrompt && (
+            <div className="space-y-3 border border-green-500/20 rounded-xl p-4 bg-green-500/5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-green-400" />
+                  <span className="text-sm font-bold text-green-400">{generatedPrompt.title}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyToClipboard(generatedPrompt.prompt)}
+                    className="border-green-500/30 text-green-400 hover:bg-green-500/10 h-7 text-xs"
+                  >
+                    {copiedPrompt ? <Check className="w-3 h-3 mr-1" /> : <Copy className="w-3 h-3 mr-1" />}
+                    {copiedPrompt ? 'Copied!' : 'Copy Prompt'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setGeneratedPrompt(null)}
+                    className="text-muted-foreground h-7 w-7 p-0"
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Prompt Text */}
+              <textarea
+                value={generatedPrompt.prompt}
+                onChange={(e) => setGeneratedPrompt({ ...generatedPrompt, prompt: e.target.value })}
+                rows={10}
+                className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-xs text-foreground font-mono leading-relaxed"
+              />
+
+              {/* Methodology & Rationale */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="space-y-1">
+                  <span className="font-bold text-purple-400 flex items-center gap-1">
+                    <Brain className="w-3 h-3" /> Methodology
+                  </span>
+                  <p className="text-muted-foreground">{generatedPrompt.methodology}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="font-bold text-amber-400 flex items-center gap-1">
+                    <Beaker className="w-3 h-3" /> Scientific Rationale
+                  </span>
+                  <p className="text-muted-foreground">{generatedPrompt.scientificRationale}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="font-bold text-cyan-400 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Genius Inspiration
+                  </span>
+                  <p className="text-muted-foreground">{generatedPrompt.geniusInspiration}</p>
+                </div>
+              </div>
+
+              {/* Anti-Drift Checks */}
+              {generatedPrompt.antiDriftChecks.length > 0 && (
+                <div className="space-y-1">
+                  <span className="text-xs font-bold text-red-400 flex items-center gap-1">
+                    <Shield className="w-3 h-3" /> Anti-Drift Checks
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {generatedPrompt.antiDriftChecks.map((check, i) => (
+                      <Badge key={i} variant="outline" className="text-[10px] border-red-500/30 text-red-400 bg-red-500/5">
+                        {check}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <p className="text-[10px] text-muted-foreground">
+                Edit the prompt above if needed, then copy and paste it into a new Manus dialogue to resolve {gap.id}.
+                Complexity: <span className="font-bold text-foreground">{generatedPrompt.estimatedComplexity}</span>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN SPRINT DETAIL PAGE
+// ═══════════════════════════════════════════════════════
+
 export default function SprintDetail() {
   const params = useParams<{ id: string }>();
   const sprintId = params.id?.toUpperCase();
@@ -138,15 +434,55 @@ export default function SprintDetail() {
     );
   }
 
+  // ── Task Status Overrides from DB ──
+  const overridesQuery = trpc.taskStatus.bySprint.useQuery(
+    { sprintId: sprint.id },
+    { staleTime: 5000 }
+  );
+  const utils = trpc.useUtils();
+  const updateStatusMutation = trpc.taskStatus.update.useMutation({
+    onMutate: async (variables) => {
+      await utils.taskStatus.bySprint.cancel({ sprintId: sprint.id });
+      const prev = utils.taskStatus.bySprint.getData({ sprintId: sprint.id });
+      utils.taskStatus.bySprint.setData({ sprintId: sprint.id }, (old) => {
+        if (!old) return [{ id: 0, taskId: variables.taskId, sprintId: variables.sprintId, status: variables.status, previousStatus: variables.previousStatus || null, updatedAt: new Date(), updatedBy: 'you' }];
+        const existing = old.find(o => o.taskId === variables.taskId);
+        if (existing) return old.map(o => o.taskId === variables.taskId ? { ...o, status: variables.status, previousStatus: variables.previousStatus || null } : o);
+        return [...old, { id: 0, taskId: variables.taskId, sprintId: variables.sprintId, status: variables.status, previousStatus: variables.previousStatus || null, updatedAt: new Date(), updatedBy: 'you' }];
+      });
+      return { prev };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.prev) utils.taskStatus.bySprint.setData({ sprintId: sprint.id }, context.prev);
+      toast.error('Failed to update task status');
+    },
+    onSettled: () => {
+      utils.taskStatus.bySprint.invalidate({ sprintId: sprint.id });
+    },
+    onSuccess: (data) => {
+      toast.success(`Task ${data.taskId} → ${data.newStatus}`);
+    },
+  });
+
+  // Build effective task list merging SSOT + DB overrides
+  const effectiveTasks = useMemo(() => {
+    const overrides = overridesQuery.data || [];
+    return sprint.tasks.map(task => {
+      const override = overrides.find(o => o.taskId === task.id);
+      return override ? { ...task, status: override.status as Task['status'] } : task;
+    });
+  }, [sprint.tasks, overridesQuery.data]);
+
   const horizon = horizonConfig[sprint.horizon];
   const priority = priorityConfig[sprint.priority];
   const HorizonIcon = horizon.icon;
-  const completedTasks = sprint.tasks.filter(t => t.status === 'completed').length;
-  const inProgressTasks = sprint.tasks.filter(t => t.status === 'in-progress').length;
-  const blockedTasks = sprint.tasks.filter(t => t.status === 'blocked').length;
-  const pendingTasks = sprint.tasks.filter(t => t.status === 'pending').length;
-  const newTasks = sprint.tasks.filter(t => t.source).length;
-  const originalTasks = sprint.tasks.length - newTasks;
+  const completedTasks = effectiveTasks.filter(t => t.status === 'completed').length;
+  const inProgressTasks = effectiveTasks.filter(t => t.status === 'in-progress').length;
+  const blockedTasks = effectiveTasks.filter(t => t.status === 'blocked').length;
+  const pendingTasks = effectiveTasks.filter(t => t.status === 'pending').length;
+  const newTasks = effectiveTasks.filter(t => t.source).length;
+  const originalTasks = effectiveTasks.length - newTasks;
+  const effectiveProgress = effectiveTasks.length > 0 ? Math.round((completedTasks / effectiveTasks.length) * 100) : 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
@@ -242,13 +578,13 @@ export default function SprintDetail() {
                   <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" strokeWidth="8" className="text-muted/30" />
                   <circle
                     cx="60" cy="60" r="50" fill="none" stroke="currentColor" strokeWidth="8"
-                    strokeDasharray={`${sprint.progress * 3.14} ${314 - sprint.progress * 3.14}`}
+                    strokeDasharray={`${effectiveProgress * 3.14} ${314 - effectiveProgress * 3.14}`}
                     strokeLinecap="round"
                     className="text-primary"
                   />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-3xl font-mono font-bold text-primary">{sprint.progress}%</span>
+                    <span className="text-3xl font-mono font-bold text-primary">{effectiveProgress}%</span>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wider">Overall Progress</p>
@@ -320,7 +656,7 @@ export default function SprintDetail() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sprint.tasks.map((task) => (
+                    {effectiveTasks.map((task) => (
                       <TableRow key={task.id} className={cn(
                         "border-white/5",
                         task.status === 'in-progress' && "bg-primary/5",
@@ -334,7 +670,39 @@ export default function SprintDetail() {
                         )}>
                           {task.title}
                         </TableCell>
-                        <TableCell><TaskStatusBadge status={task.status} /></TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button className="flex items-center gap-1.5 text-sm cursor-pointer hover:opacity-80 transition-opacity">
+                                <TaskStatusBadge status={task.status} />
+                                <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" className="w-44">
+                              {(['pending', 'in-progress', 'completed', 'blocked'] as const).map(s => {
+                                const cfg = statusConfig[s];
+                                const Icon = cfg.icon;
+                                return (
+                                  <DropdownMenuItem
+                                    key={s}
+                                    disabled={task.status === s}
+                                    onClick={() => updateStatusMutation.mutate({
+                                      taskId: task.id,
+                                      sprintId: sprint.id,
+                                      status: s,
+                                      previousStatus: task.status,
+                                    })}
+                                    className={cn("gap-2 text-sm", task.status === s && "opacity-50")}
+                                  >
+                                    <Icon className={cn("w-4 h-4", cfg.color)} />
+                                    <span className={cfg.color}>{cfg.label}</span>
+                                    {task.status === s && <Check className="w-3 h-3 ml-auto text-muted-foreground" />}
+                                  </DropdownMenuItem>
+                                );
+                              })}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
                         <TableCell>
                           {task.assignee ? (
                             <div className="flex items-center gap-1 text-sm">
@@ -399,47 +767,25 @@ export default function SprintDetail() {
             </Card>
           </TabsContent>
 
-          {/* Gaps & Recommendations Tab */}
+          {/* ENHANCED Gaps & Recommendations Tab */}
           <TabsContent value="gaps" className="mt-6">
             <Card className="glass-card">
               <CardHeader>
                 <CardTitle className="text-lg font-display flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-primary" />
-                  Resolved Gaps & Strategic Recommendations
+                  Gaps & Recommendations — Detailed Analysis
                 </CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Each gap includes a detailed explanation, scientific basis, and a "Generate Realignment Prompt" button
+                  that uses genius-mode prompt engineering (CoT, ToT, ReAct + 8 scientific disciplines) to create
+                  a Manus-ready prompt for resolving the issue.
+                </p>
               </CardHeader>
               <CardContent>
                 {sprint.gapsResolved.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {sprint.gapsResolved.map(gap => (
-                      <div key={gap} className={cn(
-                        "glass-panel rounded-lg p-4",
-                        gap.startsWith('R') && "border-l-4 border-cyan-500/50",
-                        gap.startsWith('Insight') && "border-l-4 border-purple-500/50",
-                        gap.startsWith('§') && "border-l-4 border-amber-500/50",
-                        gap.startsWith('DRIFT') && "border-l-4 border-red-500/50",
-                        gap.startsWith('G') && "border-l-4 border-orange-500/50",
-                        gap.startsWith('Patent') && "border-l-4 border-emerald-500/50",
-                      )}>
-                        <Badge variant="outline" className={cn(
-                          "text-xs mb-2",
-                          gap.startsWith('R') ? "border-cyan-500/30 text-cyan-400 bg-cyan-500/5" :
-                          gap.startsWith('Insight') ? "border-purple-500/30 text-purple-400 bg-purple-500/5" :
-                          gap.startsWith('§') ? "border-amber-500/30 text-amber-400 bg-amber-500/5" :
-                          gap.startsWith('Patent') ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/5" :
-                          "border-destructive/30 text-destructive bg-destructive/5"
-                        )}>
-                          {gap}
-                        </Badge>
-                        <p className="text-sm text-muted-foreground">
-                          {gap.startsWith('R') && 'Strategic Recommendation from ecosystem analysis'}
-                          {gap.startsWith('Insight') && 'Additional strategic insight from deep audit'}
-                          {gap.startsWith('§') && 'Scientific framework reference (Neuroscience/PNL/CAS)'}
-                          {gap.startsWith('DRIFT') && 'Architectural drift identified in code audit'}
-                          {gap.startsWith('G') && 'Gap identified in original specification'}
-                          {gap.startsWith('Patent') && 'Intellectual property protection opportunity'}
-                        </p>
-                      </div>
+                  <div className="space-y-3">
+                    {sprint.gapsResolved.map(gapId => (
+                      <GapCard key={gapId} gapId={gapId} sprint={sprint} />
                     ))}
                   </div>
                 ) : (

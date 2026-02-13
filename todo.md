@@ -92,8 +92,8 @@
 
 ## v4.4 Features (Tech Stack + AI Editable Suggestions + Dashboard KPIs)
 - [x] Reanálise profunda do código para evitar desvios e duplicações
-- [ ] Seed initial data: Documents (Strategic Analysis, SSOT Impact Analysis, etc.)
-- [ ] Seed initial data: Versions (v3.0 to v4.3 with sprint mappings)
+- [x] Seed initial data: Documents (10 real SONA project documents)
+- [x] Seed initial data: Versions (5 real versions: v1.0-mvp through v3.0-evolution)
 - [x] Tech Stack tab: products, dependencies, state, AI recommendations
 - [x] DB Schema: Tech Stack (client-side data model, no extra DB table needed)
 - [x] tRPC endpoints: Tech Stack uses AI insights endpoint for recommendations
@@ -104,4 +104,18 @@
 - [x] Dashboard KPI panel: aggregated metrics from all sources
 - [x] Notifications: auto-alert on drift detection and stale bucket list items
 - [x] Write vitest tests for all v4.4 features (116 tests passing)
-- [ ] Save checkpoint v4.4
+- [x] Save checkpoint v4.4 (b3412983)
+
+## v4.5 Features (Enhanced Gaps & Recommendations + Task Status + Data Seed)
+- [x] Reanálise do código existente para evitar desvios
+- [x] Enrich Gaps & Recommendations with detailed specific explanations per drift/recommendation
+- [x] Add "Generate Sophisticated Prompt" button per gap/recommendation using prompt engineering methodologies
+- [x] Prompt generation uses neuroscience, PNL, CAS, cybernetics, and genius-inspired techniques
+- [x] Generated prompts are copyable for Manus dialogue interface to realign development
+- [x] Task status update directly from dashboard (mark tasks as in-progress/completed)
+- [x] Task status update from Sprint Detail page task table
+- [x] Persist task status changes to database
+- [x] Seed initial data: Documents (10 real SONA project documents)
+- [x] Seed initial data: Versions (5 real versions: v1.0-mvp through v3.0-evolution)
+- [x] Write vitest tests for v4.5 features (125 tests passing)
+- [ ] Save checkpoint v4.5

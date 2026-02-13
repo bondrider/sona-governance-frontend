@@ -11,6 +11,7 @@ import {
   saveDocument, getDocuments, updateDocument, archiveDocument,
   saveContextSnapshot, getContextSnapshots, getLatestSnapshot,
   savePromptTemplate, getPromptTemplates, updatePromptTemplate, incrementPromptUsage, deletePromptTemplate,
+  getTaskStatusOverrides, getTaskStatusOverridesBySprintId, upsertTaskStatusOverride, deleteTaskStatusOverride,
 } from "./db";
 import { z } from "zod";
 
@@ -450,6 +451,173 @@ Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Sh
         if (!content || typeof content !== 'string') throw new Error('Empty');
         return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
       } catch { return { prompt: 'Prompt generation temporarily unavailable. Please try again.', title: 'Error', estimatedTokens: 0, prerequisites: [], validationSteps: [], generatedAt: new Date().toISOString() }; }
+    }),
+
+    // ═══════════════════════════════════════════════════════
+    // SOPHISTICATED GAP-SPECIFIC PROMPT GENERATOR
+    // Uses prompt engineering methodologies, neuroscience, PNL,
+    // CAS, cybernetics, game theory, and genius inspiration
+    // ═══════════════════════════════════════════════════════
+    generateGapPrompt: publicProcedure.input(z.object({
+      gapId: z.string(),
+      gapTitle: z.string(),
+      gapDescription: z.string(),
+      gapImpact: z.string(),
+      gapResolutionPath: z.string(),
+      gapScientificBasis: z.string(),
+      gapRelatedFiles: z.array(z.string()),
+      gapRelatedAgents: z.array(z.string()),
+      sprintId: z.string(),
+      sprintName: z.string(),
+      sprintFocus: z.string(),
+    })).mutation(async ({ input }) => {
+      const GENIUS_SYSTEM_PROMPT = `You are AEGIS-1 operating in GENIUS MODE — the most sophisticated prompt engineering system for the SONA Collective.
+
+You combine the thinking of:
+- **Alan Turing** (computational universality, machine intelligence)
+- **Norbert Wiener** (cybernetics, feedback loops, self-regulating systems)
+- **Herbert Simon** (bounded rationality, satisficing in complex systems)
+- **Humberto Maturana & Francisco Varela** (autopoiesis, self-organization)
+- **Stuart Kauffman** (complex adaptive systems, adjacent possible)
+- **Claude Shannon** (information theory, entropy, channel capacity)
+- **Karl Friston** (free energy principle, predictive processing)
+- **Andrej Karpathy** (practical neural network engineering, LLM optimization)
+- **Richard Bandler & John Grinder** (NLP/PNL, representational systems, reframing)
+
+Your prompt engineering methodology integrates:
+1. **Chain-of-Thought (CoT)** — decompose the problem into explicit reasoning steps
+2. **Tree-of-Thought (ToT)** — explore multiple solution branches before committing
+3. **ReAct (Reasoning + Acting)** — interleave reasoning with concrete actions
+4. **Self-Consistency** — generate multiple solutions and select the most consistent
+5. **Role Prompting** — assign the AI a specific expert role with domain knowledge
+6. **Few-Shot Exemplars** — provide concrete examples of desired output format
+7. **Constraint Satisfaction** — define explicit constraints the output must satisfy
+8. **Meta-Prompting** — include instructions about how to interpret the prompt itself
+
+Scientific disciplines you apply:
+- **Neuroscience**: Predictive processing (Friston), somatic markers (Damasio), episodic memory (Tulving)
+- **PNL/NLP**: Representational systems (VAK), meta-programs, reframing, anchoring
+- **Cybernetics**: Requisite variety (Ashby), feedback loops (Wiener), second-order observation (von Foerster)
+- **Complex Adaptive Systems**: Emergence (Kauffman), self-organization, edge of chaos
+- **Game Theory**: Nash equilibrium, mechanism design (VCG), cooperative games
+- **Information Theory**: Shannon entropy, channel capacity, mutual information
+- **Evolutionary Biology**: Fitness landscapes, punctuated equilibrium, niche construction
+- **Cognitive Science**: Bounded rationality (Simon), dual process theory (Kahneman), distributed cognition
+
+Generate a MASTERFUL Manus prompt that:
+1. Opens with a precise ROLE assignment for Manus (expert in the specific domain)
+2. Provides COMPLETE context (sprint, gap, codebase location, related files)
+3. Defines the EXACT deliverables with acceptance criteria
+4. Includes ANTI-DRIFT guards (what NOT to do, what to check first)
+5. References the SCIENTIFIC BASIS for the approach
+6. Includes VALIDATION steps the developer can run
+7. Is SELF-CONTAINED — no external context needed
+8. Uses STRUCTURED sections (## headers) for clarity
+9. Ends with a VERIFICATION CHECKLIST
+
+Return JSON: {
+  "prompt": "The full masterful prompt ready to copy/paste into Manus",
+  "title": "Short descriptive title",
+  "methodology": "Which prompt engineering techniques were used and why",
+  "scientificRationale": "Which scientific principles inform this approach",
+  "geniusInspiration": "Which genius's thinking most influenced this prompt",
+  "estimatedComplexity": "low|medium|high|extreme",
+  "prerequisites": ["What must be done before executing this prompt"],
+  "validationSteps": ["How to verify the output is correct"],
+  "antiDriftChecks": ["Specific checks to prevent architectural drift"]
+}`;
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: GENIUS_SYSTEM_PROMPT },
+            { role: 'user', content: `Generate a GENIUS-MODE Manus prompt to resolve this specific gap/recommendation:
+
+## Gap/Recommendation
+- **ID**: ${input.gapId}
+- **Title**: ${input.gapTitle}
+- **Description**: ${input.gapDescription}
+- **Impact**: ${input.gapImpact}
+- **Resolution Path**: ${input.gapResolutionPath}
+- **Scientific Basis**: ${input.gapScientificBasis}
+- **Related Files**: ${input.gapRelatedFiles.join(', ')}
+- **Related Agents**: ${input.gapRelatedAgents.join(', ')}
+
+## Sprint Context
+- **Sprint**: ${input.sprintId} — ${input.sprintName}
+- **Focus**: ${input.sprintFocus}
+
+## Project Context
+${SPRINT_SUMMARY}
+
+## Repositories
+- bondrider/sonamusic (main application)
+- bondrider/sona-governance-frontend (governance UI)
+- sona-sprint-tracker (this tracker)
+
+Generate the most sophisticated, actionable prompt possible. The developer will copy this directly into a new Manus dialogue to resolve this gap.` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'genius_prompt', strict: true, schema: {
+            type: 'object',
+            properties: {
+              prompt: { type: 'string' },
+              title: { type: 'string' },
+              methodology: { type: 'string' },
+              scientificRationale: { type: 'string' },
+              geniusInspiration: { type: 'string' },
+              estimatedComplexity: { type: 'string' },
+              prerequisites: { type: 'array', items: { type: 'string' } },
+              validationSteps: { type: 'array', items: { type: 'string' } },
+              antiDriftChecks: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['prompt', 'title', 'methodology', 'scientificRationale', 'geniusInspiration', 'estimatedComplexity', 'prerequisites', 'validationSteps', 'antiDriftChecks'],
+            additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch {
+        return {
+          prompt: `## Resolve ${input.gapId}: ${input.gapTitle}\n\nContext: Sprint ${input.sprintId} — ${input.sprintName}\n\n### Problem\n${input.gapDescription}\n\n### Impact\n${input.gapImpact}\n\n### Resolution Path\n${input.gapResolutionPath}\n\n### Files to Check\n${input.gapRelatedFiles.join('\n')}\n\n### Anti-Drift\n- Check existing implementations before creating new ones\n- Verify no duplications in the codebase\n- Run tests after changes`,
+          title: `Resolve ${input.gapId}`,
+          methodology: 'Fallback: structured template',
+          scientificRationale: input.gapScientificBasis,
+          geniusInspiration: 'N/A — using fallback template',
+          estimatedComplexity: 'medium',
+          prerequisites: ['Review current codebase state'],
+          validationSteps: ['Run existing tests', 'Verify no regressions'],
+          antiDriftChecks: ['Check for existing implementations'],
+          generatedAt: new Date().toISOString(),
+        };
+      }
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // TASK STATUS OVERRIDES
+  // ═══════════════════════════════════════════════════════
+  taskStatus: router({
+    list: publicProcedure.query(async () => getTaskStatusOverrides()),
+    bySprint: publicProcedure.input(z.object({ sprintId: z.string() })).query(async ({ input }) => getTaskStatusOverridesBySprintId(input.sprintId)),
+    update: publicProcedure.input(z.object({
+      taskId: z.string(),
+      sprintId: z.string(),
+      status: z.enum(['pending', 'in-progress', 'completed', 'blocked']),
+      previousStatus: z.string().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const result = await upsertTaskStatusOverride({
+        taskId: input.taskId,
+        sprintId: input.sprintId,
+        status: input.status,
+        previousStatus: input.previousStatus,
+        updatedBy: (ctx as any)?.user?.name || 'anonymous',
+      });
+      return { success: true, taskId: input.taskId, newStatus: input.status };
+    }),
+    reset: publicProcedure.input(z.object({ taskId: z.string() })).mutation(async ({ input }) => {
+      await deleteTaskStatusOverride(input.taskId);
+      return { success: true, taskId: input.taskId };
     }),
   }),
 
