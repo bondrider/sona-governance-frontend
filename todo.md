@@ -379,3 +379,10 @@
 - [x] Commits pushed to bondrider/sonamusic: a71195d (port fix) + 2b20e51 (name normalization)
 - [ ] Remaining: HTTP 405 on checkPendingTasks (getMyAssignedTasks called with POST instead of GET) — non-blocking, agents still receive tasks via Redis events
 - [ ] Remaining: Overall status 'degraded' due to memory component — requires Railway memory limit increase to 512MB
+
+## P0 Follow-up — HTTP 405 Fix + Maestro Pipeline Validation
+- [x] Fix HTTP 405 on checkPendingTasks — AgentWorkLoop calls getMyAssignedTasks with POST instead of GET (tRPC query requires GET) — commit 14b8c5d
+- [x] Commit, push, and redeploy the 405 fix to Railway — deployment c9893ab2 (0 HTTP 405 errors)
+- [x] Dispatch first test task via Maestro — Task #1870002 COMPLETED in 2.7s (PENDING→COMPLETED via Redis event)
+- [x] Update S10-T6 status — memory health check fixed with absolute thresholds (74MB/512MB = 14.5% healthy), commit b7a8589
+- [x] Update Sprint Tracker with pipeline validation results — S10-T6 completed, S12-T8 completed, overall status: HEALTHY

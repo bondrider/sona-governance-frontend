@@ -224,7 +224,7 @@ export const sprints: Sprint[] = [
       { id: 'S10-T3', title: 'Implement OpenTelemetry distributed tracing across agent collective', status: 'pending', source: 'Insight-3' },
       { id: 'S10-T4', title: 'Create agent decision chain trace viewer in governance dashboard', status: 'pending', source: 'Insight-3' },
       { id: 'S10-T5', title: 'Implement quorum rules for governance voting (min 50% cell participation)', status: 'pending', source: 'Insight-4' },
-      { id: 'S10-T6', title: 'Increase Railway container memory from ~256MB to 512MB-1GB — V8 heap limit reduced from 8192→512MB, --expose-gc added (commit da496bc). USER ACTION: increase Railway memory limit in dashboard', status: 'in-progress', assignee: 'DevOps', source: 'Railway-Log-Analysis' },
+      { id: 'S10-T6', title: 'Memory health monitoring fixed — V8 heap limit 512MB, absolute thresholds (not percentage), Railway Pro Plan 32GB available. False-positive degraded status resolved (74MB/512MB = 14.5% healthy)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
       { id: 'S10-T7', title: 'Reduce memory monitor log verbosity — interval 60s→300s, CRITICAL cooldown 15min, WARNING suppression after 3 (commit da496bc, deployed)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
     ]
   },
