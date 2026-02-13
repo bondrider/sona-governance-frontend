@@ -351,3 +351,15 @@
 - [x] Add Issue 1 (Railway container memory ~256MB→512MB-1GB) → S10-T6 in S10: Quality, Observability & Hardening
 - [x] Add Issue 2 (Heartbeat bridge disconnect fix) → S12-T8 in S12: Agent Rationalization & Taxonomy
 - [x] Add Issue 3 (Memory monitor verbosity reduction) → S10-T7 in S10: Quality, Observability & Hardening
+
+## Railway Memory Investigation & Fix (S10-T6, S10-T7, S12-T8)
+- [x] Analyze Railway service metrics: 3 services (web, Redis, Qdrant), 28 env vars, Pro Plan
+- [x] Deep-dive sonamusic codebase: found 6 unbounded in-memory data structures (Maps/arrays)
+- [x] S12-T8: Fix heartbeat bridge disconnect (agentMailboxRouter.ts → HealthCheckManager.recordHeartbeat)
+- [x] S10-T6: Fix V8 heap limit (--max-old-space-size 8192→512, --max-semi-space-size 64→32, added --expose-gc)
+- [x] S10-T7: Fix memory monitor verbosity (interval 60s→300s, CRITICAL cooldown 15min, WARNING suppression after 3)
+- [x] Memory leak prevention: capped 5 unbounded data structures (ObservabilityLayer, EmbeddingService, SocraticEngineV2, ContextRouter, PersistentStateLayer)
+- [x] Write docs/railway_memory_fix_report.md (comprehensive report with Mermaid diagrams, 9 sections)
+- [x] Commit all fixes to bondrider/sonamusic (da496bc) — 9 files changed, 402 insertions
+- [x] Push to GitHub — Railway auto-deploy triggered
+- [ ] USER ACTION: Increase Railway container memory limit to 512MB in dashboard Settings → Resource Limits
