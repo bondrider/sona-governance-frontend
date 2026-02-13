@@ -309,7 +309,7 @@ export async function deleteTaskStatusOverride(taskId: string) {
 
 // ==================== Prompt History ====================
 
-import { promptHistory, InsertPromptHistoryItem } from "../drizzle/schema";
+import { promptHistory, InsertPromptHistoryItem, versionSnapshots, InsertVersionSnapshot } from "../drizzle/schema";
 
 export async function savePromptHistoryItem(item: InsertPromptHistoryItem) {
   const db = await getDb();
@@ -357,5 +357,39 @@ export async function getPromptHistoryStats() {
     executed: all.filter(p => p.executionStatus === 'executed').length,
     verified: all.filter(p => p.executionStatus === 'verified').length,
     failed: all.filter(p => p.executionStatus === 'failed').length,
+  };
+}
+
+// ==================== Version Snapshots ====================
+
+export async function saveVersionSnapshot(snapshot: InsertVersionSnapshot) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(versionSnapshots).values(snapshot);
+}
+
+export async function getVersionSnapshots(limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(versionSnapshots).orderBy(desc(versionSnapshots.createdAt)).limit(limit);
+}
+
+export async function getVersionSnapshotByTag(versionTag: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(versionSnapshots).where(eq(versionSnapshots.versionTag, versionTag)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function getVersionSnapshotPair(tagA: string, tagB: string) {
+  const db = await getDb();
+  if (!db) return { snapshotA: null, snapshotB: null };
+  const [resultA, resultB] = await Promise.all([
+    db.select().from(versionSnapshots).where(eq(versionSnapshots.versionTag, tagA)).limit(1),
+    db.select().from(versionSnapshots).where(eq(versionSnapshots.versionTag, tagB)).limit(1),
+  ]);
+  return {
+    snapshotA: resultA.length > 0 ? resultA[0] : null,
+    snapshotB: resultB.length > 0 ? resultB[0] : null,
   };
 }

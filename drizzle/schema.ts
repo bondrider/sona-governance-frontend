@@ -236,3 +236,25 @@ export const promptHistory = mysqlTable("prompt_history", {
 
 export type PromptHistoryItem = typeof promptHistory.$inferSelect;
 export type InsertPromptHistoryItem = typeof promptHistory.$inferInsert;
+
+/**
+ * Version Snapshots — captures full roadmap state at a specific version for comparison.
+ * Stores sprint states, task statuses, gap counts, and KPIs at the time a version was tagged.
+ * Enables side-by-side comparison between any two versions to detect evolution and regressions.
+ */
+export const versionSnapshots = mysqlTable("version_snapshots", {
+  id: int("id").autoincrement().primaryKey(),
+  versionTag: varchar("versionTag", { length: 32 }).notNull(), // e.g. 'v0.1.0', 'v0.1.2'
+  label: varchar("label", { length: 256 }),
+  sprintStates: json("sprintStates"), // JSON: array of { sprintId, name, progress, taskCount, completedCount, blockedCount, status }
+  taskStates: json("taskStates"), // JSON: array of { taskId, sprintId, status }
+  gapStates: json("gapStates"), // JSON: array of { gapId, status: 'open'|'resolved'|'new' }
+  kpis: json("kpis"), // JSON: { totalTasks, completedTasks, blockedTasks, overallProgress, healthScore }
+  bucketListCount: int("bucketListCount").default(0),
+  documentCount: int("documentCount").default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type VersionSnapshot = typeof versionSnapshots.$inferSelect;
+export type InsertVersionSnapshot = typeof versionSnapshots.$inferInsert;

@@ -14,6 +14,7 @@ import ContextKeeper from "./pages/ContextKeeper";
 import TechStack from "./pages/TechStack";
 import PromptHistory from "./pages/PromptHistory";
 import GitHub from "./pages/GitHub";
+import VersionCompare from "./pages/VersionCompare";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       <Route path={"/insights"} component={Insights} />
       <Route path={"/bucket-list"} component={BucketList} />
       <Route path={"/versions"} component={Versions} />
+      <Route path={"/versions/compare"} component={VersionCompare} />
       <Route path={"/documents"} component={Documents} />
       <Route path={"/context"} component={ContextKeeper} />
       <Route path={"/tech-stack"} component={TechStack} />

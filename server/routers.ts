@@ -13,6 +13,7 @@ import {
   savePromptTemplate, getPromptTemplates, updatePromptTemplate, incrementPromptUsage, deletePromptTemplate,
   getTaskStatusOverrides, getTaskStatusOverridesBySprintId, upsertTaskStatusOverride, deleteTaskStatusOverride,
   savePromptHistoryItem, getPromptHistory, updatePromptHistoryStatus, getPromptHistoryStats,
+  saveVersionSnapshot, getVersionSnapshots, getVersionSnapshotByTag, getVersionSnapshotPair,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import * as ghIntegration from "./githubIntegration";
@@ -839,6 +840,286 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
     })).mutation(async ({ input }) => { const { externalId, ...updates } = input; return updatePromptTemplate(externalId, updates); }),
     use: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => incrementPromptUsage(input.externalId)),
     delete: publicProcedure.input(z.object({ externalId: z.string() })).mutation(async ({ input }) => deletePromptTemplate(input.externalId)),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // AI BUCKET LIST — MoSCoW Generator + Custom Prompt + Refinement
+  // Uses GENIUS-MODE prompt engineering with neuroscience, PNL,
+  // CAS, cybernetics, and gamification principles
+  // ═══════════════════════════════════════════════════════
+  aiBucketList: router({
+    // Generate MoSCoW-prioritized suggestions based on SSoT roadmap analysis
+    generateMoSCoW: publicProcedure.input(z.object({
+      focusArea: z.string().optional(), // e.g. 'architecture', 'ux', 'performance', 'governance'
+    })).mutation(async ({ input }) => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — the strategic AI advisor for the SONA Collective.
+
+You apply MoSCoW prioritization (Must Have / Should Have / Nice to Have) combined with:
+- **Neuroscience**: Predictive processing (Friston), dopamine-driven motivation loops
+- **PNL/NLP**: Reframing, anchoring, representational systems for clear communication
+- **Complex Adaptive Systems**: Emergence, self-organization, edge of chaos (Kauffman)
+- **Cybernetics**: Requisite variety (Ashby), feedback loops (Wiener)
+- **Game Theory**: Nash equilibrium for resource allocation
+- **Gamification**: Progress bars, achievement unlocks, streak mechanics
+
+Analyze the SONA Collective roadmap and generate a comprehensive set of suggestions categorized by MoSCoW priority.
+Each suggestion must be:
+1. Aligned with the SSoT roadmap (reference specific sprints)
+2. Anti-drift (does not introduce scope creep)
+3. Actionable (can be converted to a task)
+4. Measurable (has clear acceptance criteria)
+
+Return JSON: {
+  "mustHave": [{ "title": "string", "description": "string", "category": "technical|product|governance|ux|performance", "targetSprint": "SN", "rationale": "string", "alignmentScore": <0-100>, "effort": "small|medium|large", "impact": "low|medium|high|critical" }],
+  "shouldHave": [same structure],
+  "niceToHave": [same structure],
+  "analysisContext": "Brief explanation of the analysis approach",
+  "roadmapGaps": ["Gaps in the current roadmap that these suggestions address"]
+}` },
+            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${SPRINT_SUMMARY}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'moscow_suggestions', strict: true, schema: {
+            type: 'object',
+            properties: {
+              mustHave: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'description', 'category', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact'], additionalProperties: false } },
+              shouldHave: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'description', 'category', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact'], additionalProperties: false } },
+              niceToHave: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'description', 'category', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact'], additionalProperties: false } },
+              analysisContext: { type: 'string' },
+              roadmapGaps: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['mustHave', 'shouldHave', 'niceToHave', 'analysisContext', 'roadmapGaps'],
+            additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch {
+        return { mustHave: [], shouldHave: [], niceToHave: [], analysisContext: 'AI generation temporarily unavailable', roadmapGaps: [], generatedAt: new Date().toISOString() };
+      }
+    }),
+
+    // Analyze a custom user prompt and generate aligned suggestions
+    analyzePrompt: publicProcedure.input(z.object({
+      userPrompt: z.string(),
+    })).mutation(async ({ input }) => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — Deep Prompt Analyzer for the SONA Collective.
+
+The user will provide a free-form prompt describing what they want to add or change in the SONA project.
+Your job is to:
+1. Deeply analyze the request against the SSoT roadmap
+2. Identify alignment and potential drift risks
+3. Generate MoSCoW-categorized suggestions that fulfill the request while staying aligned
+4. Auto-fill all fields (title, description, category, priority, target sprint)
+5. Provide a drift risk assessment
+
+Apply neuroscience (predictive processing), PNL (reframing), and CAS (emergence) principles.
+
+Return JSON: {
+  "interpretation": "Your understanding of what the user wants",
+  "alignmentAssessment": { "score": <0-100>, "verdict": "ALIGNED|PARTIAL_DRIFT|HIGH_DRIFT", "explanation": "string" },
+  "suggestions": [{ "title": "string", "description": "string", "category": "technical|product|governance|ux|performance", "moscowPriority": "must-have|should-have|nice-to-have", "targetSprint": "SN", "rationale": "string", "alignmentScore": <0-100>, "effort": "small|medium|large", "impact": "low|medium|high|critical", "driftRisk": "none|low|medium|high" }],
+  "driftWarnings": ["Potential drift risks if implemented without care"],
+  "antiDriftGuards": ["Specific guards to prevent drift during implementation"]
+}` },
+            { role: 'user', content: `Analyze this request and generate aligned suggestions:\n\n"${input.userPrompt}"\n\nProject context: ${SPRINT_SUMMARY}` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'prompt_analysis', strict: true, schema: {
+            type: 'object',
+            properties: {
+              interpretation: { type: 'string' },
+              alignmentAssessment: { type: 'object', properties: { score: { type: 'number' }, verdict: { type: 'string' }, explanation: { type: 'string' } }, required: ['score', 'verdict', 'explanation'], additionalProperties: false },
+              suggestions: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, moscowPriority: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' }, driftRisk: { type: 'string' } }, required: ['title', 'description', 'category', 'moscowPriority', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact', 'driftRisk'], additionalProperties: false } },
+              driftWarnings: { type: 'array', items: { type: 'string' } },
+              antiDriftGuards: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['interpretation', 'alignmentAssessment', 'suggestions', 'driftWarnings', 'antiDriftGuards'],
+            additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch {
+        return { interpretation: 'Analysis unavailable', alignmentAssessment: { score: 0, verdict: 'PARTIAL_DRIFT', explanation: 'AI analysis temporarily unavailable' }, suggestions: [], driftWarnings: [], antiDriftGuards: [], generatedAt: new Date().toISOString() };
+      }
+    }),
+
+    // Refine a manual entry to align with roadmap and prevent drift
+    refineEntry: publicProcedure.input(z.object({
+      title: z.string(),
+      description: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1 — Anti-Drift Refinement Engine for the SONA Collective.
+
+The user has manually entered a bucket list suggestion. Your job is to:
+1. Analyze it against the SSoT roadmap
+2. Refine the title and description to be more specific and aligned
+3. Auto-suggest category, priority (MoSCoW), target sprint, and tags
+4. Identify any drift risks in the original request
+5. Provide a refined version that maintains the user's intent but aligns with architecture
+
+Return JSON: {
+  "refinedTitle": "string",
+  "refinedDescription": "string",
+  "category": "technical|product|governance|ux|performance",
+  "moscowPriority": "must-have|should-have|nice-to-have",
+  "priority": "critical|high|medium|low",
+  "targetSprint": "SN or null",
+  "tags": ["string"],
+  "alignmentScore": <0-100>,
+  "driftRisk": "none|low|medium|high",
+  "refinementNotes": "What was changed and why",
+  "originalAnalysis": "Analysis of the original entry"
+}` },
+            { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${SPRINT_SUMMARY}` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'refinement_result', strict: true, schema: {
+            type: 'object',
+            properties: {
+              refinedTitle: { type: 'string' },
+              refinedDescription: { type: 'string' },
+              category: { type: 'string' },
+              moscowPriority: { type: 'string' },
+              priority: { type: 'string' },
+              targetSprint: { type: 'string' },
+              tags: { type: 'array', items: { type: 'string' } },
+              alignmentScore: { type: 'number' },
+              driftRisk: { type: 'string' },
+              refinementNotes: { type: 'string' },
+              originalAnalysis: { type: 'string' },
+            },
+            required: ['refinedTitle', 'refinedDescription', 'category', 'moscowPriority', 'priority', 'targetSprint', 'tags', 'alignmentScore', 'driftRisk', 'refinementNotes', 'originalAnalysis'],
+            additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch {
+        return { refinedTitle: input.title, refinedDescription: input.description || '', category: 'general', moscowPriority: 'should-have', priority: 'medium', targetSprint: '', tags: [], alignmentScore: 50, driftRisk: 'medium', refinementNotes: 'AI refinement unavailable', originalAnalysis: 'Analysis pending', generatedAt: new Date().toISOString() };
+      }
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // VERSION SNAPSHOTS — Capture & Compare roadmap state
+  // ═══════════════════════════════════════════════════════
+  versionSnapshots: router({
+    list: publicProcedure.query(async () => getVersionSnapshots()),
+    getByTag: publicProcedure.input(z.object({ versionTag: z.string() })).query(async ({ input }) => getVersionSnapshotByTag(input.versionTag)),
+    save: publicProcedure.input(z.object({
+      versionTag: z.string(),
+      label: z.string().optional(),
+      sprintStates: z.any(),
+      taskStates: z.any(),
+      gapStates: z.any(),
+      kpis: z.any(),
+      bucketListCount: z.number().optional(),
+      documentCount: z.number().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      return saveVersionSnapshot({ ...input, createdBy: (ctx as any)?.user?.name || 'anonymous' });
+    }),
+    compare: publicProcedure.input(z.object({
+      versionA: z.string(),
+      versionB: z.string(),
+    })).query(async ({ input }) => {
+      const { snapshotA, snapshotB } = await getVersionSnapshotPair(input.versionA, input.versionB);
+      if (!snapshotA || !snapshotB) return { error: 'One or both snapshots not found', snapshotA, snapshotB, diff: null };
+
+      // Compute diff
+      const sprintsA = (snapshotA.sprintStates as any[]) || [];
+      const sprintsB = (snapshotB.sprintStates as any[]) || [];
+      const tasksA = (snapshotA.taskStates as any[]) || [];
+      const tasksB = (snapshotB.taskStates as any[]) || [];
+      const gapsA = (snapshotA.gapStates as any[]) || [];
+      const gapsB = (snapshotB.gapStates as any[]) || [];
+      const kpisA = (snapshotA.kpis as any) || {};
+      const kpisB = (snapshotB.kpis as any) || {};
+
+      // Sprint progress changes
+      const sprintDiffs = sprintsB.map((sb: any) => {
+        const sa = sprintsA.find((s: any) => s.sprintId === sb.sprintId);
+        return {
+          sprintId: sb.sprintId,
+          name: sb.name,
+          progressA: sa?.progress ?? 0,
+          progressB: sb.progress ?? 0,
+          delta: (sb.progress ?? 0) - (sa?.progress ?? 0),
+          statusA: sa?.status ?? 'unknown',
+          statusB: sb.status ?? 'unknown',
+          taskCountA: sa?.taskCount ?? 0,
+          taskCountB: sb.taskCount ?? 0,
+        };
+      });
+
+      // Task status changes (regressions + improvements)
+      const taskDiffs: any[] = [];
+      for (const tb of tasksB) {
+        const ta = tasksA.find((t: any) => t.taskId === tb.taskId);
+        if (!ta) {
+          taskDiffs.push({ taskId: tb.taskId, sprintId: tb.sprintId, statusA: 'new', statusB: tb.status, change: 'added' });
+        } else if (ta.status !== tb.status) {
+          const isRegression = (ta.status === 'completed' && tb.status !== 'completed') || (ta.status === 'in-progress' && tb.status === 'pending');
+          taskDiffs.push({ taskId: tb.taskId, sprintId: tb.sprintId, statusA: ta.status, statusB: tb.status, change: isRegression ? 'regression' : 'improvement' });
+        }
+      }
+      // Tasks removed in B
+      for (const ta of tasksA) {
+        if (!tasksB.find((t: any) => t.taskId === ta.taskId)) {
+          taskDiffs.push({ taskId: ta.taskId, sprintId: ta.sprintId, statusA: ta.status, statusB: 'removed', change: 'removed' });
+        }
+      }
+
+      // Gap changes
+      const gapDiffs: any[] = [];
+      for (const gb of gapsB) {
+        const ga = gapsA.find((g: any) => g.gapId === gb.gapId);
+        if (!ga) {
+          gapDiffs.push({ gapId: gb.gapId, statusA: 'new', statusB: gb.status, change: 'new_gap' });
+        } else if (ga.status !== gb.status) {
+          gapDiffs.push({ gapId: gb.gapId, statusA: ga.status, statusB: gb.status, change: gb.status === 'resolved' ? 'resolved' : 'changed' });
+        }
+      }
+
+      // KPI deltas
+      const kpiDiff = {
+        totalTasks: { a: kpisA.totalTasks ?? 0, b: kpisB.totalTasks ?? 0, delta: (kpisB.totalTasks ?? 0) - (kpisA.totalTasks ?? 0) },
+        completedTasks: { a: kpisA.completedTasks ?? 0, b: kpisB.completedTasks ?? 0, delta: (kpisB.completedTasks ?? 0) - (kpisA.completedTasks ?? 0) },
+        blockedTasks: { a: kpisA.blockedTasks ?? 0, b: kpisB.blockedTasks ?? 0, delta: (kpisB.blockedTasks ?? 0) - (kpisA.blockedTasks ?? 0) },
+        overallProgress: { a: kpisA.overallProgress ?? 0, b: kpisB.overallProgress ?? 0, delta: (kpisB.overallProgress ?? 0) - (kpisA.overallProgress ?? 0) },
+        healthScore: { a: kpisA.healthScore ?? 0, b: kpisB.healthScore ?? 0, delta: (kpisB.healthScore ?? 0) - (kpisA.healthScore ?? 0) },
+      };
+
+      return {
+        snapshotA: { versionTag: snapshotA.versionTag, label: snapshotA.label, createdAt: snapshotA.createdAt },
+        snapshotB: { versionTag: snapshotB.versionTag, label: snapshotB.label, createdAt: snapshotB.createdAt },
+        diff: {
+          sprintDiffs,
+          taskDiffs,
+          gapDiffs,
+          kpiDiff,
+          summary: {
+            totalRegressions: taskDiffs.filter(t => t.change === 'regression').length,
+            totalImprovements: taskDiffs.filter(t => t.change === 'improvement').length,
+            totalNewTasks: taskDiffs.filter(t => t.change === 'added').length,
+            totalRemovedTasks: taskDiffs.filter(t => t.change === 'removed').length,
+            totalResolvedGaps: gapDiffs.filter(g => g.change === 'resolved').length,
+            totalNewGaps: gapDiffs.filter(g => g.change === 'new_gap').length,
+            progressDelta: kpiDiff.overallProgress.delta,
+          },
+        },
+      };
+    }),
   }),
 });
 

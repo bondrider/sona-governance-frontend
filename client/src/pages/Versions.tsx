@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Activity, ArrowLeft, Plus, GitBranch, Target, ArrowRight, Loader2, Edit2, Save, X, ChevronDown, ChevronUp } from "lucide-react";
+import { Activity, ArrowLeft, Plus, GitBranch, GitCompare, Target, ArrowRight, Loader2, Edit2, Save, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState } from "react";
@@ -73,7 +73,10 @@ export default function Versions() {
               <Badge variant="outline" className="ml-2 font-mono text-[10px] border-green-500/30 text-green-400">Release Management</Badge>
             </div>
           </div>
-          <Button variant="default" size="sm" onClick={() => setShowAddForm(true)}><Plus className="w-4 h-4 mr-2" />New Version</Button>
+          <div className="flex items-center gap-2">
+            <Link href="/versions/compare"><Button variant="outline" size="sm" className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"><GitCompare className="w-4 h-4 mr-2" />Compare</Button></Link>
+            <Button variant="default" size="sm" onClick={() => setShowAddForm(true)}><Plus className="w-4 h-4 mr-2" />New Version</Button>
+          </div>
         </div>
       </header>
 

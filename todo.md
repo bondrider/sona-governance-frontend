@@ -156,4 +156,27 @@
 - [x] tRPC endpoint for integration impact analysis + prompt generation
 - [x] Dashboard: Prompt Genius-Mode metrics widget (success rate, avg resolution time by gap type)
 - [x] Write vitest tests for V0.1.2 features (164 tests passing across 7 files, 0 failures)
-- [ ] Save checkpoint V0.1.2 ALPHA
+- [x] Save checkpoint V0.1.2 ALPHA (c8a1c2e2)
+
+## V0.1.3 ALPHA — AI Bucket List (MoSCoW) + Version Comparison
+
+### AI-Powered Bucket List (MoSCoW + Approval + Refinement)
+- [x] AI MoSCoW Generator: "Generate AI Suggestions" button that creates Must Have / Should Have / Nice to Have items based on SSoT roadmap analysis
+- [x] Approval workflow: AI-generated items enter "Pending Approval" state, user can Accept/Reject/Edit before adding to bucket list
+- [x] Custom Prompt Analysis: User enters a prompt, AI does deep analysis and suggests categorized items aligned with roadmap
+- [x] AI Refinement for manual entries: "Refine with AI" button on manual suggestions to align with roadmap/architecture and prevent drift
+- [x] Auto-fill fields: AI-generated items have all fields (title, description, priority, sprint, source) pre-populated
+- [x] MoSCoW priority badges: Visual distinction between Must Have (red), Should Have (amber), Nice to Have (green)
+- [x] tRPC endpoints for AI generation, custom prompt analysis, and refinement
+- [x] Gamification: Show AI confidence score and roadmap alignment percentage for each suggestion
+
+### Version Comparison Mode
+- [x] Version snapshot system: Store roadmap state per version (sprints, tasks, KPIs, gaps)
+- [x] Side-by-side comparison UI: Compare two versions with visual diff (added/removed/changed tasks)
+- [x] Evolution visualization: Show progress delta, new gaps, resolved gaps between versions
+- [x] Regression detection: Highlight tasks that went from completed→pending or new drift markers
+
+### Testing & Delivery
+- [x] Write vitest tests for AI Bucket List features
+- [x] Write vitest tests for Version Comparison features
+- [ ] Save checkpoint V0.1.3 ALPHA (173 tests passing across 8 files, 0 failures)
