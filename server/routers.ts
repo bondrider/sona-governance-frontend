@@ -1014,6 +1014,265 @@ Return JSON: {
   // ═══════════════════════════════════════════════════════
   // VERSION SNAPSHOTS — Capture & Compare roadmap state
   // ═══════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════
+  // BUCKET LIST → OBJECTIVES PROMOTION WORKFLOW
+  // ═══════════════════════════════════════════════════════
+  promotion: router({
+    promoteToObjective: publicProcedure.input(z.object({
+      bucketExternalId: z.string(),
+      title: z.string(),
+      description: z.string().optional(),
+      category: z.string(),
+      priority: z.string().optional(),
+      targetSprintId: z.string().optional(),
+      versionId: z.number().optional(),
+      alignedSprints: z.any().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const objectiveId = `obj-promo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      // 1. Create the objective
+      await saveObjective({
+        externalId: objectiveId,
+        title: input.title,
+        description: input.description,
+        category: input.category,
+        priority: input.priority || 'medium',
+        isUserDefined: 1,
+        alignedSprints: input.alignedSprints || (input.targetSprintId ? [input.targetSprintId] : null),
+        versionId: input.versionId,
+        promotedFromBucketId: input.bucketExternalId,
+        createdBy: (ctx as any)?.user?.name || 'system',
+      });
+      // 2. Update bucket list item status to 'promoted' and link to objective
+      await updateBucketItem(input.bucketExternalId, {
+        status: 'promoted',
+        targetObjectiveId: objectiveId,
+        targetSprintId: input.targetSprintId,
+        targetVersionId: input.versionId,
+      });
+      return { objectiveId, bucketExternalId: input.bucketExternalId, promoted: true };
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // AI SPRINT REBALANCING ENGINE
+  // ═══════════════════════════════════════════════════════
+  aiRebalancing: router({
+    analyze: publicProcedure.input(z.object({
+      sprintData: z.array(z.object({
+        sprintId: z.string(),
+        name: z.string(),
+        horizon: z.string(),
+        priority: z.string(),
+        status: z.string(),
+        progress: z.number(),
+        taskCount: z.number(),
+        completedCount: z.number(),
+        blockedCount: z.number(),
+        inProgressCount: z.number(),
+        pendingCount: z.number(),
+        dependencies: z.array(z.string()).optional(),
+      })),
+    })).mutation(async ({ input }) => {
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — Sprint Rebalancing Engine for the SONA Collective.
+
+You apply:
+- **Cybernetics** (Ashby's Law of Requisite Variety): Each sprint's capacity must match its complexity
+- **Theory of Constraints** (Goldratt): Identify and elevate bottleneck sprints
+- **Neuroscience** (Cognitive Load Theory — Sweller): No sprint should exceed cognitive capacity thresholds
+- **Game Theory** (Nash Equilibrium): Balance resources so no sprint benefits from unilateral reallocation
+- **CAS** (Kauffman's Edge of Chaos): Optimal productivity at the boundary between order and chaos
+- **Information Theory** (Shannon Entropy): Measure workload distribution entropy — too uniform = stagnation, too skewed = overload
+
+Analyze the sprint workload distribution and generate rebalancing suggestions.
+
+Return JSON: {
+  "overallAssessment": "Brief assessment of current workload distribution",
+  "entropyScore": <0-100 — higher = more evenly distributed>,
+  "bottleneckSprints": ["SN"],
+  "overloadedSprints": ["SN"],
+  "underloadedSprints": ["SN"],
+  "suggestions": [{
+    "type": "move_task|split_sprint|merge_tasks|defer_sprint|add_capacity|resequence",
+    "fromSprintId": "SN or null",
+    "toSprintId": "SN or null",
+    "description": "What to do",
+    "rationale": "Why this improves balance",
+    "impact": "low|medium|high",
+    "driftRisk": "none|low|medium|high",
+    "scientificBasis": "Which principle supports this",
+    "estimatedEffort": "small|medium|large"
+  }],
+  "workloadHeatmap": [{
+    "sprintId": "SN",
+    "currentLoad": <0-100>,
+    "suggestedLoad": <0-100>,
+    "riskLevel": "low|medium|high|critical"
+  }],
+  "velocityProjection": {
+    "currentVelocity": <tasks per sprint cycle>,
+    "projectedVelocity": <after rebalancing>,
+    "improvementPercent": <number>
+  }
+}` },
+            { role: 'user', content: `Analyze and rebalance these sprints:\n\n${JSON.stringify(input.sprintData, null, 2)}\n\nProject context: ${SPRINT_SUMMARY}` },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name: 'rebalancing_result', strict: true, schema: {
+            type: 'object',
+            properties: {
+              overallAssessment: { type: 'string' },
+              entropyScore: { type: 'number' },
+              bottleneckSprints: { type: 'array', items: { type: 'string' } },
+              overloadedSprints: { type: 'array', items: { type: 'string' } },
+              underloadedSprints: { type: 'array', items: { type: 'string' } },
+              suggestions: { type: 'array', items: { type: 'object', properties: {
+                type: { type: 'string' },
+                fromSprintId: { type: 'string' },
+                toSprintId: { type: 'string' },
+                description: { type: 'string' },
+                rationale: { type: 'string' },
+                impact: { type: 'string' },
+                driftRisk: { type: 'string' },
+                scientificBasis: { type: 'string' },
+                estimatedEffort: { type: 'string' },
+              }, required: ['type', 'fromSprintId', 'toSprintId', 'description', 'rationale', 'impact', 'driftRisk', 'scientificBasis', 'estimatedEffort'], additionalProperties: false } },
+              workloadHeatmap: { type: 'array', items: { type: 'object', properties: {
+                sprintId: { type: 'string' },
+                currentLoad: { type: 'number' },
+                suggestedLoad: { type: 'number' },
+                riskLevel: { type: 'string' },
+              }, required: ['sprintId', 'currentLoad', 'suggestedLoad', 'riskLevel'], additionalProperties: false } },
+              velocityProjection: { type: 'object', properties: {
+                currentVelocity: { type: 'number' },
+                projectedVelocity: { type: 'number' },
+                improvementPercent: { type: 'number' },
+              }, required: ['currentVelocity', 'projectedVelocity', 'improvementPercent'], additionalProperties: false },
+            },
+            required: ['overallAssessment', 'entropyScore', 'bottleneckSprints', 'overloadedSprints', 'underloadedSprints', 'suggestions', 'workloadHeatmap', 'velocityProjection'],
+            additionalProperties: false,
+          } } },
+        });
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error('Empty');
+        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      } catch {
+        return {
+          overallAssessment: 'AI rebalancing temporarily unavailable',
+          entropyScore: 50,
+          bottleneckSprints: [],
+          overloadedSprints: [],
+          underloadedSprints: [],
+          suggestions: [],
+          workloadHeatmap: [],
+          velocityProjection: { currentVelocity: 0, projectedVelocity: 0, improvementPercent: 0 },
+          generatedAt: new Date().toISOString(),
+        };
+      }
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // SNAPSHOT SEED — Auto-capture real snapshots for testing
+  // ═══════════════════════════════════════════════════════
+  snapshotSeed: router({
+    seedV012: publicProcedure.mutation(async ({ ctx }) => {
+      // v0.1.2 — simulated pre-V0.1.3 state: S1 at 5%, only S1-T1 completed, no other progress
+      const sprintStates = [
+        { sprintId: 'S1', name: 'Intent Engine v2', progress: 5, taskCount: 8, completedCount: 0, blockedCount: 0, status: 'active', horizon: 'stabilization', priority: 'critical' },
+        { sprintId: 'S2', name: 'VORA Foundation', progress: 0, taskCount: 3, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'stabilization', priority: 'high' },
+        { sprintId: 'S3', name: 'VORA Integration', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'stabilization', priority: 'high' },
+        { sprintId: 'S4', name: 'VORA Experience + PNL', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S5', name: 'Emotional Intelligence Module', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S6', name: 'User Profile, PIE & Agent Memory', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
+        { sprintId: 'S7', name: 'Pro Musician UI', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
+        { sprintId: 'S8', name: 'SONA API: Core + Contracts', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S9', name: 'SONA API: DevEx', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S10', name: 'Quality, Observability & Hardening', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'high' },
+        { sprintId: 'S11', name: 'IP Protection', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S12', name: 'Agent Rationalization & Taxonomy', progress: 0, taskCount: 7, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'critical' },
+        { sprintId: 'S13', name: 'Shared Component Library', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S14', name: 'Cognitive Architecture Enhancement', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'high' },
+        { sprintId: 'S15', name: 'Evolutionary Fitness & Governance', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S16', name: 'Autopoietic Self-Governance', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+      ];
+      const taskStates = [
+        { taskId: 'S1-T1', sprintId: 'S1', status: 'pending', title: 'Deprecate prismaUnifiedIntentEngine.ts' },
+        { taskId: 'S1-T2', sprintId: 'S1', status: 'pending', title: 'Create new IntentEngineAgentRealtime' },
+        { taskId: 'S1-T3', sprintId: 'S1', status: 'pending', title: 'Integrate IntentEngine with Nexus.ai' },
+        { taskId: 'S1-T4', sprintId: 'S1', status: 'pending', title: 'Integrate IntentEngineAgentRealtime with CreationFlowAgent' },
+        { taskId: 'S1-T5', sprintId: 'S1', status: 'pending', title: 'Write 10 UAT scenarios' },
+        { taskId: 'S1-T6', sprintId: 'S1', status: 'pending', title: 'Create IIntentEngine unified interface' },
+        { taskId: 'S1-T7', sprintId: 'S1', status: 'pending', title: 'Migrate all prismaUnifiedIntentEngine callers' },
+        { taskId: 'S1-T8', sprintId: 'S1', status: 'pending', title: 'Deprecate intentEngineDKIBridge' },
+      ];
+      const gapStates = [
+        { gapId: 'DRIFT-3', status: 'open' }, { gapId: 'DRIFT-4', status: 'open' },
+        { gapId: 'DRIFT-7', status: 'open' }, { gapId: 'DRIFT-8', status: 'open' },
+        { gapId: 'R1', status: 'open' }, { gapId: 'R2', status: 'open' },
+        { gapId: 'R3', status: 'open' }, { gapId: 'R4', status: 'open' },
+        { gapId: 'R5', status: 'open' }, { gapId: 'R6', status: 'open' },
+        { gapId: 'R7', status: 'open' }, { gapId: 'R8', status: 'open' },
+        { gapId: 'R9', status: 'open' }, { gapId: 'R10', status: 'open' },
+        { gapId: 'G1', status: 'open' }, { gapId: 'G2', status: 'open' },
+        { gapId: 'G3', status: 'open' }, { gapId: 'G4', status: 'open' },
+        { gapId: 'G5', status: 'open' }, { gapId: 'G6', status: 'open' },
+        { gapId: 'G7', status: 'open' }, { gapId: 'G8', status: 'open' },
+        { gapId: 'G9', status: 'open' },
+      ];
+      const kpis = { totalTasks: 80, completedTasks: 0, blockedTasks: 0, overallProgress: 0, healthScore: 30 };
+      return saveVersionSnapshot({ versionTag: 'v0.1.2', label: 'Pre-V0.1.3 Baseline — Initial Roadmap State', sprintStates, taskStates, gapStates, kpis, bucketListCount: 0, documentCount: 3, createdBy: (ctx as any)?.user?.name || 'AEGIS-1' });
+    }),
+    seedV013: publicProcedure.mutation(async ({ ctx }) => {
+      // v0.1.3 — current state: S1 at 12%, S1-T1 completed, S1-T2 in-progress
+      const sprintStates = [
+        { sprintId: 'S1', name: 'Intent Engine v2', progress: 12, taskCount: 8, completedCount: 1, blockedCount: 0, status: 'active', horizon: 'stabilization', priority: 'critical' },
+        { sprintId: 'S2', name: 'VORA Foundation', progress: 0, taskCount: 3, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'stabilization', priority: 'high' },
+        { sprintId: 'S3', name: 'VORA Integration', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'stabilization', priority: 'high' },
+        { sprintId: 'S4', name: 'VORA Experience + PNL', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S5', name: 'Emotional Intelligence Module', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S6', name: 'User Profile, PIE & Agent Memory', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
+        { sprintId: 'S7', name: 'Pro Musician UI', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
+        { sprintId: 'S8', name: 'SONA API: Core + Contracts', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S9', name: 'SONA API: DevEx', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S10', name: 'Quality, Observability & Hardening', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'high' },
+        { sprintId: 'S11', name: 'IP Protection', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S12', name: 'Agent Rationalization & Taxonomy', progress: 0, taskCount: 7, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'critical' },
+        { sprintId: 'S13', name: 'Shared Component Library', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S14', name: 'Cognitive Architecture Enhancement', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'high' },
+        { sprintId: 'S15', name: 'Evolutionary Fitness & Governance', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S16', name: 'Autopoietic Self-Governance', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+      ];
+      const taskStates = [
+        { taskId: 'S1-T1', sprintId: 'S1', status: 'completed', title: 'Deprecate prismaUnifiedIntentEngine.ts' },
+        { taskId: 'S1-T2', sprintId: 'S1', status: 'in-progress', title: 'Create new IntentEngineAgentRealtime' },
+        { taskId: 'S1-T3', sprintId: 'S1', status: 'pending', title: 'Integrate IntentEngine with Nexus.ai' },
+        { taskId: 'S1-T4', sprintId: 'S1', status: 'pending', title: 'Integrate IntentEngineAgentRealtime with CreationFlowAgent' },
+        { taskId: 'S1-T5', sprintId: 'S1', status: 'pending', title: 'Write 10 UAT scenarios' },
+        { taskId: 'S1-T6', sprintId: 'S1', status: 'pending', title: 'Create IIntentEngine unified interface' },
+        { taskId: 'S1-T7', sprintId: 'S1', status: 'pending', title: 'Migrate all prismaUnifiedIntentEngine callers' },
+        { taskId: 'S1-T8', sprintId: 'S1', status: 'pending', title: 'Deprecate intentEngineDKIBridge' },
+      ];
+      const gapStates = [
+        { gapId: 'DRIFT-3', status: 'open' }, { gapId: 'DRIFT-4', status: 'open' },
+        { gapId: 'DRIFT-7', status: 'partially-resolved' }, { gapId: 'DRIFT-8', status: 'open' },
+        { gapId: 'R1', status: 'open' }, { gapId: 'R2', status: 'open' },
+        { gapId: 'R3', status: 'in-progress' }, { gapId: 'R4', status: 'open' },
+        { gapId: 'R5', status: 'open' }, { gapId: 'R6', status: 'open' },
+        { gapId: 'R7', status: 'open' }, { gapId: 'R8', status: 'open' },
+        { gapId: 'R9', status: 'open' }, { gapId: 'R10', status: 'open' },
+        { gapId: 'G1', status: 'open' }, { gapId: 'G2', status: 'open' },
+        { gapId: 'G3', status: 'open' }, { gapId: 'G4', status: 'open' },
+        { gapId: 'G5', status: 'open' }, { gapId: 'G6', status: 'open' },
+        { gapId: 'G7', status: 'open' }, { gapId: 'G8', status: 'open' },
+        { gapId: 'G9', status: 'open' },
+      ];
+      const kpis = { totalTasks: 80, completedTasks: 1, blockedTasks: 0, overallProgress: 1, healthScore: 35 };
+      return saveVersionSnapshot({ versionTag: 'v0.1.3', label: 'V0.1.3 ALPHA — AI Bucket List + Version Comparison', sprintStates, taskStates, gapStates, kpis, bucketListCount: 5, documentCount: 8, createdBy: (ctx as any)?.user?.name || 'AEGIS-1' });
+    }),
+  }),
+
   versionSnapshots: router({
     list: publicProcedure.query(async () => getVersionSnapshots()),
     getByTag: publicProcedure.input(z.object({ versionTag: z.string() })).query(async ({ input }) => getVersionSnapshotByTag(input.versionTag)),

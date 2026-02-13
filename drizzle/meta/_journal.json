@@ -43,6 +43,13 @@
       "when": 1770973079578,
       "tag": "0005_silent_selene",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1770976041243,
+      "tag": "0006_daily_winter_soldier",
+      "breakpoints": true
     }
   ]
 }

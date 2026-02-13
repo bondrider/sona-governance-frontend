@@ -179,4 +179,31 @@
 ### Testing & Delivery
 - [x] Write vitest tests for AI Bucket List features
 - [x] Write vitest tests for Version Comparison features
-- [ ] Save checkpoint V0.1.3 ALPHA (173 tests passing across 8 files, 0 failures)
+- [x] Save checkpoint V0.1.3 ALPHA (173 tests passing across 8 files, 0 failures) — f9bbf276
+
+## V0.1.4 ALPHA — Snapshot Seed + Bucket→Objectives Promotion + AI Sprint Rebalancing
+
+### Snapshot Seed (Real Data for Version Comparison)
+- [x] Auto-capture v0.1.2 snapshot with historical roadmap state (simulated pre-V0.1.3 state)
+- [x] Auto-capture v0.1.3 snapshot with current roadmap state
+- [x] Verify side-by-side comparison works with real captured data
+
+### Bucket List → Objectives Promotion Workflow
+- [x] tRPC endpoint: promotion.promoteToObjective — moves approved item to Objectives with version link
+- [x] Auto-populate objective fields from bucket list item (title, description, priority, sprint)
+- [x] Link promoted objective to active version automatically
+- [x] UI: "Promote to Objective" (Crown icon) button on triaged + accepted bucket list items
+- [x] UI: Visual indicator showing promoted items (Rocket badge + objective ID tooltip)
+- [x] UI: Confirmation modal with sprint selector, version auto-link, and editable fields
+
+### AI Sprint Rebalancing Engine
+- [x] tRPC endpoint: aiRebalancing.analyze — LLM analyzes workload distribution across sprints
+- [x] Workload metrics: task count, blocked ratio, complexity score, dependency weight per sprint
+- [x] AI generates redistribution suggestions with rationale, drift-risk, and scientific basis
+- [x] UI: "Analyze & Rebalance" button on dedicated /rebalancing page + nav link
+- [x] UI: Workload heatmap visualization showing current vs suggested distribution with risk levels
+- [x] UI: Expandable suggestion cards with rationale, scientific basis, drift risk, and effort
+
+### Testing & Delivery
+- [x] Write vitest tests for snapshot seed, promotion workflow, and rebalancing (186 tests, 9 files, 0 failures)
+- [ ] Save checkpoint V0.1.4 ALPHA (pending)

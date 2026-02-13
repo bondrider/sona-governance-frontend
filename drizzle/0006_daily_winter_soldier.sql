@@ -1,0 +1,1 @@
+ALTER TABLE `objectives` ADD `promotedFromBucketId` varchar(64);

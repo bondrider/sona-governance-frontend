@@ -54,6 +54,7 @@ export const objectives = mysqlTable("objectives", {
   versionId: int("versionId"), // FK to versions table — which version this objective belongs to
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  promotedFromBucketId: varchar("promotedFromBucketId", { length: 64 }), // FK to bucket_list.externalId if promoted from bucket list
   createdBy: varchar("createdBy", { length: 64 }),
 });
 

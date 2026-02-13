@@ -11,7 +11,7 @@ import { PromptMetrics } from "@/components/PromptMetrics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sprints, getTotalMetrics, getSprintsByHorizon, type Sprint } from "@/lib/sprints";
-import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal, Cpu } from "lucide-react";
+import { Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket, Brain, ListTodo, Package, FileText, Terminal, Cpu, Scale } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useState, useCallback, useMemo } from "react";
 import { Link } from "wouter";
@@ -109,6 +109,12 @@ export default function Home() {
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-teal-400">
                 <Terminal className="w-4 h-4 mr-2" />
                 History
+              </Button>
+            </Link>
+            <Link href="/rebalancing">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-orange-400">
+                <Scale className="w-4 h-4 mr-2" />
+                Rebalance
               </Button>
             </Link>
             <Link href="/github">

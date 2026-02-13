@@ -5,12 +5,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   Activity, ArrowLeft, Plus, Bot, User, Brain, ThumbsUp, ArrowUpRight, Trash2, Filter, Loader2, Sparkles,
   Wand2, MessageSquarePlus, CheckCircle2, XCircle, Edit3, RefreshCw, ChevronDown, ChevronUp,
-  Target, Zap, Shield, AlertTriangle, TrendingUp, Copy, Check
+  Target, Zap, Shield, AlertTriangle, TrendingUp, Copy, Check, Rocket, Crown
 } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
+import { sprints } from "@/lib/sprints";
 
 const SOURCE_ICONS: Record<string, typeof Bot> = { agent: Bot, human: User, 'ai-insight': Brain, 'github-issue': ArrowUpRight, 'ai-moscow': Wand2 };
 const STATUS_COLORS: Record<string, string> = { pending: 'text-yellow-400 border-yellow-500/30', triaged: 'text-blue-400 border-blue-500/30', accepted: 'text-green-400 border-green-500/30', rejected: 'text-red-400 border-red-500/30', promoted: 'text-purple-400 border-purple-500/30', deferred: 'text-gray-400 border-gray-500/30', 'pending-approval': 'text-amber-400 border-amber-500/30' };
@@ -56,6 +57,8 @@ export default function BucketList() {
   const [expandedMoscow, setExpandedMoscow] = useState<string | null>(null);
   const [approvedItems, setApprovedItems] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [promotingItem, setPromotingItem] = useState<any>(null);
+  const [promoteSprintId, setPromoteSprintId] = useState('');
 
   const utils = trpc.useUtils();
   const { data: items = [], isLoading } = trpc.bucketList.list.useQuery({ status: statusFilter });
@@ -157,6 +160,38 @@ export default function BucketList() {
       tags: [suggestion.moscowPriority, suggestion.effort, `drift-risk:${suggestion.driftRisk}`, `alignment:${suggestion.alignmentScore}`],
     });
     toast.success(`"${suggestion.title}" approved and added to Bucket List`);
+  };
+
+  // Promotion workflow
+  const { data: versionsList = [] } = trpc.versions.list.useQuery();
+  const promoteMut = trpc.promotion.promoteToObjective.useMutation({
+    onSuccess: (data) => {
+      utils.bucketList.list.invalidate();
+      setPromotingItem(null);
+      setPromoteSprintId('');
+      toast.success(`Promoted to Objective! ID: ${data.objectiveId.slice(0, 16)}...`, { description: 'Item is now tracked in Objectives & Gap Analysis' });
+    },
+    onError: () => toast.error('Promotion failed'),
+  });
+
+  const handlePromote = (item: typeof items[0]) => {
+    setPromotingItem(item);
+    setPromoteSprintId(item.targetSprintId || '');
+  };
+
+  const confirmPromotion = () => {
+    if (!promotingItem) return;
+    const latestVersion = versionsList.length > 0 ? versionsList[0] : null;
+    promoteMut.mutate({
+      bucketExternalId: promotingItem.externalId,
+      title: promotingItem.title,
+      description: promotingItem.description || undefined,
+      category: promotingItem.category || 'general',
+      priority: promotingItem.priority || 'medium',
+      targetSprintId: promoteSprintId || undefined,
+      versionId: latestVersion?.id,
+      alignedSprints: promoteSprintId ? [promoteSprintId] : undefined,
+    });
   };
 
   const statuses = ['pending', 'triaged', 'accepted', 'rejected', 'promoted', 'deferred'];
@@ -631,13 +666,43 @@ export default function BucketList() {
                         </>
                       )}
                       {item.status === 'triaged' && (
+                        <>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="sm" onClick={() => updateMut.mutate({ externalId: item.externalId, status: 'accepted' })} className="text-muted-foreground hover:text-green-400">
+                                <ArrowUpRight className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Accept this suggestion</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="sm" onClick={() => handlePromote(item)} className="text-muted-foreground hover:text-amber-400">
+                                <Crown className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Promote to Strategic Objective</TooltipContent>
+                          </Tooltip>
+                        </>
+                      )}
+                      {(item.status === 'accepted') && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="ghost" size="sm" onClick={() => updateMut.mutate({ externalId: item.externalId, status: 'accepted' })} className="text-muted-foreground hover:text-green-400">
-                              <ArrowUpRight className="w-4 h-4" />
+                            <Button variant="ghost" size="sm" onClick={() => handlePromote(item)} className="text-muted-foreground hover:text-amber-400">
+                              <Crown className="w-4 h-4" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>Accept this suggestion</TooltipContent>
+                          <TooltipContent>Promote to Strategic Objective</TooltipContent>
+                        </Tooltip>
+                      )}
+                      {item.status === 'promoted' && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="flex items-center gap-1 text-xs text-purple-400 px-2">
+                              <Rocket className="w-3 h-3" />Promoted
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>This item has been promoted to a Strategic Objective{item.targetObjectiveId ? ` (${item.targetObjectiveId.slice(0, 20)}...)` : ''}</TooltipContent>
                         </Tooltip>
                       )}
                       <Tooltip>
@@ -674,6 +739,59 @@ export default function BucketList() {
           </div>
         )}
       </main>
+
+      {/* ═══════════════════════════════════════════════════════ */}
+      {/* PROMOTION MODAL                                        */}
+      {/* ═══════════════════════════════════════════════════════ */}
+      {promotingItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setPromotingItem(null)}>
+          <div className="glass-panel rounded-xl p-6 max-w-lg w-full mx-4 space-y-4 border border-amber-500/30" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-2">
+              <Crown className="w-5 h-5 text-amber-400" />
+              <h3 className="text-lg font-bold text-amber-400">Promote to Strategic Objective</h3>
+            </div>
+            <div className="bg-white/5 rounded-lg p-4 space-y-2">
+              <h4 className="font-bold text-foreground text-sm">{promotingItem.title}</h4>
+              {promotingItem.description && <p className="text-xs text-muted-foreground">{promotingItem.description}</p>}
+              <div className="flex gap-2 text-xs flex-wrap">
+                <Badge variant="outline" className={`text-[10px] ${CATEGORY_COLORS[promotingItem.category] || CATEGORY_COLORS.general}`}>{promotingItem.category || 'general'}</Badge>
+                <Badge variant="outline" className={`text-[10px] ${PRIORITY_COLORS[promotingItem.priority || 'medium']}`}>{promotingItem.priority || 'medium'}</Badge>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs text-muted-foreground font-bold">Target Sprint (optional)</label>
+              <select
+                value={promoteSprintId}
+                onChange={e => setPromoteSprintId(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground"
+              >
+                <option value="">No specific sprint</option>
+                {sprints.map(s => <option key={s.id} value={s.id}>{s.id}: {s.name}</option>)}
+              </select>
+            </div>
+            {versionsList.length > 0 && (
+              <div className="bg-purple-500/5 border border-purple-500/20 rounded-lg p-3">
+                <div className="flex items-center gap-1 text-xs">
+                  <Rocket className="w-3 h-3 text-purple-400" />
+                  <span className="text-purple-400 font-bold">Auto-linked to version:</span>
+                  <span className="text-foreground">{versionsList[0].name || versionsList[0].versionTag}</span>
+                </div>
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPromotingItem(null)}>Cancel</Button>
+              <Button
+                size="sm"
+                onClick={confirmPromotion}
+                disabled={promoteMut.isPending}
+                className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white"
+              >
+                {promoteMut.isPending ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Promoting...</> : <><Crown className="w-4 h-4 mr-2" />Promote to Objective</>}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="border-t border-white/5 py-6 mt-8 bg-black/20">
         <div className="container text-center text-sm text-muted-foreground">
