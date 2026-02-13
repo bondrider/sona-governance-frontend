@@ -206,4 +206,51 @@
 
 ### Testing & Delivery
 - [x] Write vitest tests for snapshot seed, promotion workflow, and rebalancing (186 tests, 9 files, 0 failures)
-- [ ] Save checkpoint V0.1.4 ALPHA (pending)
+- [x] Save checkpoint V0.1.4 ALPHA (186 tests, 9 files, 0 failures) — 7bb8a764
+
+## V0.1.5 ALPHA — 5 Next Priority Actions (Architectural Consolidation Sprint)
+
+### Priority Action 1: Intent & Socratic Engine Architectural Review
+- [x] Create dedicated /architecture page with consolidation plan visualization
+- [x] tRPC endpoint: priorityActions.engineReview — AI-powered cross-engine audit (Intent x3, Socratic x4)
+- [x] Consolidation plan: migration path from 3 Intent Engines → 1 (IIntentEngine) with timeline
+- [x] Consolidation plan: migration path from 4 Socratic Engines → 1 (SocraticEngineAgentRealtime) with timeline
+- [x] Dependency graph showing which agents depend on which engine variant
+- [x] Add new tasks to S1 (Intent) and new S4-related tasks for Socratic consolidation
+- [x] Governance document: "Engine Consolidation RFC" auto-generated and saved to Documents
+
+### Priority Action 2: Intelligence Cell Naming Convention & Canonical Taxonomy
+- [x] Unified /architecture page with all 5 priority actions as expandable panels
+- [x] tRPC endpoint: priorityActions.taxonomyAudit — AI audit of 22→5 cell name migration
+- [x] Interactive mapping table: 22 current names → 5 canonical cells (CREATIVE, ANALYTICAL, GOVERNANCE, EMOTIONAL, TECHNICAL)
+- [x] Agent inventory: all 38 agents with current cell assignment and proposed canonical cell
+- [x] Migration script preview: show what changes when migration runs
+- [x] Add enforcement rules to S12 tasks with validation checklist
+
+### Priority Action 3: Unified Emotional Processing Framework Design
+- [x] Emotional framework panel in /architecture page with framework architecture visualization
+- [x] tRPC endpoint: priorityActions.emotionalFramework — AI generates unified EmotionalIntelligenceModule spec
+- [x] Architecture diagram: 5 fragmented files → 1 unified module with public API
+- [x] Interface specification: EmotionalState type, detection pipeline, arc prediction
+- [x] Impact analysis: latency reduction (3-5 LLM calls → 1), consistency improvement
+- [x] Update S5 tasks with detailed implementation steps from the design
+
+### Priority Action 4: Shared Component Library Audit
+- [x] Component audit panel in /architecture page with cross-repo component comparison
+- [x] tRPC endpoint: priorityActions.componentAudit — AI compares components across sonamusic + governance-frontend
+- [x] Component inventory: duplicated components with divergence analysis
+- [x] Recommendation: which version to keep (best accessibility + features)
+- [x] @sona/ui-governance package structure proposal
+- [x] Update S13 tasks with audit findings and extraction plan
+
+### Priority Action 5: Autopoietic Self-Governance Roadmap Re-evaluation
+- [x] Governance review panel in /architecture page with re-evaluated roadmap visualization
+- [x] tRPC endpoint: priorityActions.governanceReview — AI re-evaluates S16 dependencies on S10 (observability) and S15 (fitness)
+- [x] Dependency chain analysis: S16 cannot succeed without S10 + S15 foundations
+- [x] Re-sequenced roadmap: show S10 → S15 → S16 with prerequisite gates
+- [x] Risk matrix: what happens if S16 starts before S10/S15 are complete
+- [x] Update S16 dependencies and add prerequisite validation tasks
+
+### Testing & Delivery
+- [x] Write vitest tests for all 5 priority action endpoints (199 tests, 10 files, 0 failures)
+- [ ] Save checkpoint V0.1.5 ALPHA (pending)

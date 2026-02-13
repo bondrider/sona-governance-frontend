@@ -16,6 +16,7 @@ import PromptHistory from "./pages/PromptHistory";
 import GitHub from "./pages/GitHub";
 import VersionCompare from "./pages/VersionCompare";
 import SprintRebalancing from "./pages/SprintRebalancing";
+import ArchitectureConsolidation from "./pages/ArchitectureConsolidation";
 
 function Router() {
   return (
@@ -27,6 +28,7 @@ function Router() {
       <Route path={"/versions"} component={Versions} />
       <Route path={"/versions/compare"} component={VersionCompare} />
       <Route path={"/rebalancing"} component={SprintRebalancing} />
+      <Route path={"/architecture"} component={ArchitectureConsolidation} />
       <Route path={"/documents"} component={Documents} />
       <Route path={"/context"} component={ContextKeeper} />
       <Route path={"/tech-stack"} component={TechStack} />
