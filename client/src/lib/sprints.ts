@@ -224,8 +224,8 @@ export const sprints: Sprint[] = [
       { id: 'S10-T3', title: 'Implement OpenTelemetry distributed tracing across agent collective', status: 'pending', source: 'Insight-3' },
       { id: 'S10-T4', title: 'Create agent decision chain trace viewer in governance dashboard', status: 'pending', source: 'Insight-3' },
       { id: 'S10-T5', title: 'Implement quorum rules for governance voting (min 50% cell participation)', status: 'pending', source: 'Insight-4' },
-      { id: 'S10-T6', title: 'Increase Railway container memory from ~256MB to 512MB-1GB — current heap at 88.9% avg with critical alerts every 2.5min', status: 'pending', assignee: 'DevOps', source: 'Railway-Log-Analysis' },
-      { id: 'S10-T7', title: 'Reduce memory monitor log verbosity — increase interval to 5min, add CRITICAL cooldown (15min), suppress auth logs for health probes', status: 'pending', assignee: 'Manus', source: 'Railway-Log-Analysis' },
+      { id: 'S10-T6', title: 'Increase Railway container memory from ~256MB to 512MB-1GB — V8 heap limit reduced from 8192→512MB, --expose-gc added (commit da496bc). USER ACTION: increase Railway memory limit in dashboard', status: 'in-progress', assignee: 'DevOps', source: 'Railway-Log-Analysis' },
+      { id: 'S10-T7', title: 'Reduce memory monitor log verbosity — interval 60s→300s, CRITICAL cooldown 15min, WARNING suppression after 3 (commit da496bc, deployed)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
     ]
   },
   {
@@ -265,7 +265,7 @@ export const sprints: Sprint[] = [
       { id: 'S12-T5', title: 'Modify BaseAutonomousAgent to accept only IntelligenceCell enum', status: 'pending', source: 'R1' },
       { id: 'S12-T6', title: 'Deprecate socraticDialog.ts legacy engine with migration path', status: 'pending', source: 'R2' },
       { id: 'S12-T7', title: 'Implement capability changelog (time-series evolution tracking)', status: 'pending', source: 'Insight-5' },
-      { id: 'S12-T8', title: 'Fix heartbeat bridge disconnect — connect agentMailbox.agentHeartbeat tRPC endpoint to HealthCheckManager.recordHeartbeat() (agents write to DB but HealthCheckManager reads in-memory map)', status: 'pending', assignee: 'Manus', source: 'Railway-Log-Analysis' },
+      { id: 'S12-T8', title: 'Fix heartbeat bridge disconnect — connect agentMailbox.agentHeartbeat tRPC endpoint to HealthCheckManager.recordHeartbeat() + port mismatch fix (localhost:5000→PORT) + agent name normalization (resolveAgentName)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
     ]
   },
   {

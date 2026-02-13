@@ -363,3 +363,19 @@
 - [x] Commit all fixes to bondrider/sonamusic (da496bc) — 9 files changed, 402 insertions
 - [x] Push to GitHub — Railway auto-deploy triggered
 - [ ] USER ACTION: Increase Railway container memory limit to 512MB in dashboard Settings → Resource Limits
+
+## P0 Critical Bug Fix — Agent Health Restoration (S12-T8 Complete)
+- [x] Redeploy Railway with commit da496bc (heartbeat bridge + memory optimizations)
+- [x] Verify deployment SUCCESS (deployment f39d3d56, then 7cf4fcee)
+- [x] Diagnose Bug #1: Port mismatch — BaseRealtimeAgent + AgentWorkLoop defaulted to localhost:5000, server runs on PORT env (3000)
+- [x] Fix Bug #1: Changed default apiBaseUrl to use process.env.PORT || 3000 (commit a71195d)
+- [x] Redeploy with port fix — result: 4/38 healthy (Maestro, SocraticEngine, Lyricist, PrismaChatHandler)
+- [x] Diagnose Bug #2: Agent name mismatch — HealthCheckManager pre-registers 'Nexus', agents send heartbeat as 'NexusAgent'
+- [x] Root cause: 34/38 agents had name mismatches (Agent suffix, spaces in names like 'Emotion Architect' vs 'EmotionArchitect')
+- [x] Fix Bug #2: Added resolveAgentName() with 4-step normalization in HealthCheck.ts (commit 2b20e51)
+- [x] Redeploy with both fixes — result: **38/38 HEALTHY** (deployment 7cf4fcee)
+- [x] Verified /api/health: Status=degraded (memory only), 38 active agents, 38 healthy, 0 unhealthy
+- [x] Note: totalTasksProcessed=0 is expected — agents are healthy but no tasks dispatched yet (requires Maestro task routing)
+- [x] Commits pushed to bondrider/sonamusic: a71195d (port fix) + 2b20e51 (name normalization)
+- [ ] Remaining: HTTP 405 on checkPendingTasks (getMyAssignedTasks called with POST instead of GET) — non-blocking, agents still receive tasks via Redis events
+- [ ] Remaining: Overall status 'degraded' due to memory component — requires Railway memory limit increase to 512MB
