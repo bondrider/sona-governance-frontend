@@ -1,0 +1,21 @@
+CREATE TABLE `prompt_history` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`gapId` varchar(32) NOT NULL,
+	`sprintId` varchar(16) NOT NULL,
+	`reportType` varchar(32) DEFAULT 'genius-mode',
+	`title` varchar(500) NOT NULL,
+	`prompt` text NOT NULL,
+	`methodology` text,
+	`scientificRationale` text,
+	`geniusInspiration` varchar(256),
+	`estimatedComplexity` varchar(32),
+	`prerequisites` json,
+	`validationSteps` json,
+	`antiDriftChecks` json,
+	`executionStatus` varchar(32) DEFAULT 'generated',
+	`executionNotes` text,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	`createdBy` varchar(64),
+	CONSTRAINT `prompt_history_id` PRIMARY KEY(`id`)
+);

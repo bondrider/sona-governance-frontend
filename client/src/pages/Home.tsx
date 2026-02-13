@@ -59,7 +59,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              v4.4 SSOT
+              V0.1.0-α
             </Badge>
           </div>
           

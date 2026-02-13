@@ -118,4 +118,21 @@
 - [x] Seed initial data: Documents (10 real SONA project documents)
 - [x] Seed initial data: Versions (5 real versions: v1.0-mvp through v3.0-evolution)
 - [x] Write vitest tests for v4.5 features (125 tests passing)
-- [ ] Save checkpoint v4.5
+- [x] Save checkpoint v4.5 (bae7f55d)
+
+## V0.1.0 ALPHA — GENIUS-MODE Audit + Follow-up Suggestions + Release Readiness
+- [x] GENIUS-MODE deep audit: reanálise de especificação, modelo de dados e código (7 gaps found, 0 duplications)
+- [ ] Pesquisa na net: melhores práticas para alpha release readiness
+- [x] Sugestão 1: Dashboard KPIs dinâmicos com task status overrides da BD
+- [x] Sugestão 2: Bulk status update para múltiplas tasks no Sprint Detail
+- [x] Sugestão 3: Histórico de prompts Genius-Mode gerados (persistir na BD)
+- [x] Corrigir gaps/falhas identificados na auditoria para V0.1.0 ALPHA (badge V0.1.0-α, GanttChart import fix, all 31 gap IDs covered)
+- [x] Write vitest tests for V0.1.0 ALPHA features (137 tests passing across 4 files)
+- [ ] Save checkpoint V0.1.0 ALPHA
+- [x] Tab Reports no Sprint Detail com 4+ tipos de relatório PDF
+- [x] Relatório Executive Summary (C-level, alto nível)
+- [x] Relatório Technical Report (arquitectura, código, engenheiros)
+- [x] Relatório Detailed Report (completo com todos os dados)
+- [x] Relatório Project Management (timeline, riscos, dependências)
+- [x] Diagramas Mermaid renderizados nos PDFs (5 diagram types: pie, architecture, dependency, gantt, risk matrix)
+- [x] Endpoint tRPC reports.generate + reports.types implementado

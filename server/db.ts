@@ -306,3 +306,56 @@ export async function deleteTaskStatusOverride(taskId: string) {
   if (!db) return null;
   return db.delete(taskStatusOverrides).where(eq(taskStatusOverrides.taskId, taskId));
 }
+
+// ==================== Prompt History ====================
+
+import { promptHistory, InsertPromptHistoryItem } from "../drizzle/schema";
+
+export async function savePromptHistoryItem(item: InsertPromptHistoryItem) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(promptHistory).values(item);
+}
+
+export async function getPromptHistory(gapId?: string, sprintId?: string, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  if (gapId && sprintId) {
+    return db.select().from(promptHistory)
+      .where(and(eq(promptHistory.gapId, gapId), eq(promptHistory.sprintId, sprintId)))
+      .orderBy(desc(promptHistory.createdAt)).limit(limit);
+  }
+  if (gapId) {
+    return db.select().from(promptHistory)
+      .where(eq(promptHistory.gapId, gapId))
+      .orderBy(desc(promptHistory.createdAt)).limit(limit);
+  }
+  if (sprintId) {
+    return db.select().from(promptHistory)
+      .where(eq(promptHistory.sprintId, sprintId))
+      .orderBy(desc(promptHistory.createdAt)).limit(limit);
+  }
+  return db.select().from(promptHistory).orderBy(desc(promptHistory.createdAt)).limit(limit);
+}
+
+export async function updatePromptHistoryStatus(id: number, status: string, notes?: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const updates: Record<string, unknown> = { executionStatus: status };
+  if (notes !== undefined) updates.executionNotes = notes;
+  return db.update(promptHistory).set(updates).where(eq(promptHistory.id, id));
+}
+
+export async function getPromptHistoryStats() {
+  const db = await getDb();
+  if (!db) return { total: 0, generated: 0, copied: 0, executed: 0, verified: 0, failed: 0 };
+  const all = await db.select().from(promptHistory);
+  return {
+    total: all.length,
+    generated: all.filter(p => p.executionStatus === 'generated').length,
+    copied: all.filter(p => p.executionStatus === 'copied').length,
+    executed: all.filter(p => p.executionStatus === 'executed').length,
+    verified: all.filter(p => p.executionStatus === 'verified').length,
+    failed: all.filter(p => p.executionStatus === 'failed').length,
+  };
+}

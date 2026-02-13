@@ -9,17 +9,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sprints, getSprintDependencies, type Sprint, type Task } from "@/lib/sprints";
 import { getGapDescription, type GapDescription } from "@/lib/gapDescriptions";
 import { cn } from "@/lib/utils";
-import { GanttChart } from "@/components/GanttChart";
+import { GanttChart as GanttChartComponent } from "@/components/GanttChart";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
   Activity, ArrowLeft, BarChart3, CheckCircle2, Circle, Clock, ExternalLink,
   GitBranch, Layers, Lock, Rocket, Zap, AlertTriangle, Target, Users,
   ChevronDown, ChevronUp, Brain, Copy, Check, Loader2, FileCode, Shield,
-  Lightbulb, Beaker, Sparkles, X
+  Lightbulb, Beaker, Sparkles, X, FileDown, Briefcase, Code, FileText, GanttChart as GanttChartIcon, Download
 } from "lucide-react";
+import { sprints as allSprintsData } from "@/lib/sprints";
+import { gapDescriptions } from "@/lib/gapDescriptions";
 import { Link, useParams } from "wouter";
 import { useState, useCallback, useMemo } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
@@ -160,11 +163,36 @@ function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
   const TypeIcon = typeConfig.icon;
   const severity = severityConfig[gap.severity];
 
+  const savePromptMut = trpc.promptHistory.save.useMutation();
+  const updateStatusMut = trpc.promptHistory.updateStatus.useMutation();
+  const [savedPromptId, setSavedPromptId] = useState<number | null>(null);
+
   const generateMut = trpc.context.generateGapPrompt.useMutation({
     onSuccess: (data) => {
-      setGeneratedPrompt(data as typeof generatedPrompt);
+      const promptData = data as typeof generatedPrompt;
+      setGeneratedPrompt(promptData);
       setGenerating(false);
       toast.success('Genius-mode prompt generated');
+      // Auto-save to prompt history
+      if (promptData) {
+        savePromptMut.mutate({
+          gapId: gap.id,
+          sprintId: sprint.id,
+          title: promptData.title,
+          prompt: promptData.prompt,
+          methodology: promptData.methodology,
+          scientificRationale: promptData.scientificRationale,
+          geniusInspiration: promptData.geniusInspiration,
+          estimatedComplexity: promptData.estimatedComplexity,
+          prerequisites: promptData.prerequisites,
+          validationSteps: promptData.validationSteps,
+          antiDriftChecks: promptData.antiDriftChecks,
+        }, {
+          onSuccess: (result: any) => {
+            if (result?.insertId) setSavedPromptId(Number(result.insertId));
+          },
+        });
+      }
     },
     onError: () => {
       setGenerating(false);
@@ -194,7 +222,11 @@ function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
     setCopiedPrompt(true);
     toast.success('Prompt copied to clipboard');
     setTimeout(() => setCopiedPrompt(false), 2000);
-  }, []);
+    // Update status to 'copied' in prompt history
+    if (savedPromptId) {
+      updateStatusMut.mutate({ id: savedPromptId, status: 'copied' });
+    }
+  }, [savedPromptId, updateStatusMut]);
 
   return (
     <div className={cn(
@@ -409,6 +441,234 @@ function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
 }
 
 // ═══════════════════════════════════════════════════════
+// REPORTS PANEL — PDF Generation with Mermaid Diagrams
+// ═══════════════════════════════════════════════════════
+
+const reportTypes = [
+  {
+    id: 'executive' as const,
+    title: 'Executive Summary',
+    description: 'High-level strategic overview for C-level stakeholders. Focuses on business impact, KPIs, and key decisions required.',
+    icon: Briefcase,
+    color: 'text-purple-400',
+    bgColor: 'bg-purple-500/10',
+    borderColor: 'border-purple-500/30',
+  },
+  {
+    id: 'technical' as const,
+    title: 'Technical Report',
+    description: 'Architecture & code details for engineering teams. Includes file paths, module analysis, and refactoring recommendations.',
+    icon: Code,
+    color: 'text-cyan-400',
+    bgColor: 'bg-cyan-500/10',
+    borderColor: 'border-cyan-500/30',
+  },
+  {
+    id: 'detailed' as const,
+    title: 'Detailed Report',
+    description: 'Comprehensive report with all data, analysis, and recommendations. The definitive reference document.',
+    icon: FileText,
+    color: 'text-blue-400',
+    bgColor: 'bg-blue-500/10',
+    borderColor: 'border-blue-500/30',
+  },
+  {
+    id: 'project-management' as const,
+    title: 'Project Management',
+    description: 'Timeline, risks, dependencies, and resource allocation. Includes RAID log and earned value metrics.',
+    icon: GanttChartIcon,
+    color: 'text-amber-400',
+    bgColor: 'bg-amber-500/10',
+    borderColor: 'border-amber-500/30',
+  },
+];
+
+function ReportsPanel({ sprint, effectiveTasks }: { sprint: Sprint; effectiveTasks: Task[] }) {
+  const [selectedReport, setSelectedReport] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [generatedReport, setGeneratedReport] = useState<{
+    pdfUrl: string;
+    markdownContent: string;
+    reportType: string;
+    generatedAt: string;
+  } | null>(null);
+
+  const generateReportMutation = trpc.reports.generate.useMutation({
+    onSuccess: (data) => {
+      setGeneratedReport({
+        pdfUrl: data.pdfUrl,
+        markdownContent: data.markdownContent,
+        reportType: data.reportType,
+        generatedAt: data.generatedAt,
+      });
+      setGenerating(false);
+      toast.success('Report generated successfully!');
+    },
+    onError: (err) => {
+      setGenerating(false);
+      toast.error(`Report generation failed: ${err.message}`);
+    },
+  });
+
+  const handleGenerate = useCallback((reportType: string) => {
+    setSelectedReport(reportType);
+    setGenerating(true);
+    setGeneratedReport(null);
+
+    // Build gaps data from sprint
+    const gapsData = sprint.gapsResolved.map(gapId => {
+      const gap = gapDescriptions[gapId];
+      if (!gap) return { id: gapId, type: 'unknown', title: gapId, severity: 'medium', description: '', impact: '', resolutionPath: '' };
+      return {
+        id: gap.id,
+        type: gap.type,
+        title: gap.title,
+        severity: gap.severity,
+        description: gap.description,
+        impact: gap.impact,
+        resolutionPath: gap.resolutionPath,
+      };
+    });
+
+    // Build task overrides from effective tasks that differ from original
+    const taskOverrides = effectiveTasks
+      .filter(t => {
+        const original = sprint.tasks.find(ot => ot.id === t.id);
+        return original && original.status !== t.status;
+      })
+      .map(t => ({ taskId: t.id, status: t.status }));
+
+    generateReportMutation.mutate({
+      reportType: reportType as any,
+      sprintId: sprint.id,
+      sprintData: {
+        id: sprint.id,
+        name: sprint.name,
+        focus: sprint.focus,
+        status: sprint.status,
+        progress: sprint.progress,
+        horizon: sprint.horizon,
+        priority: sprint.priority,
+        tasks: effectiveTasks.map(t => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee, source: t.source })),
+        gapsResolved: sprint.gapsResolved,
+        dependencies: sprint.dependencies,
+        startDate: sprint.startDate,
+        endDate: sprint.endDate,
+      },
+      allSprintsData: allSprintsData.map(s => ({
+        id: s.id, name: s.name, focus: s.focus, status: s.status, progress: s.progress,
+        horizon: s.horizon, priority: s.priority, tasks: s.tasks, gapsResolved: s.gapsResolved,
+        dependencies: s.dependencies, startDate: s.startDate, endDate: s.endDate,
+      })),
+      gapsData,
+      taskOverrides: taskOverrides.length > 0 ? taskOverrides : undefined,
+    });
+  }, [sprint, effectiveTasks, generateReportMutation]);
+
+  return (
+    <Card className="glass-card">
+      <CardHeader>
+        <CardTitle className="text-lg font-display flex items-center gap-2">
+          <FileDown className="w-5 h-5 text-primary" />
+          Report Generator
+        </CardTitle>
+        <p className="text-sm text-muted-foreground mt-1">
+          Generate professional PDF reports with Mermaid diagrams for Sprint {sprint.id}.
+          Each report type is tailored for a specific audience and includes AI-generated analysis.
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Report Type Selector */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {reportTypes.map(rt => {
+            const Icon = rt.icon;
+            const isSelected = selectedReport === rt.id;
+            const isGenerating = generating && isSelected;
+            return (
+              <div
+                key={rt.id}
+                className={cn(
+                  "glass-panel rounded-xl p-5 cursor-pointer transition-all border-l-4",
+                  rt.borderColor,
+                  isSelected && "ring-1 ring-primary/50",
+                  isGenerating && "opacity-70 pointer-events-none"
+                )}
+                onClick={() => !generating && handleGenerate(rt.id)}
+              >
+                <div className="flex items-start gap-3">
+                  <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center shrink-0", rt.bgColor)}>
+                    <Icon className={cn("w-5 h-5", rt.color)} />
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <h4 className="font-bold text-sm text-foreground">{rt.title}</h4>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{rt.description}</p>
+                  </div>
+                  {isGenerating && <Loader2 className="w-5 h-5 animate-spin text-primary shrink-0" />}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Generation Progress */}
+        {generating && (
+          <div className="glass-panel rounded-xl p-6 text-center space-y-3">
+            <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
+            <h4 className="font-bold text-sm">Generating {reportTypes.find(r => r.id === selectedReport)?.title}...</h4>
+            <p className="text-xs text-muted-foreground">
+              AI is analyzing sprint data, generating Mermaid diagrams, and composing the report.
+              This may take 15–30 seconds.
+            </p>
+          </div>
+        )}
+
+        {/* Generated Report Result */}
+        {generatedReport && !generating && (
+          <div className="glass-panel rounded-xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-green-400" />
+                <div>
+                  <h4 className="font-bold text-sm text-foreground">
+                    {reportTypes.find(r => r.id === generatedReport.reportType)?.title} — Ready
+                  </h4>
+                  <p className="text-xs text-muted-foreground">
+                    Generated at {new Date(generatedReport.generatedAt).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+              {generatedReport.pdfUrl && (
+                <a
+                  href={generatedReport.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex"
+                >
+                  <Button variant="default" size="sm" className="gap-1.5">
+                    <Download className="w-4 h-4" />
+                    Download PDF
+                  </Button>
+                </a>
+              )}
+            </div>
+
+            {/* Markdown Preview */}
+            <div className="border border-white/10 rounded-lg p-4 max-h-[500px] overflow-y-auto">
+              <div className="prose prose-invert prose-sm max-w-none">
+                <pre className="whitespace-pre-wrap text-xs text-muted-foreground font-mono leading-relaxed">
+                  {generatedReport.markdownContent.slice(0, 3000)}
+                  {generatedReport.markdownContent.length > 3000 && '\n\n... (truncated — download PDF for full report)'}
+                </pre>
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
 // MAIN SPRINT DETAIL PAGE
 // ═══════════════════════════════════════════════════════
 
@@ -472,6 +732,46 @@ export default function SprintDetail() {
       return override ? { ...task, status: override.status as Task['status'] } : task;
     });
   }, [sprint.tasks, overridesQuery.data]);
+
+  // ── Bulk Status Update ──
+  const [selectedTasks, setSelectedTasks] = useState<Set<string>>(new Set());
+  const [bulkMode, setBulkMode] = useState(false);
+
+  const toggleTask = useCallback((taskId: string) => {
+    setSelectedTasks(prev => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
+  }, []);
+
+  const toggleAll = useCallback(() => {
+    if (selectedTasks.size === effectiveTasks.length) {
+      setSelectedTasks(new Set());
+    } else {
+      setSelectedTasks(new Set(effectiveTasks.map(t => t.id)));
+    }
+  }, [effectiveTasks, selectedTasks.size]);
+
+  const bulkUpdateStatus = useCallback((newStatus: Task['status']) => {
+    const tasksToUpdate = effectiveTasks.filter(t => selectedTasks.has(t.id) && t.status !== newStatus);
+    if (tasksToUpdate.length === 0) {
+      toast.info('No tasks to update — all selected tasks already have this status.');
+      return;
+    }
+    for (const task of tasksToUpdate) {
+      updateStatusMutation.mutate({
+        taskId: task.id,
+        sprintId: sprint.id,
+        status: newStatus,
+        previousStatus: task.status,
+      });
+    }
+    toast.success(`Bulk update: ${tasksToUpdate.length} tasks → ${newStatus}`);
+    setSelectedTasks(new Set());
+    setBulkMode(false);
+  }, [effectiveTasks, selectedTasks, sprint.id, updateStatusMutation]);
 
   const horizon = horizonConfig[sprint.horizon];
   const priority = priorityConfig[sprint.priority];
@@ -639,15 +939,69 @@ export default function SprintDetail() {
               <AlertTriangle className="w-4 h-4" />
               Gaps & Recommendations ({sprint.gapsResolved.length})
             </TabsTrigger>
+            <TabsTrigger value="reports" className="gap-1.5">
+              <FileDown className="w-4 h-4" />
+              Reports
+            </TabsTrigger>
           </TabsList>
 
           {/* Tasks Tab */}
           <TabsContent value="tasks" className="mt-6">
             <Card className="glass-card">
               <CardContent className="pt-6">
+                {/* Bulk Action Bar */}
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant={bulkMode ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => {
+                        setBulkMode(!bulkMode);
+                        if (bulkMode) setSelectedTasks(new Set());
+                      }}
+                      className="text-xs"
+                    >
+                      {bulkMode ? (
+                        <><X className="w-3 h-3 mr-1" /> Cancel Bulk</>  
+                      ) : (
+                        <><CheckCircle2 className="w-3 h-3 mr-1" /> Bulk Update</>  
+                      )}
+                    </Button>
+                    {bulkMode && selectedTasks.size > 0 && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">{selectedTasks.size} selected →</span>
+                        {(['pending', 'in-progress', 'completed', 'blocked'] as const).map(s => {
+                          const cfg = statusConfig[s];
+                          const Icon = cfg.icon;
+                          return (
+                            <Button
+                              key={s}
+                              variant="outline"
+                              size="sm"
+                              className={cn("text-xs gap-1 h-7", cfg.color)}
+                              onClick={() => bulkUpdateStatus(s)}
+                            >
+                              <Icon className="w-3 h-3" />
+                              {cfg.label}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <Table>
                   <TableHeader>
                     <TableRow className="border-white/5">
+                      {bulkMode && (
+                        <TableHead className="w-[40px]">
+                          <Checkbox
+                            checked={selectedTasks.size === effectiveTasks.length && effectiveTasks.length > 0}
+                            onCheckedChange={toggleAll}
+                          />
+                        </TableHead>
+                      )}
                       <TableHead className="w-[80px]">ID</TableHead>
                       <TableHead>Task</TableHead>
                       <TableHead className="w-[120px]">Status</TableHead>
@@ -661,8 +1015,17 @@ export default function SprintDetail() {
                         "border-white/5",
                         task.status === 'in-progress' && "bg-primary/5",
                         task.status === 'blocked' && "bg-red-500/5",
-                        task.status === 'completed' && "opacity-60"
+                        task.status === 'completed' && "opacity-60",
+                        selectedTasks.has(task.id) && "bg-primary/10"
                       )}>
+                        {bulkMode && (
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedTasks.has(task.id)}
+                              onCheckedChange={() => toggleTask(task.id)}
+                            />
+                          </TableCell>
+                        )}
                         <TableCell className="font-mono text-xs text-muted-foreground">{task.id}</TableCell>
                         <TableCell className={cn(
                           "font-medium",
@@ -762,7 +1125,7 @@ export default function SprintDetail() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="overflow-x-auto">
-                <GanttChart currentSprint={sprint} />
+                <GanttChartComponent currentSprint={sprint} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -797,6 +1160,11 @@ export default function SprintDetail() {
               </CardContent>
             </Card>
           </TabsContent>
+          {/* Reports Tab */}
+          <TabsContent value="reports" className="mt-6">
+            <ReportsPanel sprint={sprint} effectiveTasks={effectiveTasks} />
+          </TabsContent>
+
         </Tabs>
       </main>
 

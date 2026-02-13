@@ -207,3 +207,32 @@ export const taskStatusOverrides = mysqlTable("task_status_overrides", {
 
 export type TaskStatusOverride = typeof taskStatusOverrides.$inferSelect;
 export type InsertTaskStatusOverride = typeof taskStatusOverrides.$inferInsert;
+
+/**
+ * Prompt History — persists generated Genius-Mode prompts for each gap.
+ * Allows users to review previously generated prompts, track which gaps
+ * have been addressed, and measure prompt effectiveness over time.
+ */
+export const promptHistory = mysqlTable("prompt_history", {
+  id: int("id").autoincrement().primaryKey(),
+  gapId: varchar("gapId", { length: 32 }).notNull(), // e.g. 'DRIFT-3'
+  sprintId: varchar("sprintId", { length: 16 }).notNull(), // e.g. 'S1'
+  reportType: varchar("reportType", { length: 32 }).default("genius-mode"), // 'genius-mode' | 'standard'
+  title: varchar("title", { length: 500 }).notNull(),
+  prompt: text("prompt").notNull(), // The full generated prompt
+  methodology: text("methodology"), // Which prompt engineering techniques were used
+  scientificRationale: text("scientificRationale"), // Scientific principles informing the approach
+  geniusInspiration: varchar("geniusInspiration", { length: 256 }), // Which genius inspired this prompt
+  estimatedComplexity: varchar("estimatedComplexity", { length: 32 }), // low|medium|high|extreme
+  prerequisites: json("prerequisites"), // JSON array of prerequisites
+  validationSteps: json("validationSteps"), // JSON array of validation steps
+  antiDriftChecks: json("antiDriftChecks"), // JSON array of anti-drift checks
+  executionStatus: varchar("executionStatus", { length: 32 }).default("generated"), // generated|copied|executed|verified|failed
+  executionNotes: text("executionNotes"), // User notes on execution result
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type PromptHistoryItem = typeof promptHistory.$inferSelect;
+export type InsertPromptHistoryItem = typeof promptHistory.$inferInsert;

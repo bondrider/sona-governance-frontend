@@ -12,7 +12,9 @@ import {
   saveContextSnapshot, getContextSnapshots, getLatestSnapshot,
   savePromptTemplate, getPromptTemplates, updatePromptTemplate, incrementPromptUsage, deletePromptTemplate,
   getTaskStatusOverrides, getTaskStatusOverridesBySprintId, upsertTaskStatusOverride, deleteTaskStatusOverride,
+  savePromptHistoryItem, getPromptHistory, updatePromptHistoryStatus, getPromptHistoryStats,
 } from "./db";
+import { generateReport, type ReportType } from "./reportGenerator";
 import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════
@@ -624,6 +626,74 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
   // ═══════════════════════════════════════════════════════
   // PROMPT TEMPLATES (persisted CRUD)
   // ═══════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════
+  // REPORT GENERATION
+  // ═══════════════════════════════════════════════════════
+  reports: router({
+    generate: publicProcedure.input(z.object({
+      reportType: z.enum(['executive', 'technical', 'detailed', 'project-management']),
+      sprintId: z.string(),
+      sprintData: z.any(),
+      allSprintsData: z.any(),
+      gapsData: z.any(),
+      taskOverrides: z.array(z.object({ taskId: z.string(), status: z.string() })).optional(),
+    })).mutation(async ({ input }) => {
+      const result = await generateReport({
+        reportType: input.reportType as ReportType,
+        sprintId: input.sprintId,
+        sprintData: input.sprintData,
+        allSprintsData: input.allSprintsData,
+        gapsData: input.gapsData,
+        taskOverrides: input.taskOverrides,
+        projectContext: SPRINT_SUMMARY,
+      });
+      return result;
+    }),
+    types: publicProcedure.query(() => {
+      return [
+        { id: 'executive', title: 'Executive Summary', description: 'High-level strategic overview for C-level stakeholders', icon: 'briefcase' },
+        { id: 'technical', title: 'Technical Report', description: 'Architecture & code details for engineering teams', icon: 'code' },
+        { id: 'detailed', title: 'Detailed Report', description: 'Comprehensive report with all data and analysis', icon: 'file-text' },
+        { id: 'project-management', title: 'Project Management', description: 'Timeline, risks, dependencies for project managers', icon: 'gantt-chart' },
+      ];
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // PROMPT HISTORY (Genius-Mode prompt persistence)
+  // ═══════════════════════════════════════════════════════
+  promptHistory: router({
+    list: publicProcedure.input(z.object({
+      gapId: z.string().optional(),
+      sprintId: z.string().optional(),
+      limit: z.number().optional(),
+    })).query(async ({ input }) => getPromptHistory(input.gapId, input.sprintId, input.limit)),
+    save: publicProcedure.input(z.object({
+      gapId: z.string(),
+      sprintId: z.string(),
+      title: z.string(),
+      prompt: z.string(),
+      methodology: z.string().optional(),
+      scientificRationale: z.string().optional(),
+      geniusInspiration: z.string().optional(),
+      estimatedComplexity: z.string().optional(),
+      prerequisites: z.any().optional(),
+      validationSteps: z.any().optional(),
+      antiDriftChecks: z.any().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      return savePromptHistoryItem({
+        ...input,
+        createdBy: (ctx as any)?.user?.name || 'anonymous',
+      });
+    }),
+    updateStatus: publicProcedure.input(z.object({
+      id: z.number(),
+      status: z.enum(['generated', 'copied', 'executed', 'verified', 'failed']),
+      notes: z.string().optional(),
+    })).mutation(async ({ input }) => updatePromptHistoryStatus(input.id, input.status, input.notes)),
+    stats: publicProcedure.query(async () => getPromptHistoryStats()),
+  }),
+
   promptTemplates: router({
     list: publicProcedure.input(z.object({ category: z.string().optional() })).query(async ({ input }) => getPromptTemplates(input.category)),
     create: publicProcedure.input(z.object({
