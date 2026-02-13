@@ -146,4 +146,14 @@
 - [x] Integração GitHub real com bondrider/sonamusic + sona-governance-frontend (50 commits, 9 sprint links, 7 branches, live API)
 - [x] Testar geração de relatórios PDF no Sprint Detail (Executive Summary gerado com sucesso, Download PDF funcional)
 - [x] Write vitest tests for V0.1.1 features (154 tests passing across 6 files, 0 failures)
-- [ ] Save checkpoint V0.1.1 ALPHA
+- [x] Save checkpoint V0.1.1 ALPHA (28ff13e8)
+
+## V0.1.2 ALPHA — GENIUS-MODE Integration Impact + Prompt Metrics
+- [x] AI Stack Recommendations: "Analyze Integration Impact" button per recommendation
+- [x] Impact analysis generates SSoT roadmap alignment check (drift vs alignment)
+- [x] Anti-drift prompt generation with full context (sprints, tasks, gaps, dependencies)
+- [x] Prompt is copiable and designed to close gaps, not open new ones
+- [x] tRPC endpoint for integration impact analysis + prompt generation
+- [x] Dashboard: Prompt Genius-Mode metrics widget (success rate, avg resolution time by gap type)
+- [x] Write vitest tests for V0.1.2 features (164 tests passing across 7 files, 0 failures)
+- [ ] Save checkpoint V0.1.2 ALPHA

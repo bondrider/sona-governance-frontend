@@ -348,6 +348,284 @@ function TechItemCard({ item }: { item: TechItem }) {
 }
 
 // ═══════════════════════════════════════════════════════
+// INSIGHT CARD WITH INTEGRATION IMPACT ANALYSIS
+// ═══════════════════════════════════════════════════════
+
+function InsightCardWithImpact({ insight }: { insight: any }) {
+  const [showImpact, setShowImpact] = useState(false);
+  const [impactData, setImpactData] = useState<any>(null);
+  const [copied, setCopied] = useState(false);
+
+  const impactMutation = trpc.aiInsights.analyzeIntegrationImpact.useMutation({
+    onSuccess: (data) => {
+      setImpactData(data);
+      setShowImpact(true);
+    },
+    onError: () => toast.error('Impact analysis failed. Please try again.'),
+  });
+
+  const handleAnalyzeImpact = () => {
+    // Extract sprint references from the recommendation text
+    const sprintMatches = (insight.recommendation + ' ' + insight.analysis).match(/S\d+/g) || [];
+    const affectedSprints = Array.from(new Set(sprintMatches));
+
+    impactMutation.mutate({
+      recommendationTitle: insight.title,
+      recommendationAnalysis: insight.analysis,
+      recommendationText: insight.recommendation,
+      severity: insight.severity || 'medium',
+      affectedSprints: affectedSprints.length > 0 ? affectedSprints : ['S1', 'S4'],
+      scientificBasis: insight.scientificBasis || '',
+    });
+  };
+
+  const handleCopyPrompt = (prompt: string) => {
+    navigator.clipboard.writeText(prompt);
+    setCopied(true);
+    toast.success('Anti-drift prompt copied to clipboard!');
+    setTimeout(() => setCopied(false), 3000);
+  };
+
+  const getAlignmentColor = (score: number) => {
+    if (score >= 50) return 'text-green-400';
+    if (score >= 20) return 'text-emerald-400';
+    if (score >= 0) return 'text-amber-400';
+    if (score >= -30) return 'text-orange-400';
+    return 'text-red-400';
+  };
+
+  const getVerdictBadge = (verdict: string) => {
+    const map: Record<string, { color: string; label: string }> = {
+      'ALIGNS': { color: 'text-green-400 bg-green-500/10', label: 'ALIGNS' },
+      'PARTIAL_DRIFT': { color: 'text-amber-400 bg-amber-500/10', label: 'PARTIAL DRIFT' },
+      'HIGH_DRIFT': { color: 'text-orange-400 bg-orange-500/10', label: 'HIGH DRIFT' },
+      'CRITICAL_DRIFT': { color: 'text-red-400 bg-red-500/10', label: 'CRITICAL DRIFT' },
+    };
+    return map[verdict] || map['PARTIAL_DRIFT'];
+  };
+
+  return (
+    <Card className="glass-card">
+      <CardContent className="pt-4 space-y-2">
+        {/* Original insight content */}
+        <div className="flex items-start justify-between">
+          <h4 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+            <Lightbulb className="w-4 h-4 text-amber-400" />
+            {insight.title}
+          </h4>
+          <Badge variant="outline" className={cn("text-[10px]",
+            insight.severity === 'critical' ? "text-red-400 bg-red-500/10" :
+            insight.severity === 'high' ? "text-orange-400 bg-orange-500/10" :
+            "text-amber-400 bg-amber-500/10"
+          )}>
+            {insight.severity}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">{insight.analysis}</p>
+        <div className="glass-panel rounded p-3 mt-2">
+          <p className="text-xs text-primary"><strong>Recommendation:</strong> {insight.recommendation}</p>
+        </div>
+        <p className="text-[10px] text-purple-400/70 italic">{insight.scientificBasis}</p>
+
+        {/* Analyze Integration Impact Button */}
+        <div className="flex items-center gap-2 pt-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAnalyzeImpact}
+                disabled={impactMutation.isPending}
+                className="border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 text-xs"
+              >
+                {impactMutation.isPending ? (
+                  <><Loader2 className="w-3 h-3 mr-1.5 animate-spin" />Analyzing Impact...</>
+                ) : (
+                  <><TrendingUp className="w-3 h-3 mr-1.5" />Analyze Integration Impact</>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-xs">
+              <p className="text-xs">Analyses whether integrating this recommendation into the current SSoT roadmap creates alignment or drift, and generates an anti-drift prompt for Manus with full context</p>
+            </TooltipContent>
+          </Tooltip>
+
+          {impactData && !showImpact && (
+            <Button variant="ghost" size="sm" onClick={() => setShowImpact(true)} className="text-xs text-muted-foreground">
+              Show Analysis
+            </Button>
+          )}
+          {showImpact && (
+            <Button variant="ghost" size="sm" onClick={() => setShowImpact(false)} className="text-xs text-muted-foreground">
+              Hide Analysis
+            </Button>
+          )}
+        </div>
+
+        {/* Impact Analysis Panel */}
+        {showImpact && impactData && (
+          <div className="mt-3 space-y-3 border-t border-white/5 pt-3">
+            {/* Alignment Score */}
+            <div className="glass-panel rounded-lg p-3">
+              <div className="flex items-center justify-between mb-2">
+                <h5 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-cyan-400" />
+                  Alignment Assessment
+                </h5>
+                <div className="flex items-center gap-2">
+                  <span className={cn("text-lg font-mono font-bold", getAlignmentColor(impactData.alignmentScore))}>
+                    {impactData.alignmentScore > 0 ? '+' : ''}{impactData.alignmentScore}
+                  </span>
+                  <Badge variant="outline" className={cn("text-[9px]", getVerdictBadge(impactData.alignmentVerdict).color)}>
+                    {getVerdictBadge(impactData.alignmentVerdict).label}
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">{impactData.overallAssessment}</p>
+            </div>
+
+            {/* Impacted Sprints */}
+            {impactData.impactedSprints?.length > 0 && (
+              <div className="glass-panel rounded-lg p-3">
+                <h5 className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-purple-400" />
+                  Sprint Impact Map
+                </h5>
+                <div className="space-y-1.5">
+                  {impactData.impactedSprints.map((s: any, idx: number) => (
+                    <div key={idx} className="flex items-start gap-2 text-xs">
+                      <Badge variant="outline" className={cn("text-[9px] shrink-0",
+                        s.impact === 'positive' ? 'text-green-400 bg-green-500/10' :
+                        s.impact === 'negative' ? 'text-red-400 bg-red-500/10' :
+                        'text-gray-400 bg-gray-500/10'
+                      )}>
+                        {s.sprintId}
+                      </Badge>
+                      <span className="text-muted-foreground">{s.explanation}</span>
+                      {s.suggestedAction === 'add_task' && s.newTaskTitle && (
+                        <Badge variant="outline" className="text-[8px] text-cyan-400 bg-cyan-500/10 shrink-0">+task</Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Drift Risks */}
+            {impactData.driftRisks?.length > 0 && (
+              <div className="glass-panel rounded-lg p-3">
+                <h5 className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-orange-400" />
+                  Drift Risks
+                </h5>
+                <div className="space-y-1.5">
+                  {impactData.driftRisks.map((r: any, idx: number) => (
+                    <div key={idx} className="text-xs">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className={cn("text-[9px]",
+                          r.severity === 'high' || r.severity === 'critical' ? 'text-red-400 bg-red-500/10' :
+                          r.severity === 'medium' ? 'text-orange-400 bg-orange-500/10' :
+                          'text-amber-400 bg-amber-500/10'
+                        )}>{r.severity}</Badge>
+                        <span className="text-muted-foreground">{r.risk}</span>
+                      </div>
+                      <p className="text-[10px] text-green-400/70 ml-12 mt-0.5">Mitigation: {r.mitigation}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Integration Strategy */}
+            <div className="glass-panel rounded-lg p-3">
+              <h5 className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
+                <Wrench className="w-3.5 h-3.5 text-emerald-400" />
+                Integration Strategy
+              </h5>
+              <Badge variant="outline" className="text-[10px] text-emerald-400 bg-emerald-500/10">
+                {impactData.integrationStrategy?.replace(/_/g, ' ').toUpperCase()}
+              </Badge>
+              {impactData.extraSprintProposal?.needed && (
+                <div className="mt-2 p-2 rounded bg-purple-500/5 border border-purple-500/20">
+                  <p className="text-xs font-bold text-purple-400">Extra Sprint: {impactData.extraSprintProposal.title}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">{impactData.extraSprintProposal.rationale}</p>
+                  {impactData.extraSprintProposal.tasks?.length > 0 && (
+                    <ul className="mt-1 space-y-0.5">
+                      {impactData.extraSprintProposal.tasks.map((t: string, idx: number) => (
+                        <li key={idx} className="text-[10px] text-purple-300/70 flex items-start gap-1">
+                          <span className="text-purple-400 mt-0.5">•</span> {t}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Anti-Drift Guards & Verification */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="glass-panel rounded-lg p-3">
+                <h5 className="text-[10px] font-bold text-red-400 mb-1.5 flex items-center gap-1">
+                  <Shield className="w-3 h-3" /> Anti-Drift Guards
+                </h5>
+                <ul className="space-y-0.5">
+                  {impactData.antiDriftGuards?.map((g: string, idx: number) => (
+                    <li key={idx} className="text-[10px] text-muted-foreground flex items-start gap-1">
+                      <XCircle className="w-2.5 h-2.5 text-red-400/60 mt-0.5 shrink-0" /> {g}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="glass-panel rounded-lg p-3">
+                <h5 className="text-[10px] font-bold text-green-400 mb-1.5 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> Verification Checklist
+                </h5>
+                <ul className="space-y-0.5">
+                  {impactData.verificationChecklist?.map((v: string, idx: number) => (
+                    <li key={idx} className="text-[10px] text-muted-foreground flex items-start gap-1">
+                      <CheckCircle2 className="w-2.5 h-2.5 text-green-400/60 mt-0.5 shrink-0" /> {v}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Scientific Rationale */}
+            <p className="text-[10px] text-purple-400/60 italic">{impactData.scientificRationale}</p>
+
+            {/* Manus Anti-Drift Prompt */}
+            <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3">
+              <div className="flex items-center justify-between mb-2">
+                <h5 className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5" />
+                  Anti-Drift Manus Prompt
+                </h5>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleCopyPrompt(impactData.manusPrompt)}
+                      className="border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 text-xs h-7"
+                    >
+                      {copied ? <><Check className="w-3 h-3 mr-1" />Copied!</> : <><Copy className="w-3 h-3 mr-1" />Copy Prompt</>}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent><p className="text-xs">Copy this anti-drift prompt to paste into Manus dialogue. It contains full context to prevent drift and close gaps.</p></TooltipContent>
+                </Tooltip>
+              </div>
+              <ScrollArea className="max-h-48">
+                <pre className="text-[11px] text-cyan-200/80 whitespace-pre-wrap font-mono leading-relaxed">{impactData.manusPrompt}</pre>
+              </ScrollArea>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
 // AI STACK ANALYSIS
 // ═══════════════════════════════════════════════════════
 
@@ -421,28 +699,7 @@ function AIStackAnalysis() {
           </div>
 
           {analysis.insights?.map((insight: any, i: number) => (
-            <Card key={i} className="glass-card">
-              <CardContent className="pt-4 space-y-2">
-                <div className="flex items-start justify-between">
-                  <h4 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                    <Lightbulb className="w-4 h-4 text-amber-400" />
-                    {insight.title}
-                  </h4>
-                  <Badge variant="outline" className={cn("text-[10px]",
-                    insight.severity === 'critical' ? "text-red-400 bg-red-500/10" :
-                    insight.severity === 'high' ? "text-orange-400 bg-orange-500/10" :
-                    "text-amber-400 bg-amber-500/10"
-                  )}>
-                    {insight.severity}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">{insight.analysis}</p>
-                <div className="glass-panel rounded p-3 mt-2">
-                  <p className="text-xs text-primary"><strong>Recommendation:</strong> {insight.recommendation}</p>
-                </div>
-                <p className="text-[10px] text-purple-400/70 italic">{insight.scientificBasis}</p>
-              </CardContent>
-            </Card>
+            <InsightCardWithImpact key={i} insight={insight} />
           ))}
 
           {analysis.nextPriorityActions?.length > 0 && (

@@ -299,6 +299,117 @@ export const appRouter = router({
           return { generatedAt: new Date().toISOString(), overallAssessment: 'AI analysis temporarily unavailable.', riskScore: 55, maturityLevel: 'emerging', insights: [], nextPriorityActions: ['Complete S1 Intent Engine unification', 'Resolve 22 inconsistent Intelligence Cell names in S12', 'Establish API contract registry (S8)'] } as AIInsightsResult;
         }
       }),
+    analyzeIntegrationImpact: publicProcedure
+      .input(z.object({
+        recommendationTitle: z.string(),
+        recommendationAnalysis: z.string(),
+        recommendationText: z.string(),
+        severity: z.string(),
+        affectedSprints: z.array(z.string()),
+        scientificBasis: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const IMPACT_SYSTEM_PROMPT = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. You are an expert in Complex Adaptive Systems (Kauffman), Cybernetics (Ashby's Law of Requisite Variety), Systems Thinking (Senge), Anti-Fragility (Taleb), Neuroscience (Friston's Free Energy Principle), Game Theory (Nash), Information Theory (Shannon), and Evolutionary Biology (fitness landscapes).
+
+Your task: Analyze whether integrating a specific AI Stack recommendation into the current SSoT roadmap would CREATE ALIGNMENT or CREATE MORE DRIFT. Then generate a high-quality, anti-drift Manus prompt.
+
+CRITICAL PRINCIPLES:
+1. CLOSE GAPS, never open new ones — every suggestion must reduce entropy, not increase it
+2. ANTI-DRIFT FIRST — check if the recommendation duplicates existing work or contradicts current sprints
+3. INTEGRATION OVER ADDITION — prefer modifying existing sprints over creating new ones
+4. CONTEXT PRESERVATION — the prompt must carry full context so Manus doesn't drift
+5. VALIDATION BUILT-IN — include verification steps to confirm alignment
+
+Current SSoT Roadmap:
+${SPRINT_SUMMARY}
+
+Return JSON with this exact structure.`;
+
+        try {
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: IMPACT_SYSTEM_PROMPT },
+              { role: 'user', content: `Analyze the integration impact of this AI Stack recommendation on the SSoT roadmap:
+
+## Recommendation
+- **Title**: ${input.recommendationTitle}
+- **Severity**: ${input.severity}
+- **Analysis**: ${input.recommendationAnalysis}
+- **Recommendation**: ${input.recommendationText}
+- **Affected Sprints**: ${input.affectedSprints.join(', ')}
+- **Scientific Basis**: ${input.scientificBasis || 'N/A'}
+
+Provide:
+1. ALIGNMENT ASSESSMENT: Does this create alignment or more drift? Score -100 (pure drift) to +100 (pure alignment)
+2. IMPACT ON EXISTING SPRINTS: Which sprints are affected and how
+3. DRIFT RISKS: What new drifts could this introduce
+4. INTEGRATION STRATEGY: Should we modify existing sprints or create new ones?
+5. ANTI-DRIFT MANUS PROMPT: A sophisticated, self-contained prompt that closes gaps without opening new ones
+
+The Manus prompt MUST:
+- Open with ROLE assignment and FULL context
+- Reference specific sprint IDs, task IDs, and component names
+- Include ANTI-DRIFT GUARDS (what NOT to do)
+- Include VERIFICATION CHECKLIST
+- Be SELF-CONTAINED (no external context needed)
+- Specify whether to ADD tasks to existing sprints or CREATE new sprints` },
+            ],
+            response_format: { type: 'json_schema', json_schema: { name: 'integration_impact', strict: true, schema: {
+              type: 'object',
+              properties: {
+                alignmentScore: { type: 'number', description: '-100 (pure drift) to +100 (pure alignment)' },
+                alignmentVerdict: { type: 'string', description: 'ALIGNS | PARTIAL_DRIFT | HIGH_DRIFT | CRITICAL_DRIFT' },
+                overallAssessment: { type: 'string' },
+                impactedSprints: { type: 'array', items: { type: 'object', properties: {
+                  sprintId: { type: 'string' },
+                  impact: { type: 'string', description: 'positive|neutral|negative' },
+                  explanation: { type: 'string' },
+                  suggestedAction: { type: 'string', description: 'modify_existing|add_task|no_change' },
+                  newTaskTitle: { type: 'string' },
+                }, required: ['sprintId', 'impact', 'explanation', 'suggestedAction', 'newTaskTitle'], additionalProperties: false } },
+                driftRisks: { type: 'array', items: { type: 'object', properties: {
+                  risk: { type: 'string' },
+                  severity: { type: 'string' },
+                  mitigation: { type: 'string' },
+                }, required: ['risk', 'severity', 'mitigation'], additionalProperties: false } },
+                integrationStrategy: { type: 'string', description: 'modify_existing_sprints|create_extra_sprint|hybrid' },
+                extraSprintProposal: { type: 'object', properties: {
+                  needed: { type: 'boolean' },
+                  title: { type: 'string' },
+                  rationale: { type: 'string' },
+                  tasks: { type: 'array', items: { type: 'string' } },
+                }, required: ['needed', 'title', 'rationale', 'tasks'], additionalProperties: false },
+                manusPrompt: { type: 'string', description: 'The full anti-drift Manus prompt ready to copy' },
+                promptTitle: { type: 'string' },
+                antiDriftGuards: { type: 'array', items: { type: 'string' } },
+                verificationChecklist: { type: 'array', items: { type: 'string' } },
+                scientificRationale: { type: 'string' },
+              },
+              required: ['alignmentScore', 'alignmentVerdict', 'overallAssessment', 'impactedSprints', 'driftRisks', 'integrationStrategy', 'extraSprintProposal', 'manusPrompt', 'promptTitle', 'antiDriftGuards', 'verificationChecklist', 'scientificRationale'],
+              additionalProperties: false,
+            } } },
+          });
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty');
+          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        } catch {
+          return {
+            alignmentScore: 0,
+            alignmentVerdict: 'PARTIAL_DRIFT',
+            overallAssessment: `Integration impact analysis for "${input.recommendationTitle}" is temporarily unavailable. The recommendation affects sprints ${input.affectedSprints.join(', ')} with ${input.severity} severity.`,
+            impactedSprints: input.affectedSprints.map(s => ({ sprintId: s, impact: 'neutral', explanation: 'Analysis pending', suggestedAction: 'no_change', newTaskTitle: '' })),
+            driftRisks: [{ risk: 'Unanalyzed integration may introduce unexpected drift', severity: 'medium', mitigation: 'Manual review recommended' }],
+            integrationStrategy: 'modify_existing_sprints',
+            extraSprintProposal: { needed: false, title: '', rationale: 'Fallback — no AI analysis available', tasks: [] },
+            manusPrompt: `## Analyze Integration Impact: ${input.recommendationTitle}\n\nContext: ${SPRINT_SUMMARY}\n\n### Recommendation\n${input.recommendationText}\n\n### Task\nAnalyze whether this recommendation should be integrated into existing sprints (${input.affectedSprints.join(', ')}) or requires a new sprint. Ensure no architectural drift is introduced.\n\n### Anti-Drift Guards\n- Check existing implementations before creating new ones\n- Verify no duplications in the codebase\n- Run tests after changes\n- Validate against the SSoT roadmap`,
+            promptTitle: `Integration Impact: ${input.recommendationTitle}`,
+            antiDriftGuards: ['Check existing sprint tasks before adding new ones', 'Verify no duplication with current roadmap'],
+            verificationChecklist: ['Review affected sprints', 'Run existing tests', 'Validate SSoT alignment'],
+            scientificRationale: 'Fallback template — manual analysis recommended',
+            generatedAt: new Date().toISOString(),
+          };
+        }
+      }),
   }),
 
   // ═══════════════════════════════════════════════════════

@@ -7,6 +7,7 @@ import { SprintFilters } from "@/components/SprintFilters";
 import { SprintProgressRadial } from "@/components/SprintProgressRadial";
 import { VelocityChart } from "@/components/VelocityChart";
 import { DashboardKPI } from "@/components/DashboardKPI";
+import { PromptMetrics } from "@/components/PromptMetrics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sprints, getTotalMetrics, getSprintsByHorizon, type Sprint } from "@/lib/sprints";
@@ -169,6 +170,9 @@ export default function Home() {
 
         {/* Aggregated KPI Dashboard */}
         <DashboardKPI />
+
+        {/* Prompt Genius-Mode Metrics */}
+        <PromptMetrics />
 
         {/* Horizon Summary Bar */}
         <div className="grid grid-cols-3 gap-4">
