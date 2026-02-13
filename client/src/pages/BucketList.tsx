@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   Activity, ArrowLeft, Plus, Bot, User, Brain, ThumbsUp, ArrowUpRight, Trash2, Filter, Loader2, Sparkles,
   Wand2, MessageSquarePlus, CheckCircle2, XCircle, Edit3, RefreshCw, ChevronDown, ChevronUp,
-  Target, Zap, Shield, AlertTriangle, TrendingUp, Copy, Check, Rocket, Crown
+  Target, Zap, Shield, AlertTriangle, TrendingUp, Copy, Check, Rocket, Crown, FileText
 } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -59,6 +59,7 @@ export default function BucketList() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [promotingItem, setPromotingItem] = useState<any>(null);
   const [promoteSprintId, setPromoteSprintId] = useState('');
+  const [exportingRfcId, setExportingRfcId] = useState<string | null>(null);
 
   const utils = trpc.useUtils();
   const { data: items = [], isLoading } = trpc.bucketList.list.useQuery({ status: statusFilter });
@@ -177,6 +178,28 @@ export default function BucketList() {
   const handlePromote = (item: typeof items[0]) => {
     setPromotingItem(item);
     setPromoteSprintId(item.targetSprintId || '');
+  };
+
+  // Export to RFC workflow
+  const rfcFromItemMut = trpc.rfcGeneration.fromItem.useMutation({
+    onSuccess: (data) => {
+      setExportingRfcId(null);
+      toast.success(`RFC generated: ${data.title}`, { description: 'Saved to Documents library' });
+    },
+    onError: () => { setExportingRfcId(null); toast.error('RFC generation failed'); },
+  });
+
+  const handleExportToRfc = (item: typeof items[0]) => {
+    setExportingRfcId(item.externalId);
+    rfcFromItemMut.mutate({
+      sourceType: 'bucket-list',
+      title: item.title,
+      description: item.description || item.title,
+      priority: item.priority || undefined,
+      category: item.category || undefined,
+      targetSprint: item.targetSprintId || undefined,
+      sourceId: item.externalId,
+    });
   };
 
   const confirmPromotion = () => {
@@ -683,9 +706,18 @@ export default function BucketList() {
                             </TooltipTrigger>
                             <TooltipContent>Promote to Strategic Objective</TooltipContent>
                           </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="sm" onClick={() => handleExportToRfc(item)} disabled={exportingRfcId === item.externalId} className="text-muted-foreground hover:text-cyan-400">
+                                {exportingRfcId === item.externalId ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Export to RFC Document</TooltipContent>
+                          </Tooltip>
                         </>
                       )}
                       {(item.status === 'accepted') && (
+                        <>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="ghost" size="sm" onClick={() => handlePromote(item)} className="text-muted-foreground hover:text-amber-400">
@@ -694,7 +726,15 @@ export default function BucketList() {
                           </TooltipTrigger>
                           <TooltipContent>Promote to Strategic Objective</TooltipContent>
                         </Tooltip>
-                      )}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="ghost" size="sm" onClick={() => handleExportToRfc(item)} disabled={exportingRfcId === item.externalId} className="text-muted-foreground hover:text-cyan-400">
+                              {exportingRfcId === item.externalId ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Export to RFC Document</TooltipContent>
+                        </Tooltip>
+                        </>)}
                       {item.status === 'promoted' && (
                         <Tooltip>
                           <TooltipTrigger asChild>

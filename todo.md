@@ -289,4 +289,43 @@
 
 ### Testing & Delivery
 - [x] Write vitest tests for all V0.1.6 features (222 tests, 11 files, 0 failures)
-- [ ] Save checkpoint V0.1.6 ALPHA (pending)
+- [x] Save checkpoint V0.1.6 ALPHA (222 tests, 11 files, 0 failures) — f792b411
+
+## V0.1.7 ALPHA — Follow-up Features (Export RFC + Deployment History + Dependency Analysis)
+
+### Feature 1: Export to RFC from Action Items (ST2-T6)
+- [x] "Export to RFC" button on bucket list items (approved/triaged) and objectives
+- [x] RFC generation with structured sections: Abstract, Motivation, Specification, Rationale, Implementation
+- [x] Auto-save generated RFC to Documents library with type 'rfc'
+- [x] Link RFC to source item (bucket list ID or objective ID) for traceability
+
+### Feature 2: Deployment History Section (ST4-T6)
+- [x] tRPC endpoint: deploymentHistory.list — fetch Railway deployments via GraphQL API
+- [x] tRPC endpoint: deploymentHistory.githubCommits — fetch SONA Music commits from GitHub API
+- [x] tRPC endpoint: deploymentHistory.trackerCommits — fetch SONA Tracker commits from GitHub API
+- [x] Deployment timeline showing commit messages, build status, deploy dates
+- [x] Link deployments to GitHub commits with diff preview
+- [x] Dedicated /deployments page with 3 tabs: Railway Deployments, Music Commits, Tracker Commits
+- [x] Auto-refresh deployment status with 30s polling
+- [x] KPI cards: Total Deployments, Successful, Failed, Latest Deploy
+
+### Feature 3: Auto-Generate Sprint Reports (ST4-T6)
+- [x] tRPC endpoint: sprintReports.generate — LLM-powered report generation per sprint with Mermaid diagrams
+- [x] tRPC endpoint: sprintReports.generateBatch — batch generation for filtered sprints
+- [x] tRPC endpoint: sprintReports.summary — aggregated KPIs for report dashboard
+- [x] 4 report types: Executive Summary, Technical Report, Detailed Report, PM Report
+- [x] Product line filter (SONA Music / SONA Tracker / All)
+- [x] Status filter (Active / Planned / Completed / All)
+- [x] Dedicated /reports page with per-sprint and batch generation
+- [x] PDF download links for generated reports
+- [x] KPI summary: Total Sprints, Active, Tasks Done, Completion Rate, Blocked
+
+### Infrastructure
+- [x] Railway API Token validated and stored as secret (RAILWAY_API_TOKEN)
+- [x] RAILWAY_API_TOKEN added to ENV configuration (server/_core/env.ts)
+- [x] 3 new tasks added to SSoT roadmap (ST2-T6, ST3-T6, ST4-T6)
+- [x] Navigation links added to Home.tsx header (Reports, Deploys)
+- [x] Routes registered in App.tsx (/reports, /deployments)
+- [x] Write vitest tests for all V0.1.7 features (255 tests passing, 13 test files, 0 failures)
+- [ ] Save checkpoint V0.1.7 ALPHA
+- [ ] Push to GitHub bondrider/sona-sprint-tracker

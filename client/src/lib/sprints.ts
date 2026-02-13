@@ -384,6 +384,7 @@ export const sprints: Sprint[] = [
       { id: 'ST2-T3', title: 'RFC versioning — update existing RFC when re-analyzed', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T4', title: 'Document-to-Sprint linking with bidirectional references', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T5', title: 'AI-powered document summarization for quick review', status: 'pending', assignee: 'Manus' },
+      { id: 'ST2-T6', title: 'Export to RFC button on action items — generate formal documents from bucket list and objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
     ]
   },
   {
@@ -403,6 +404,7 @@ export const sprints: Sprint[] = [
       { id: 'ST3-T3', title: 'Drift prediction model — early warning system for scope creep', status: 'pending', assignee: 'Manus' },
       { id: 'ST3-T4', title: 'Cross-sprint dependency impact analysis visualization', status: 'pending', assignee: 'Manus' },
       { id: 'ST3-T5', title: 'AI-generated weekly progress report with insights', status: 'pending', assignee: 'Manus' },
+      { id: 'ST3-T6', title: 'Enhanced Dependency Analysis module — identify conflicts between planned objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
     ]
   },
   {
@@ -422,6 +424,7 @@ export const sprints: Sprint[] = [
       { id: 'ST4-T3', title: 'GitHub commit sync with version-linked changelog', status: 'pending', assignee: 'Manus' },
       { id: 'ST4-T4', title: 'Sprint event timeline with activity feed', status: 'pending', assignee: 'Manus' },
       { id: 'ST4-T5', title: 'Export roadmap state to Markdown/PDF for stakeholder sharing', status: 'pending', assignee: 'Manus' },
+      { id: 'ST4-T6', title: 'Deployment History section — Railway commits, build status, and deploy timeline via API', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
     ]
   },
 ];

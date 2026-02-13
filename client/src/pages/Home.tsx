@@ -126,6 +126,18 @@ export default function Home() {
                 Architecture
               </Button>
             </Link>
+            <Link href="/reports">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-amber-400">
+                <FileText className="w-4 h-4 mr-2" />
+                Reports
+              </Button>
+            </Link>
+            <Link href="/deployments">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-emerald-400">
+                <Rocket className="w-4 h-4 mr-2" />
+                Deploys
+              </Button>
+            </Link>
             <Link href="/github">
               <Button variant="outline" size="sm" className="border-white/10 hover:bg-white/5">
                 <Github className="w-4 h-4 mr-2" />

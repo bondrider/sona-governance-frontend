@@ -18,6 +18,8 @@ import VersionCompare from "./pages/VersionCompare";
 import SprintRebalancing from "./pages/SprintRebalancing";
 import ArchitectureConsolidation from "./pages/ArchitectureConsolidation";
 import DependencyResolver from "./pages/DependencyResolver";
+import DeploymentHistory from "./pages/DeploymentHistory";
+import SprintReports from "./pages/SprintReports";
 
 function Router() {
   return (
@@ -35,6 +37,8 @@ function Router() {
       <Route path={"/context"} component={ContextKeeper} />
       <Route path={"/tech-stack"} component={TechStack} />
       <Route path={"/prompts/history"} component={PromptHistory} />
+      <Route path={"/reports"} component={SprintReports} />
+      <Route path={"/deployments"} component={DeploymentHistory} />
       <Route path={"/github"} component={GitHub} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />

@@ -2010,6 +2010,113 @@ Return as JSON:
           return { documentId: externalId, title, rfcContent: fallbackContent, savedToDocuments: true };
         }
       }),
+    fromItem: protectedProcedure
+      .input(z.object({
+        sourceType: z.enum(['bucket-list', 'objective']),
+        title: z.string(),
+        description: z.string(),
+        priority: z.string().optional(),
+        category: z.string().optional(),
+        targetSprint: z.string().optional(),
+        sourceId: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const rfcTitle = `RFC: ${input.title}`;
+        try {
+          const rfcPrompt = `You are a senior software architect generating a formal RFC (Request for Comments) document for the SONA Collective project.
+
+Generate a comprehensive RFC for the following ${input.sourceType === 'bucket-list' ? 'bucket list suggestion' : 'strategic objective'}:
+
+Title: ${input.title}
+Description: ${input.description}
+${input.priority ? `Priority: ${input.priority}` : ''}
+${input.category ? `Category: ${input.category}` : ''}
+${input.targetSprint ? `Target Sprint: ${input.targetSprint}` : ''}
+
+Context: ${SPRINT_SUMMARY}
+
+The RFC MUST follow this structure:
+1. **Abstract** (2-3 sentences summarizing the proposal)
+2. **Motivation** (Why this change is needed, what problems it solves, alignment with SONA roadmap)
+3. **Current State** (Description of the current situation and gaps)
+4. **Proposed Solution** (Detailed technical specification)
+5. **Migration Plan** (Step-by-step implementation with timeline estimates)
+6. **Risk Assessment** (What could go wrong, mitigation strategies)
+7. **Success Criteria** (Measurable outcomes)
+8. **Dependencies** (Sprint dependencies and prerequisites)
+9. **Open Questions** (Unresolved issues)
+
+Return as JSON:
+{
+  "abstract": "string",
+  "motivation": "string",
+  "currentState": "string",
+  "proposedSolution": "string",
+  "migrationPlan": [{ "step": "string", "timeline": "string", "effort": "string" }],
+  "riskAssessment": [{ "risk": "string", "probability": "high|medium|low", "impact": "high|medium|low", "mitigation": "string" }],
+  "successCriteria": ["string"],
+  "dependencies": ["string"],
+  "openQuestions": ["string"]
+}`;
+
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: 'You are a senior software architect. Return ONLY valid JSON, no markdown.' },
+              { role: 'user', content: rfcPrompt },
+            ],
+          });
+
+          let rfcContent;
+          try {
+            const raw = response.choices[0].message.content as string;
+            rfcContent = JSON.parse(raw.replace(/```json\n?|```\n?/g, '').trim());
+          } catch {
+            rfcContent = {
+              abstract: input.description,
+              motivation: `This RFC formalizes the ${input.sourceType === 'bucket-list' ? 'suggestion' : 'objective'}: ${input.title}`,
+              currentState: 'See source item for current context.',
+              proposedSolution: input.description,
+              migrationPlan: [{ step: 'Implement as described', timeline: 'TBD', effort: input.priority || 'medium' }],
+              riskAssessment: [{ risk: 'Scope may expand', probability: 'medium', impact: 'medium', mitigation: 'Define clear boundaries' }],
+              successCriteria: ['Feature implemented and validated'],
+              dependencies: input.targetSprint ? [`Sprint ${input.targetSprint}`] : [],
+              openQuestions: ['Implementation timeline to be confirmed'],
+            };
+          }
+
+          const externalId = `rfc-${input.sourceType}-${Date.now()}`;
+          await saveDocument({
+            externalId,
+            title: rfcTitle,
+            description: rfcContent.abstract || input.description,
+            documentType: 'rfc',
+            status: 'draft',
+            tags: JSON.stringify([input.sourceType, 'rfc', 'auto-generated', input.category || 'general'].filter(Boolean)),
+            aiSummary: rfcContent.abstract,
+            createdBy: ctx.user.openId,
+          });
+
+          return {
+            documentId: externalId,
+            title: rfcTitle,
+            rfcContent,
+            savedToDocuments: true,
+          };
+        } catch (error) {
+          const externalId = `rfc-${input.sourceType}-${Date.now()}`;
+          await saveDocument({
+            externalId,
+            title: rfcTitle,
+            description: input.description,
+            documentType: 'rfc',
+            status: 'draft',
+            tags: JSON.stringify([input.sourceType, 'rfc', 'fallback']),
+            aiSummary: input.description,
+            createdBy: ctx.user.openId,
+          });
+          return { documentId: externalId, title: rfcTitle, rfcContent: { abstract: input.description }, savedToDocuments: true };
+        }
+      }),
   }),
 
   // ═══════════════════════════════════════════════════════
@@ -2101,8 +2208,382 @@ Analyze and return JSON:
           },
           source: 'deterministic',
         };
+       }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // DEPLOYMENT HISTORY (Railway + GitHub)
+  // ═══════════════════════════════════════════════════════
+  deploymentHistory: router({
+    list: protectedProcedure
+      .input(z.object({
+        projectId: z.string().default('18c4afd0-0a5f-43e6-b2a6-08df951f2a1b'),
+        serviceId: z.string().default('4fa79b48-59ab-4dbe-8d29-a8ef10d6989c'),
+        environmentId: z.string().default('70cc8235-4491-45be-8165-da40b98421ca'),
+        limit: z.number().default(20),
+      }).optional())
+      .query(async ({ input }) => {
+        const params = input || {
+          projectId: '18c4afd0-0a5f-43e6-b2a6-08df951f2a1b',
+          serviceId: '4fa79b48-59ab-4dbe-8d29-a8ef10d6989c',
+          environmentId: '70cc8235-4491-45be-8165-da40b98421ca',
+          limit: 20,
+        };
+        const token = process.env.RAILWAY_API_TOKEN;
+        if (!token) {
+          return { deployments: [], source: 'no-token', error: 'Railway API token not configured' };
+        }
+
+        try {
+          const query = `query {
+            deployments(
+              first: ${params.limit}
+              input: {
+                projectId: "${params.projectId}"
+                serviceId: "${params.serviceId}"
+                environmentId: "${params.environmentId}"
+              }
+            ) {
+              edges {
+                node {
+                  id
+                  status
+                  createdAt
+                  updatedAt
+                  meta
+                  staticUrl
+                }
+              }
+            }
+          }`;
+
+          const response = await fetch('https://backboard.railway.app/graphql/v2', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify({ query }),
+          });
+
+          const data = await response.json() as any;
+          const edges = data?.data?.deployments?.edges || [];
+
+          const deployments = edges.map((edge: any) => {
+            const node = edge.node;
+            return {
+              id: node.id,
+              status: node.status,
+              createdAt: node.createdAt,
+              updatedAt: node.updatedAt,
+              commitMessage: node.meta?.commitMessage || 'No commit message',
+              commitHash: node.meta?.commitHash || '',
+              branch: node.meta?.branch || 'main',
+              image: node.meta?.image || '',
+              staticUrl: node.staticUrl || '',
+            };
+          });
+
+          return { deployments, source: 'railway-api' };
+        } catch (error) {
+          return { deployments: [], source: 'error', error: String(error) };
+        }
+      }),
+
+    githubCommits: protectedProcedure
+      .input(z.object({
+        repo: z.string().default('bondrider/sonamusic'),
+        limit: z.number().default(20),
+      }).optional())
+      .query(async ({ input }) => {
+        const params = input || { repo: 'bondrider/sonamusic', limit: 20 };
+        const token = process.env.GITHUB_TOKEN;
+        if (!token) {
+          return { commits: [], source: 'no-token' };
+        }
+
+        try {
+          const response = await fetch(
+            `https://api.github.com/repos/${params.repo}/commits?per_page=${params.limit}`,
+            {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/vnd.github.v3+json',
+                'User-Agent': 'SONA-Sprint-Tracker',
+              },
+            }
+          );
+
+          const data = await response.json() as any[];
+          const commits = (Array.isArray(data) ? data : []).map((c: any) => ({
+            sha: c.sha?.slice(0, 7) || '',
+            fullSha: c.sha || '',
+            message: c.commit?.message || '',
+            author: c.commit?.author?.name || '',
+            date: c.commit?.author?.date || '',
+            url: c.html_url || '',
+          }));
+
+          return { commits, source: 'github-api' };
+        } catch (error) {
+          return { commits: [], source: 'error', error: String(error) };
+        }
+      }),
+
+    trackerCommits: protectedProcedure
+      .input(z.object({
+        repo: z.string().default('bondrider/sona-sprint-tracker'),
+        limit: z.number().default(20),
+      }).optional())
+      .query(async ({ input }) => {
+        const params = input || { repo: 'bondrider/sona-sprint-tracker', limit: 20 };
+        const token = process.env.GITHUB_TOKEN;
+        if (!token) {
+          return { commits: [], source: 'no-token' };
+        }
+
+        try {
+          const response = await fetch(
+            `https://api.github.com/repos/${params.repo}/commits?per_page=${params.limit}`,
+            {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/vnd.github.v3+json',
+                'User-Agent': 'SONA-Sprint-Tracker',
+              },
+            }
+          );
+
+          const data = await response.json() as any[];
+          const commits = (Array.isArray(data) ? data : []).map((c: any) => ({
+            sha: c.sha?.slice(0, 7) || '',
+            fullSha: c.sha || '',
+            message: c.commit?.message || '',
+            author: c.commit?.author?.name || '',
+            date: c.commit?.author?.date || '',
+            url: c.html_url || '',
+          }));
+
+          return { commits, source: 'github-api' };
+        } catch (error) {
+          return { commits: [], source: 'error', error: String(error) };
+        }
+      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // AUTO SPRINT REPORTS
+  // ═══════════════════════════════════════════════════════
+  sprintReports: router({
+    generate: protectedProcedure
+      .input(z.object({
+        sprintId: z.string(),
+        reportType: z.enum(['executive', 'technical', 'detailed', 'project-management']).default('executive'),
+      }))
+      .mutation(async ({ input }) => {
+        // Import sprint data from the shared sprints module
+        const sprintsModule = await import('../client/src/lib/sprints');
+        const allSprints = sprintsModule.sprints;
+        const targetSprint = allSprints.find((s: any) => s.id === input.sprintId);
+        if (!targetSprint) {
+          return { success: false, error: `Sprint ${input.sprintId} not found` };
+        }
+
+        // Get task overrides from DB
+        const overrides = await getTaskStatusOverridesBySprintId(input.sprintId);
+
+        // Build sprint data
+        const sprintData = {
+          id: targetSprint.id,
+          name: targetSprint.name,
+          focus: targetSprint.focus,
+          status: targetSprint.status,
+          progress: targetSprint.progress,
+          horizon: targetSprint.horizon,
+          priority: targetSprint.priority,
+          tasks: targetSprint.tasks.map((t: any) => ({
+            id: t.id, title: t.title, status: t.status,
+            assignee: t.assignee, source: t.source,
+          })),
+          gapsResolved: targetSprint.gapsResolved,
+          dependencies: targetSprint.dependencies,
+          startDate: targetSprint.startDate,
+          endDate: targetSprint.endDate,
+        };
+
+        const allSprintsData = allSprints.map((s: any) => ({
+          id: s.id, name: s.name, focus: s.focus, status: s.status,
+          progress: s.progress, horizon: s.horizon, priority: s.priority,
+          tasks: s.tasks.map((t: any) => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee, source: t.source })),
+          gapsResolved: s.gapsResolved, dependencies: s.dependencies,
+          startDate: s.startDate, endDate: s.endDate,
+        }));
+
+        // Build gaps data from all sprints
+        const gapsData = allSprints.flatMap((s: any) =>
+          s.gapsResolved.map((gapId: string) => ({
+            id: gapId, type: 'gap', title: `Gap ${gapId}`,
+            severity: 'medium', description: `Gap resolved in ${s.name}`,
+            impact: 'Addressed in sprint scope', resolutionPath: `Resolved via ${s.name}`,
+          }))
+        );
+
+        try {
+          const result = await generateReport({
+            reportType: input.reportType as any,
+            sprintId: input.sprintId,
+            sprintData,
+            allSprintsData,
+            gapsData,
+            taskOverrides: overrides.map((o: any) => ({ taskId: o.taskId, status: o.status })),
+            projectContext: `SONA Collective — Sprint Report for ${targetSprint.name}. Product Line: ${targetSprint.productLine}. Horizon: ${targetSprint.horizon}. Priority: ${targetSprint.priority}.`,
+          });
+
+          return {
+            success: true,
+            pdfUrl: result.pdfUrl,
+            markdownContent: result.markdownContent,
+            reportType: result.reportType,
+            generatedAt: result.generatedAt,
+            diagrams: result.diagrams.length,
+          };
+        } catch (error) {
+          return { success: false, error: String(error) };
+        }
+      }),
+
+    generateBatch: protectedProcedure
+      .input(z.object({
+        productLine: z.enum(['sona-music', 'sona-tracker', 'all']).default('all'),
+        reportType: z.enum(['executive', 'technical', 'detailed', 'project-management']).default('executive'),
+        statusFilter: z.enum(['active', 'planned', 'completed', 'all']).default('all'),
+      }))
+      .mutation(async ({ input }) => {
+        const sprintsModule = await import('../client/src/lib/sprints');
+        const allSprints = sprintsModule.sprints;
+
+        let filtered = allSprints;
+        if (input.productLine !== 'all') {
+          filtered = filtered.filter((s: any) => s.productLine === input.productLine);
+        }
+        if (input.statusFilter !== 'all') {
+          filtered = filtered.filter((s: any) => s.status === input.statusFilter);
+        }
+
+        const results: any[] = [];
+        for (const sprint of filtered) {
+          const overrides = await getTaskStatusOverridesBySprintId(sprint.id);
+          const sprintData = {
+            id: sprint.id, name: sprint.name, focus: sprint.focus, status: sprint.status,
+            progress: sprint.progress, horizon: sprint.horizon, priority: sprint.priority,
+            tasks: sprint.tasks.map((t: any) => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee, source: t.source })),
+            gapsResolved: sprint.gapsResolved, dependencies: sprint.dependencies,
+            startDate: sprint.startDate, endDate: sprint.endDate,
+          };
+          const allSprintsData = allSprints.map((s: any) => ({
+            id: s.id, name: s.name, focus: s.focus, status: s.status,
+            progress: s.progress, horizon: s.horizon, priority: s.priority,
+            tasks: s.tasks.map((t: any) => ({ id: t.id, title: t.title, status: t.status, assignee: t.assignee, source: t.source })),
+            gapsResolved: s.gapsResolved, dependencies: s.dependencies,
+            startDate: s.startDate, endDate: s.endDate,
+          }));
+          const gapsData = allSprints.flatMap((s: any) =>
+            s.gapsResolved.map((gapId: string) => ({
+              id: gapId, type: 'gap', title: `Gap ${gapId}`,
+              severity: 'medium', description: `Gap resolved in ${s.name}`,
+              impact: 'Addressed in sprint scope', resolutionPath: `Resolved via ${s.name}`,
+            }))
+          );
+
+          try {
+            const result = await generateReport({
+              reportType: input.reportType as any,
+              sprintId: sprint.id,
+              sprintData,
+              allSprintsData,
+              gapsData,
+              taskOverrides: overrides.map((o: any) => ({ taskId: o.taskId, status: o.status })),
+              projectContext: `SONA Collective — Batch Sprint Report for ${sprint.name}. Product Line: ${sprint.productLine}.`,
+            });
+            results.push({
+              sprintId: sprint.id,
+              sprintName: sprint.name,
+              success: true,
+              pdfUrl: result.pdfUrl,
+              reportType: result.reportType,
+              generatedAt: result.generatedAt,
+            });
+          } catch (error) {
+            results.push({
+              sprintId: sprint.id,
+              sprintName: sprint.name,
+              success: false,
+              error: String(error),
+            });
+          }
+        }
+
+        return {
+          totalRequested: filtered.length,
+          successful: results.filter((r: any) => r.success).length,
+          failed: results.filter((r: any) => !r.success).length,
+          reports: results,
+        };
+      }),
+
+    summary: protectedProcedure
+      .input(z.object({
+        productLine: z.enum(['sona-music', 'sona-tracker', 'all']).default('all'),
+      }).optional())
+      .query(async ({ input }) => {
+        const params = input || { productLine: 'all' };
+        const sprintsModule = await import('../client/src/lib/sprints');
+        const allSprints = sprintsModule.sprints;
+
+        let filtered = allSprints;
+        if (params.productLine !== 'all') {
+          filtered = filtered.filter((s: any) => s.productLine === params.productLine);
+        }
+
+        const totalTasks = filtered.reduce((acc: number, s: any) => acc + s.tasks.length, 0);
+        const completedTasks = filtered.reduce((acc: number, s: any) => acc + s.tasks.filter((t: any) => t.status === 'completed').length, 0);
+        const blockedTasks = filtered.reduce((acc: number, s: any) => acc + s.tasks.filter((t: any) => t.status === 'blocked').length, 0);
+        const activeSprints = filtered.filter((s: any) => s.status === 'active').length;
+        const avgProgress = filtered.length > 0 ? Math.round(filtered.reduce((acc: number, s: any) => acc + s.progress, 0) / filtered.length) : 0;
+
+        return {
+          totalSprints: filtered.length,
+          activeSprints,
+          totalTasks,
+          completedTasks,
+          blockedTasks,
+          completionRate: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+          avgProgress,
+          byHorizon: {
+            stabilization: filtered.filter((s: any) => s.horizon === 'stabilization').length,
+            consolidation: filtered.filter((s: any) => s.horizon === 'consolidation').length,
+            evolution: filtered.filter((s: any) => s.horizon === 'evolution').length,
+          },
+          byPriority: {
+            critical: filtered.filter((s: any) => s.priority === 'critical').length,
+            high: filtered.filter((s: any) => s.priority === 'high').length,
+            medium: filtered.filter((s: any) => s.priority === 'medium').length,
+            low: filtered.filter((s: any) => s.priority === 'low').length,
+          },
+          sprints: filtered.map((s: any) => ({
+            id: s.id,
+            name: s.name,
+            status: s.status,
+            progress: s.progress,
+            taskCount: s.tasks.length,
+            completedCount: s.tasks.filter((t: any) => t.status === 'completed').length,
+            blockedCount: s.tasks.filter((t: any) => t.status === 'blocked').length,
+            productLine: s.productLine,
+            horizon: s.horizon,
+            priority: s.priority,
+          })),
+        };
       }),
   }),
 });
-
 export type AppRouter = typeof appRouter;

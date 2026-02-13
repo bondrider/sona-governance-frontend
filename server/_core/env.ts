@@ -8,4 +8,5 @@ export const ENV = {
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   githubToken: process.env.GITHUB_TOKEN ?? "",
+  railwayApiToken: process.env.RAILWAY_API_TOKEN ?? "",
 };
