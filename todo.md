@@ -327,5 +327,27 @@
 - [x] Navigation links added to Home.tsx header (Reports, Deploys)
 - [x] Routes registered in App.tsx (/reports, /deployments)
 - [x] Write vitest tests for all V0.1.7 features (255 tests passing, 13 test files, 0 failures)
-- [ ] Save checkpoint V0.1.7 ALPHA
-- [ ] Push to GitHub bondrider/sona-sprint-tracker
+- [x] Save checkpoint V0.1.7 ALPHA (255 tests, 13 files, 0 failures) — 9bcd634e
+- [x] Push to GitHub bondrider/sona-sprint-tracker (force push successful)
+
+## V0.1.7 Post-Release — GitHub Commit & Railway Deployment Monitoring
+- [x] Verify GitHub commit state for bondrider/sona-sprint-tracker (V0.1.7 — 9bcd634 confirmed on GitHub)
+- [x] Push V0.1.7 to GitHub (force push successful)
+- [x] Monitor Railway deployment of SONA Music (web-production-d93a.up.railway.app)
+- [x] Verify SONA Music app is online (HTTP 200, v0.2.0-alpha, uptime 21.3h)
+
+## Sprint-Execution Initiative — Railway Agent Health + SONA Music Dev Restart
+- [x] Clone bondrider/sonamusic and analyze codebase structure (95 deps, 34 devDeps, 38 agents)
+- [x] Investigate Railway agent health: root cause = heartbeat bridge disconnect (agents→DB, HealthCheckManager→in-memory map)
+- [x] Write docs/investigations/railway_agent_health_report.md with root cause analysis
+- [x] Analyze Railway deployment logs (1001 entries, 15h) — 91% memory alerts, app functional
+- [x] Write docs/investigations/railway_deployment_log_analysis.md with full log breakdown
+- [x] Verify SONA Music dev environment: dependencies installed, TypeScript compiles
+- [ ] Update README.md with clear development setup instructions
+- [ ] Write docs/dev_setup_notes.md documenting setup challenges and resolutions
+- [x] Commit all documentation to bondrider/sonamusic (35dc3d0) and push to GitHub
+
+## Railway Issues → SSoT Roadmap Registration
+- [x] Add Issue 1 (Railway container memory ~256MB→512MB-1GB) → S10-T6 in S10: Quality, Observability & Hardening
+- [x] Add Issue 2 (Heartbeat bridge disconnect fix) → S12-T8 in S12: Agent Rationalization & Taxonomy
+- [x] Add Issue 3 (Memory monitor verbosity reduction) → S10-T7 in S10: Quality, Observability & Hardening
