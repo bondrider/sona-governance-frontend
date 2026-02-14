@@ -296,10 +296,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tool_choice = normalizedToolChoice;
   }
 
-  payload.max_tokens = 32768
-  payload.thinking = {
-    "budget_tokens": 128
-  }
+  payload.max_tokens = 32768;
+  // Note: thinking.budget_tokens removed in V0.2.8 — was causing 500 errors in production
+  // The Forge API may not support the 'thinking' parameter for all models
 
   const normalizedResponseFormat = normalizeResponseFormat({
     responseFormat,
@@ -323,6 +322,12 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
+    console.error(`[LLM] invokeLLM failed: ${response.status} ${response.statusText}`, {
+      url: resolveApiUrl(),
+      hasApiKey: !!ENV.forgeApiKey,
+      apiKeyPrefix: ENV.forgeApiKey?.substring(0, 8) + '...',
+      errorBody: errorText.substring(0, 500),
+    });
     throw new Error(
       `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
     );

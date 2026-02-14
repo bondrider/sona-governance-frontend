@@ -843,5 +843,38 @@
 - [x] All 20 test files passing (400+ tests, 0 failures)
 - [x] 0 TypeScript errors
 - [x] Updated sprint data: 133 tasks / 20 sprints (+3 from V0.2.6)
-- [ ] Save checkpoint V0.2.7 ALPHA
+- [x] Save checkpoint V0.2.7 ALPHA (01d2751d)
 - [ ] Publish to production
+
+## V0.2.8 ALPHA — Stability & Error System Overhaul
+
+### Bug Fixes
+- [x] WebSocket indicator instability — added debounce/grace period to prevent yellow/red/green flickering
+- [x] Version badge updated from V0.2.6-α to V0.2.8-α
+- [x] AI engine production fix — removed thinking.budget_tokens parameter causing 500 errors
+- [x] Added detailed LLM error logging for production debugging
+
+### Error Log Enhancements (S10)
+- [x] Delete button per error entry (with confirmation dialog)
+- [x] Archive button per error entry (marks as Won't Fix)
+- [x] Export to JSON button (full error data for Manus dev environment)
+- [x] Multi-criteria sorting (date, severity, source, status, AI confidence, ID)
+- [x] Full timestamps with HH:MM:SS in both list and detail views
+- [x] Sort bar with visual indicators (ascending/descending)
+
+### Error Auto-Capture Improvements
+- [x] tRPC query error auto-capture via QueryClient cache subscription
+- [x] tRPC mutation error auto-capture via MutationCache subscription
+- [x] AI engine failure classification (500/503/LLM errors → high severity)
+- [x] Enhanced severity inference for AI, network, and server errors
+- [x] Error deduplication prevents infinite loops (skips errorLogs.* mutations)
+
+### VersionChangelog
+- [x] Added V0.2.8 entry with all enhancements
+- [x] Fixed historical references (113 → 133 tasks where appropriate)
+
+### Testing & Delivery V0.2.8
+- [x] errorLogs.test.ts: 11 tests passing (router procedures + input validation)
+- [x] auth.logout.test.ts: 1 test passing
+- [x] 0 TypeScript errors
+- [ ] Save checkpoint V0.2.8-α

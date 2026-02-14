@@ -1,14 +1,15 @@
 /**
  * WsStatusIndicator — Real-time WebSocket connection status indicator.
  *
+ * V0.2.8: Added stability improvements:
+ * - 3-second grace period before showing "disconnected" (prevents flicker)
+ * - Debounced state transitions (ignores rapid connect/disconnect cycles)
+ * - Visual state only changes after stable period
+ *
  * Shows a small coloured dot with tooltip:
  *   - Green pulsing dot = connected
- *   - Red dot = disconnected
- *   - Yellow pulsing dot = reconnecting
- *
- * IMPORTANT: Uses /api/ws path because the Manus hosting proxy only
- * forwards /api/* requests to the Node.js server. Non-API paths are
- * served as static HTML by Cloudflare, which breaks WebSocket upgrades.
+ *   - Red dot = disconnected (after 3s grace)
+ *   - Yellow pulsing dot = reconnecting (during grace period)
  *
  * Sprint: ST4 — Collaboration & Notifications
  * Sprint: S10 — Quality, Observability & Hardening
@@ -20,15 +21,86 @@ import { Wifi, WifiOff } from "lucide-react";
 
 type WsStatus = "connected" | "disconnected" | "reconnecting";
 
+/** Grace period before showing disconnected (ms) */
+const DISCONNECT_GRACE_MS = 4000;
+/** Minimum time in connected state before we trust it (ms) */
+const CONNECT_STABLE_MS = 1500;
+
 export function WsStatusIndicator() {
-  const [status, setStatus] = useState<WsStatus>("reconnecting");
+  const [displayStatus, setDisplayStatus] = useState<WsStatus>("reconnecting");
   const wsRef = useRef<WebSocket | null>(null);
   const mountedRef = useRef(true);
   const retryRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const graceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stableTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realStatusRef = useRef<WsStatus>("reconnecting");
+  const wasEverConnectedRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
+
+    function clearGraceTimer() {
+      if (graceTimerRef.current) {
+        clearTimeout(graceTimerRef.current);
+        graceTimerRef.current = null;
+      }
+    }
+
+    function clearStableTimer() {
+      if (stableTimerRef.current) {
+        clearTimeout(stableTimerRef.current);
+        stableTimerRef.current = null;
+      }
+    }
+
+    /**
+     * Transition to a new display status with stability logic:
+     * - "connected": only show after CONNECT_STABLE_MS of real connection
+     * - "disconnected": only show after DISCONNECT_GRACE_MS
+     * - "reconnecting": show immediately when transitioning from connected
+     */
+    function transitionTo(newStatus: WsStatus) {
+      if (!mountedRef.current) return;
+      realStatusRef.current = newStatus;
+
+      if (newStatus === "connected") {
+        // Cancel any pending disconnect grace
+        clearGraceTimer();
+        // Wait for stable connection before showing green
+        clearStableTimer();
+        stableTimerRef.current = setTimeout(() => {
+          if (!mountedRef.current) return;
+          if (realStatusRef.current === "connected") {
+            wasEverConnectedRef.current = true;
+            setDisplayStatus("connected");
+          }
+        }, CONNECT_STABLE_MS);
+      } else if (newStatus === "disconnected") {
+        clearStableTimer();
+        // If we were showing connected, start grace period (show yellow first)
+        if (wasEverConnectedRef.current) {
+          setDisplayStatus("reconnecting");
+          clearGraceTimer();
+          graceTimerRef.current = setTimeout(() => {
+            if (!mountedRef.current) return;
+            if (realStatusRef.current !== "connected") {
+              setDisplayStatus("disconnected");
+            }
+          }, DISCONNECT_GRACE_MS);
+        } else {
+          // Never connected — show reconnecting
+          setDisplayStatus("reconnecting");
+        }
+      } else {
+        // reconnecting
+        clearStableTimer();
+        if (!wasEverConnectedRef.current) {
+          setDisplayStatus("reconnecting");
+        }
+        // If was connected, grace timer handles the transition
+      }
+    }
 
     function connect() {
       if (!mountedRef.current) return;
@@ -37,7 +109,7 @@ export function WsStatusIndicator() {
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/api/ws`;
 
-      setStatus("reconnecting");
+      transitionTo("reconnecting");
 
       try {
         const ws = new WebSocket(wsUrl);
@@ -45,37 +117,38 @@ export function WsStatusIndicator() {
 
         ws.onopen = () => {
           if (!mountedRef.current) return;
-          setStatus("connected");
+          transitionTo("connected");
           retryRef.current = 0;
         };
 
         ws.onclose = () => {
           if (!mountedRef.current) return;
           wsRef.current = null;
-          setStatus("disconnected");
+          transitionTo("disconnected");
 
           // Auto-reconnect with exponential backoff (max 30s)
           const delay = Math.min(3000 * Math.pow(1.5, retryRef.current), 30000);
           retryRef.current++;
           retryTimerRef.current = setTimeout(() => {
             if (mountedRef.current) {
-              setStatus("reconnecting");
               connect();
             }
           }, delay);
         };
 
         ws.onerror = () => {
-          // onclose will fire after onerror
+          // onclose will fire after onerror — no action needed here
         };
 
         // Keep-alive: listen for any message to confirm connection is alive
         ws.onmessage = () => {
           if (!mountedRef.current) return;
-          if (status !== "connected") setStatus("connected");
+          if (realStatusRef.current !== "connected") {
+            transitionTo("connected");
+          }
         };
       } catch {
-        setStatus("disconnected");
+        transitionTo("disconnected");
       }
     }
 
@@ -83,13 +156,15 @@ export function WsStatusIndicator() {
 
     return () => {
       mountedRef.current = false;
+      clearGraceTimer();
+      clearStableTimer();
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
       }
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const statusConfig = {
     connected: {
@@ -115,7 +190,7 @@ export function WsStatusIndicator() {
     },
   };
 
-  const config = statusConfig[status];
+  const config = statusConfig[displayStatus];
   const Icon = config.icon;
 
   return (

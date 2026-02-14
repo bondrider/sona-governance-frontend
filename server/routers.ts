@@ -21,7 +21,7 @@ import {
   getFullSprintData,
   getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
   createBroadcastNotification, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead,
-  createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, getErrorLogStats,
+  createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, deleteErrorLog, getErrorLogStats,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./wsServer";
@@ -3049,6 +3049,22 @@ Respond in JSON format:
         await updateErrorLog(input.id, {
           status: input.status as any,
           ...(input.status === "resolved" ? { resolvedAt: new Date() } : {}),
+        });
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteErrorLog(input.id);
+        return { success: true };
+      }),
+
+    archive: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await updateErrorLog(input.id, {
+          status: "wont-fix" as any,
         });
         return { success: true };
       }),

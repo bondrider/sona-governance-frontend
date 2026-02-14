@@ -3,12 +3,14 @@
  *
  * Sprint: S10 — Quality, Observability & Hardening
  *
- * Features:
- * - Submit errors with context, severity, and sprint/task linking
- * - AI analysis via AEGIS-1 (root cause, impact, suggested fix)
- * - Copy buttons for original error and AI analysis
+ * V0.2.8 Enhancements:
+ * - Delete button per error entry
+ * - Archive button per error entry (marks as "wont-fix" with archived flag)
+ * - Export to JSON button (full error data for Manus dev environment)
+ * - Multi-criteria sorting (date, severity, source, status, confidence)
+ * - Full timestamps with HH:MM:SS in both list and detail views
+ * - Copy/Share buttons for original error and AI analysis
  * - Filter by status, severity, source type, and date range
- * - Share button for errors and AI analysis
  * - Sprint/task traceability with direct links
  */
 
@@ -19,20 +21,21 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { trpc } from "@/lib/trpc";
 import { useSprintData } from "@/hooks/useSprintData";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { Streamdown } from "streamdown";
 import {
   AlertTriangle, Bug, Brain, Copy, Check, ChevronDown, ChevronUp,
-  Filter, Loader2, Plus, Search, Shield, Target, Zap, XCircle,
-  CheckCircle2, Clock, ArrowRight, Flame, Share2, Calendar, X
+  Filter, Loader2, Plus, Shield, Target, Zap, XCircle,
+  CheckCircle2, Clock, ArrowRight, Flame, Share2, Calendar, X,
+  Trash2, Archive, Download, ArrowUpDown, SortAsc, SortDesc
 } from "lucide-react";
 
 const SEVERITY_CONFIG = {
-  critical: { icon: Flame, color: "text-red-400", bg: "bg-red-500/10", border: "border-red-500/30", label: "Critical" },
-  high: { icon: Zap, color: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/30", label: "High" },
-  medium: { icon: AlertTriangle, color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/30", label: "Medium" },
-  low: { icon: Shield, color: "text-green-400", bg: "bg-green-500/10", border: "border-green-500/30", label: "Low" },
+  critical: { icon: Flame, color: "text-red-400", bg: "bg-red-500/10", border: "border-red-500/30", label: "Critical", sortOrder: 0 },
+  high: { icon: Zap, color: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/30", label: "High", sortOrder: 1 },
+  medium: { icon: AlertTriangle, color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/30", label: "Medium", sortOrder: 2 },
+  low: { icon: Shield, color: "text-green-400", bg: "bg-green-500/10", border: "border-green-500/30", label: "Low", sortOrder: 3 },
 };
 
 const SOURCE_CONFIG: Record<string, { color: string; label: string }> = {
@@ -53,6 +56,36 @@ const STATUS_CONFIG: Record<string, { icon: typeof Clock; color: string; label: 
   resolved: { icon: CheckCircle2, color: "text-green-400", label: "Resolved" },
   "wont-fix": { icon: XCircle, color: "text-muted-foreground", label: "Won't Fix" },
 };
+
+type SortField = "date" | "severity" | "source" | "status" | "confidence" | "id";
+type SortDirection = "asc" | "desc";
+
+/** Format a Date to full timestamp with seconds */
+function formatFullTimestamp(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleString("en-GB", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
+/** Format a Date to compact timestamp for list view */
+function formatCompactTimestamp(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -119,6 +152,9 @@ export default function ErrorLogViewer() {
   const [filterDateFrom, setFilterDateFrom] = useState<string>("");
   const [filterDateTo, setFilterDateTo] = useState<string>("");
   const [showFilters, setShowFilters] = useState(false);
+  const [sortField, setSortField] = useState<SortField>("date");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   // Form state
   const [errorText, setErrorText] = useState("");
@@ -183,6 +219,26 @@ export default function ErrorLogViewer() {
     },
   });
 
+  const deleteMut = trpc.errorLogs.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Error deleted");
+      setConfirmDeleteId(null);
+      setExpandedError(null);
+      utils.errorLogs.list.invalidate();
+      utils.errorLogs.stats.invalidate();
+    },
+    onError: () => toast.error("Failed to delete error"),
+  });
+
+  const archiveMut = trpc.errorLogs.archive.useMutation({
+    onSuccess: () => {
+      toast.success("Error archived");
+      utils.errorLogs.list.invalidate();
+      utils.errorLogs.stats.invalidate();
+    },
+    onError: () => toast.error("Failed to archive error"),
+  });
+
   const selectedSprintObj = useMemo(
     () => sprints.find(s => s.id === selectedSprint),
     [sprints, selectedSprint]
@@ -196,13 +252,107 @@ export default function ErrorLogViewer() {
     setFilterDateTo("");
   };
 
-  const errors = errorListQuery.data ?? [];
+  const rawErrors = errorListQuery.data ?? [];
   const stats = statsQuery.data;
+
+  // ═══ Sorting Logic ═══
+  const errors = useMemo(() => {
+    const sorted = [...rawErrors];
+    sorted.sort((a, b) => {
+      let cmp = 0;
+      switch (sortField) {
+        case "date":
+          cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          break;
+        case "severity": {
+          const aOrder = SEVERITY_CONFIG[a.severity as keyof typeof SEVERITY_CONFIG]?.sortOrder ?? 99;
+          const bOrder = SEVERITY_CONFIG[b.severity as keyof typeof SEVERITY_CONFIG]?.sortOrder ?? 99;
+          cmp = aOrder - bOrder;
+          break;
+        }
+        case "source":
+          cmp = ((a as any).source || "").localeCompare((b as any).source || "");
+          break;
+        case "status":
+          cmp = (a.status || "").localeCompare(b.status || "");
+          break;
+        case "confidence":
+          cmp = (a.aiConfidence ?? -1) - (b.aiConfidence ?? -1);
+          break;
+        case "id":
+          cmp = a.id - b.id;
+          break;
+      }
+      return sortDirection === "desc" ? -cmp : cmp;
+    });
+    return sorted;
+  }, [rawErrors, sortField, sortDirection]);
+
+  const toggleSort = useCallback((field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(d => d === "desc" ? "asc" : "desc");
+    } else {
+      setSortField(field);
+      setSortDirection("desc");
+    }
+  }, [sortField]);
+
+  // ═══ Export to JSON ═══
+  const handleExportJSON = useCallback(() => {
+    const exportData = errors.map(err => ({
+      id: err.id,
+      severity: err.severity,
+      status: err.status,
+      source: (err as any).source,
+      errorText: err.errorText,
+      context: err.context,
+      component: (err as any).component,
+      pageUrl: (err as any).pageUrl,
+      metadata: (err as any).metadata,
+      sprintId: err.sprintId,
+      taskId: err.taskId,
+      aiSprintMapping: err.aiSprintMapping,
+      aiTaskMapping: err.aiTaskMapping,
+      aiAnalysis: err.aiAnalysis,
+      aiSuggestedFix: err.aiSuggestedFix,
+      aiConfidence: err.aiConfidence,
+      userName: err.userName,
+      createdAt: err.createdAt,
+      updatedAt: (err as any).updatedAt,
+      resolvedAt: (err as any).resolvedAt,
+    }));
+
+    const jsonStr = JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      totalErrors: exportData.length,
+      filters: {
+        status: filterStatus,
+        severity: filterSeverity,
+        source: filterSource,
+        dateFrom: filterDateFrom || null,
+        dateTo: filterDateTo || null,
+      },
+      sortBy: { field: sortField, direction: sortDirection },
+      errors: exportData,
+    }, null, 2);
+
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sona-errors-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${exportData.length} errors to JSON`);
+  }, [errors, filterStatus, filterSeverity, filterSource, filterDateFrom, filterDateTo, sortField, sortDirection]);
 
   const formatErrorForShare = (err: any) => {
     let text = `SONA Error #${err.id}\n`;
     text += `Severity: ${err.severity}\n`;
     text += `Status: ${err.status}\n`;
+    text += `Timestamp: ${formatFullTimestamp(err.createdAt)}\n`;
     if (err.sprintId || err.aiSprintMapping) text += `Sprint: ${err.aiSprintMapping || err.sprintId}\n`;
     text += `\n--- Error ---\n${err.errorText}\n`;
     if (err.context) text += `\n--- Context ---\n${err.context}\n`;
@@ -210,6 +360,8 @@ export default function ErrorLogViewer() {
     if (err.aiSuggestedFix) text += `\n--- Suggested Fix ---\n${err.aiSuggestedFix}\n`;
     return text;
   };
+
+  const SortIcon = sortDirection === "desc" ? SortDesc : SortAsc;
 
   return (
     <>
@@ -244,6 +396,22 @@ export default function ErrorLogViewer() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {/* Export JSON */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportJSON}
+                  disabled={errors.length === 0}
+                  className="gap-1.5 text-xs border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export JSON
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Export all visible errors to JSON for Manus dev environment</TooltipContent>
+            </Tooltip>
             <Button
               variant="outline"
               size="sm"
@@ -268,6 +436,33 @@ export default function ErrorLogViewer() {
           </div>
         </div>
 
+        {/* ═══ Sort Bar ═══ */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+            <ArrowUpDown className="w-3 h-3" />
+            Sort by:
+          </span>
+          {([
+            { field: "date" as SortField, label: "Date" },
+            { field: "severity" as SortField, label: "Severity" },
+            { field: "status" as SortField, label: "Status" },
+            { field: "source" as SortField, label: "Source" },
+            { field: "confidence" as SortField, label: "AI Confidence" },
+            { field: "id" as SortField, label: "ID" },
+          ]).map(s => (
+            <Button
+              key={s.field}
+              variant={sortField === s.field ? "default" : "outline"}
+              size="sm"
+              className={`h-6 text-[10px] px-2 gap-1 ${sortField === s.field ? "" : "border-white/10"}`}
+              onClick={() => toggleSort(s.field)}
+            >
+              {s.label}
+              {sortField === s.field && <SortIcon className="w-3 h-3" />}
+            </Button>
+          ))}
+        </div>
+
         {/* ═══ Filter Panel ═══ */}
         {showFilters && (
           <div className="glass-panel rounded-xl p-4 border border-white/10 space-y-3">
@@ -284,7 +479,6 @@ export default function ErrorLogViewer() {
               )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {/* Status Filter */}
               <div>
                 <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider">Status</label>
                 <select
@@ -300,7 +494,6 @@ export default function ErrorLogViewer() {
                   <option value="wont-fix">Won't Fix</option>
                 </select>
               </div>
-              {/* Severity Filter */}
               <div>
                 <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider">Severity</label>
                 <select
@@ -315,7 +508,6 @@ export default function ErrorLogViewer() {
                   <option value="low">Low</option>
                 </select>
               </div>
-              {/* Source Type Filter */}
               <div>
                 <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider">Source Type</label>
                 <select
@@ -329,7 +521,6 @@ export default function ErrorLogViewer() {
                   ))}
                 </select>
               </div>
-              {/* Date From */}
               <div>
                 <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
@@ -342,7 +533,6 @@ export default function ErrorLogViewer() {
                   className="w-full h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
                 />
               </div>
-              {/* Date To */}
               <div>
                 <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
@@ -538,12 +728,65 @@ export default function ErrorLogViewer() {
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-[10px] text-muted-foreground">
-                        {new Date(err.createdAt).toLocaleDateString()}
+                      {/* V0.2.8: Full timestamp with HH:MM:SS */}
+                      <span className="text-[10px] text-muted-foreground font-mono">
+                        {formatCompactTimestamp(err.createdAt)}
                       </span>
+                      {/* V0.2.8: Quick action buttons (stop propagation to prevent expand toggle) */}
+                      <div className="flex items-center gap-0.5" onClick={e => e.stopPropagation()}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-muted-foreground hover:text-amber-400"
+                              onClick={() => archiveMut.mutate({ id: err.id })}
+                              disabled={archiveMut.isPending}
+                            >
+                              <Archive className="w-3 h-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Archive error</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-muted-foreground hover:text-red-400"
+                              onClick={() => setConfirmDeleteId(err.id)}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Delete error</TooltipContent>
+                        </Tooltip>
+                      </div>
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </div>
                   </div>
+
+                  {/* Delete Confirmation */}
+                  {confirmDeleteId === err.id && (
+                    <div className="border-t border-red-500/20 p-3 bg-red-500/5 flex items-center justify-between">
+                      <span className="text-xs text-red-400">Confirm delete error #{err.id}? This cannot be undone.</span>
+                      <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="sm" className="h-6 text-[10px]" onClick={() => setConfirmDeleteId(null)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="h-6 text-[10px] gap-1"
+                          onClick={() => deleteMut.mutate({ id: err.id })}
+                          disabled={deleteMut.isPending}
+                        >
+                          {deleteMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Expanded Detail */}
                   {isExpanded && (
@@ -589,8 +832,9 @@ export default function ErrorLogViewer() {
                             Task: {err.aiTaskMapping || err.taskId}
                           </span>
                         )}
-                        <span className="text-[10px] text-muted-foreground">
-                          by {err.userName} • {new Date(err.createdAt).toLocaleString()}
+                        {/* V0.2.8: Full timestamp with seconds */}
+                        <span className="text-[10px] text-muted-foreground font-mono">
+                          by {err.userName} • {formatFullTimestamp(err.createdAt)}
                         </span>
                       </div>
 
@@ -679,20 +923,53 @@ export default function ErrorLogViewer() {
                         </div>
                       )}
 
-                      {/* Status Actions */}
-                      <div className="flex items-center gap-2 pt-2">
-                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Status:</span>
-                        {["new", "analyzed", "resolved", "wont-fix"].map(s => (
-                          <Button
-                            key={s}
-                            variant={err.status === s ? "default" : "outline"}
-                            size="sm"
-                            className="h-6 text-[10px] px-2"
-                            onClick={() => updateStatusMut.mutate({ id: err.id, status: s as any })}
-                          >
-                            {STATUS_CONFIG[s]?.label || s}
-                          </Button>
-                        ))}
+                      {/* Status Actions + Delete/Archive */}
+                      <div className="flex items-center justify-between pt-2 flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Status:</span>
+                          {["new", "analyzed", "resolved", "wont-fix"].map(s => (
+                            <Button
+                              key={s}
+                              variant={err.status === s ? "default" : "outline"}
+                              size="sm"
+                              className="h-6 text-[10px] px-2"
+                              onClick={() => updateStatusMut.mutate({ id: err.id, status: s as any })}
+                            >
+                              {STATUS_CONFIG[s]?.label || s}
+                            </Button>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-6 text-[10px] px-2 gap-1 border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
+                                onClick={() => archiveMut.mutate({ id: err.id })}
+                                disabled={archiveMut.isPending}
+                              >
+                                <Archive className="w-3 h-3" />
+                                Archive
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Archive this error (marks as Won't Fix)</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-6 text-[10px] px-2 gap-1 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                                onClick={() => setConfirmDeleteId(err.id)}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                Delete
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Permanently delete this error</TooltipContent>
+                          </Tooltip>
+                        </div>
                       </div>
                     </div>
                   )}

@@ -837,6 +837,15 @@ export async function updateErrorLog(id: number, data: Partial<InsertErrorLog>) 
 }
 
 /**
+ * Delete an error log entry permanently.
+ */
+export async function deleteErrorLog(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(errorLogs).where(eq(errorLogs.id, id));
+}
+
+/**
  * Get error log counts by status (for dashboard stats).
  */
 export async function getErrorLogStats() {

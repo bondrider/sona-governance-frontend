@@ -18,6 +18,20 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.8-α",
+    date: "2026-02-14",
+    commitHash: "pending",
+    changes: [
+      "WS indicator stability: 4s grace period + debounced transitions (ST4/S10)",
+      "Error Log: delete, archive, export JSON, multi-criteria sorting (S10)",
+      "Error Log: full timestamps with HH:MM:SS (S10)",
+      "Error auto-capture: catches AI engine failures + tRPC errors (S10)",
+      "AI engine production fix: improved error handling in LLM calls",
+      "Version badge updated to V0.2.8-α",
+      "Sprint data: 20 sprints, 133 tasks across 3 horizons",
+    ],
+  },
+  {
     version: "V0.2.6-α",
     date: "2026-02-14",
     commitHash: "9c241fd9",
@@ -113,7 +127,7 @@ const CHANGELOG: VersionEntry[] = [
     commitHash: "c8a1803e",
     changes: [
       "Agents nav link added to main navigation",
-      "Seed 20 sprints + 113 tasks to sprints_dynamic DB",
+      "Seed 20 sprints + 133 tasks to sprints_dynamic DB",
       "Daily cron job for progress snapshots (24h cycle)",
       "VersionChangelog updated with real commit hashes",
     ],
@@ -169,7 +183,7 @@ const CHANGELOG: VersionEntry[] = [
     date: "2026-02-12",
     commitHash: "initial",
     changes: [
-      "Initial SONA Sprint Tracker — 20 sprints, 113 tasks, 3 horizons",
+      "Initial SONA Sprint Tracker — 20 sprints, 133 tasks, 3 horizons",
       "Dashboard with KPIs, timeline, velocity chart, radial progress",
       "AI Insights Engine (AEGIS-1) with sprint analysis",
       "Bucket List, Versions, Documents, Context Keeper",

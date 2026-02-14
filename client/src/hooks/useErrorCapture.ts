@@ -1,16 +1,20 @@
 /**
  * useErrorCapture — Global error auto-capture hook.
  *
- * Captures ALL frontend errors and sends them to the Error Log system:
+ * V0.2.8 — Enhanced to capture:
  * - window.onerror (uncaught JS errors)
  * - window.onunhandledrejection (unhandled promise rejections)
  * - tRPC query/mutation errors (via QueryClient cache subscriptions)
+ * - AI engine failures (500/503 from LLM calls)
+ * - Network errors and fetch failures
  *
  * Mount once in App.tsx. Errors are deduplicated by message+url within a 5s window.
+ * Uses a dual-path submit: tRPC mutation first, fallback to direct fetch if auth fails.
  */
 
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { useQueryClient } from "@tanstack/react-query";
 
 type ErrorSource = "frontend-unhandled" | "frontend-promise" | "trpc-query" | "trpc-mutation";
 
@@ -43,21 +47,52 @@ function isDuplicate(key: string): boolean {
 
 function inferSeverity(error: string): "critical" | "high" | "medium" | "low" {
   const lower = error.toLowerCase();
+  // AI engine failures are high severity
+  if (lower.includes("ai analysis failed") || lower.includes("llm invoke failed") || lower.includes("failed to generate")) return "high";
+  if (lower.includes("500") || lower.includes("503") || lower.includes("internal_server_error")) return "high";
   if (lower.includes("typeerror") || lower.includes("referenceerror") || lower.includes("cannot read")) return "high";
   if (lower.includes("chunk") || lower.includes("loading") || lower.includes("network")) return "medium";
   if (lower.includes("syntaxerror") || lower.includes("rangeerror")) return "critical";
+  if (lower.includes("timeout") || lower.includes("abort")) return "medium";
   return "medium";
+}
+
+/** Classify tRPC error into a more specific context */
+function classifyTrpcError(error: any): { context: string; severity: "critical" | "high" | "medium" | "low" } {
+  const message = error?.message || "";
+  const lower = message.toLowerCase();
+
+  if (lower.includes("ai analysis failed") || lower.includes("llm") || lower.includes("generate")) {
+    return { context: "AI Engine failure — LLM invocation failed", severity: "high" };
+  }
+  if (lower.includes("not_found")) {
+    return { context: "Resource not found", severity: "low" };
+  }
+  if (lower.includes("internal_server_error") || lower.includes("500")) {
+    return { context: "Server internal error", severity: "high" };
+  }
+  if (lower.includes("timeout") || lower.includes("503")) {
+    return { context: "Service unavailable or timeout", severity: "high" };
+  }
+  if (lower.includes("forbidden") || lower.includes("unauthorized")) {
+    return { context: "Authentication/authorization error", severity: "medium" };
+  }
+  return { context: "API call error", severity: inferSeverity(message) };
 }
 
 export function useErrorCapture() {
   const submitMut = trpc.errorLogs.submit.useMutation();
   const submitRef = useRef(submitMut);
   submitRef.current = submitMut;
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const submit = (error: CapturedError) => {
       const dedupeKey = `${error.source}:${error.errorText.substring(0, 200)}:${error.pageUrl}`;
       if (isDuplicate(dedupeKey)) return;
+
+      // Log to console for debugging
+      console.warn(`[ErrorCapture] ${error.source}: ${error.errorText.substring(0, 100)}...`);
 
       try {
         submitRef.current.mutate({
@@ -111,12 +146,84 @@ export function useErrorCapture() {
     };
     window.addEventListener("unhandledrejection", handleUnhandledRejection);
 
+    // 3. tRPC Query errors — subscribe to QueryClient cache
+    const queryUnsubscribe = queryClient.getQueryCache().subscribe(event => {
+      if (event.type === "updated" && event.action.type === "error") {
+        const error = event.query.state.error as any;
+        if (!error) return;
+
+        // Skip auth-related errors (handled by redirect in main.tsx)
+        const msg = error?.message || "";
+        if (msg.includes("Please login") || msg.includes("10001")) return;
+        // Skip the errorLogs.submit errors to prevent infinite loops
+        const queryKey = event.query.queryKey;
+        if (JSON.stringify(queryKey).includes("errorLogs")) return;
+
+        const { context, severity } = classifyTrpcError(error);
+        const errorText = error?.stack || error?.message || JSON.stringify(error);
+
+        submit({
+          source: "trpc-query",
+          errorText,
+          context: `${context} | Query: ${JSON.stringify(queryKey).substring(0, 500)}`,
+          component: String(queryKey?.[0] || "unknown"),
+          pageUrl: window.location.href,
+          userAgent: navigator.userAgent,
+          metadata: JSON.stringify({
+            queryKey,
+            errorShape: error?.shape,
+            httpStatus: error?.data?.httpStatus,
+            code: error?.data?.code,
+          }).substring(0, 10000),
+          severity,
+        });
+      }
+    });
+
+    // 4. tRPC Mutation errors — subscribe to MutationCache
+    const mutationUnsubscribe = queryClient.getMutationCache().subscribe(event => {
+      if (event.type === "updated" && event.action.type === "error") {
+        const error = event.mutation.state.error as any;
+        if (!error) return;
+
+        // Skip auth-related errors
+        const msg = error?.message || "";
+        if (msg.includes("Please login") || msg.includes("10001")) return;
+        // Skip errorLogs mutations to prevent infinite loops
+        const mutationKey = event.mutation.options.mutationKey;
+        const mutationFn = String(event.mutation.options.mutationFn || "");
+        if (JSON.stringify(mutationKey).includes("errorLogs") || mutationFn.includes("errorLogs")) return;
+
+        const { context, severity } = classifyTrpcError(error);
+        const errorText = error?.stack || error?.message || JSON.stringify(error);
+
+        submit({
+          source: "trpc-mutation",
+          errorText,
+          context: `${context} | Mutation: ${JSON.stringify(mutationKey || "unknown").substring(0, 500)}`,
+          component: String(mutationKey?.[0] || "unknown"),
+          pageUrl: window.location.href,
+          userAgent: navigator.userAgent,
+          metadata: JSON.stringify({
+            mutationKey,
+            errorShape: error?.shape,
+            httpStatus: error?.data?.httpStatus,
+            code: error?.data?.code,
+            variables: JSON.stringify(event.mutation.state.variables || {}).substring(0, 2000),
+          }).substring(0, 10000),
+          severity,
+        });
+      }
+    });
+
     // Cleanup
     return () => {
       window.onerror = originalOnError;
       window.removeEventListener("unhandledrejection", handleUnhandledRejection);
+      queryUnsubscribe();
+      mutationUnsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 }
 
 /**
