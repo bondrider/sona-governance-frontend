@@ -96,7 +96,8 @@ export function useRealtimeNotifications() {
     mountedRef.current = true;
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    // CRITICAL: Use /api/ws — Manus proxy only forwards /api/* to Node.js server
+    const wsUrl = `${protocol}//${window.location.host}/api/ws`;
 
     try {
       const ws = new WebSocket(wsUrl);

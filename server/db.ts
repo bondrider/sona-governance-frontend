@@ -15,6 +15,7 @@ import {
   dailyProgressLog, InsertDailyProgressLog,
   taskComments, InsertTaskComment,
   notifications, InsertNotification,
+  errorLogs, InsertErrorLog,
 } from "../drizzle/schema";
 import { staticSprints } from "@shared/sprintSeedData";
 import { ENV } from './_core/env';
@@ -781,4 +782,69 @@ export async function seedSprintDataFromStatic() {
   }
 
   return { sprintsInserted, tasksInserted, totalStaticSprints: staticSprints.length };
+}
+
+
+// ─── Error Logs CRUD ───────────────────────────────────────────────────────
+
+/**
+ * Create a new error log entry.
+ */
+export async function createErrorLog(data: InsertErrorLog) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(errorLogs).values(data);
+  return result[0].insertId;
+}
+
+/**
+ * Get all error logs, ordered by most recent first.
+ * Supports optional filters by status and severity.
+ */
+export async function getErrorLogs(filters?: { status?: string; severity?: string; sprintId?: string }) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions: ReturnType<typeof eq>[] = [];
+  if (filters?.status) conditions.push(eq(errorLogs.status, filters.status as any));
+  if (filters?.severity) conditions.push(eq(errorLogs.severity, filters.severity as any));
+  if (filters?.sprintId) conditions.push(eq(errorLogs.sprintId, filters.sprintId));
+  if (conditions.length > 0) {
+    return db.select().from(errorLogs).where(and(...conditions)).orderBy(desc(errorLogs.createdAt));
+  }
+  return db.select().from(errorLogs).orderBy(desc(errorLogs.createdAt));
+}
+
+/**
+ * Get a single error log by ID.
+ */
+export async function getErrorLogById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(errorLogs).where(eq(errorLogs.id, id));
+  return rows[0] ?? null;
+}
+
+/**
+ * Update an error log (e.g., after AI analysis or status change).
+ */
+export async function updateErrorLog(id: number, data: Partial<InsertErrorLog>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(errorLogs).set(data).where(eq(errorLogs.id, id));
+}
+
+/**
+ * Get error log counts by status (for dashboard stats).
+ */
+export async function getErrorLogStats() {
+  const db = await getDb();
+  if (!db) return { total: 0, new: 0, analyzing: 0, analyzed: 0, resolved: 0 };
+  const all = await db.select().from(errorLogs);
+  return {
+    total: all.length,
+    new: all.filter(e => e.status === 'new').length,
+    analyzing: all.filter(e => e.status === 'analyzing').length,
+    analyzed: all.filter(e => e.status === 'analyzed').length,
+    resolved: all.filter(e => e.status === 'resolved').length,
+  };
 }

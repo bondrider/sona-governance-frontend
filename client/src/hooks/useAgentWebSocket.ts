@@ -62,7 +62,8 @@ export function useAgentWebSocket(): UseAgentWebSocketReturn {
 
     // Build WebSocket URL from current page origin
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    // CRITICAL: Use /api/ws — Manus proxy only forwards /api/* to Node.js server
+    const wsUrl = `${protocol}//${window.location.host}/api/ws`;
 
     setConnectionMode("connecting");
 

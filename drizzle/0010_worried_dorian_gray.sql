@@ -1,0 +1,20 @@
+CREATE TABLE `error_logs` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`userName` varchar(255),
+	`errorText` text NOT NULL,
+	`context` text,
+	`sprintId` varchar(32),
+	`taskId` varchar(64),
+	`severity` enum('critical','high','medium','low') NOT NULL DEFAULT 'medium',
+	`status` enum('new','analyzing','analyzed','resolved','wont-fix') NOT NULL DEFAULT 'new',
+	`aiAnalysis` text,
+	`aiSuggestedFix` text,
+	`aiConfidence` int,
+	`aiSprintMapping` varchar(32),
+	`aiTaskMapping` varchar(64),
+	`resolvedAt` timestamp,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `error_logs_id` PRIMARY KEY(`id`)
+);

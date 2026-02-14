@@ -1,3 +1,4 @@
+import React from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -23,6 +24,14 @@ import DeploymentHistory from "./pages/DeploymentHistory";
 import SprintReports from "./pages/SprintReports";
 import Agents from "./pages/Agents";
 import Activity from "./pages/Activity";
+import ErrorLogViewer from "./pages/ErrorLogViewer";
+import VersionGapAnalysis from "./pages/VersionGapAnalysis";
+import { useErrorCapture } from "./hooks/useErrorCapture";
+
+function ErrorCaptureProvider({ children }: { children: React.ReactNode }) {
+  useErrorCapture();
+  return <>{children}</>;
+}
 
 function Router() {
   return (
@@ -46,6 +55,8 @@ function Router() {
         <Route path={"/github"} component={GitHub} />
         <Route path={"/agents"} component={Agents} />
         <Route path={"/activity"} component={Activity} />
+        <Route path={"/errors"} component={ErrorLogViewer} />
+        <Route path={"/gap-analysis"} component={VersionGapAnalysis} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>
@@ -59,7 +70,9 @@ function App() {
       <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <ErrorCaptureProvider>
+            <Router />
+          </ErrorCaptureProvider>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

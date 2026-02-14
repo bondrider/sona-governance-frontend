@@ -234,6 +234,11 @@ export const sprints: Sprint[] = [
       { id: 'S10-T13', title: 'UAT: StyleArchitect genre analysis functional — output generic (pop/electronic), needs prompt engineering for fusion genres', status: 'completed', assignee: 'Manus', source: 'UAT-Delegation' },
       { id: 'S10-T14', title: 'Known limitation: Maestro only delegates Phase 1 tasks, sequential phase execution not yet implemented', status: 'pending', source: 'UAT-Delegation' },
       { id: 'S10-T15', title: 'Known limitation: DB schema lacks inputData column — task metadata lost between createTask and agent processing', status: 'pending', source: 'UAT-Delegation' },
+      { id: 'S10-T16', title: 'Error Log Viewer (/errors) — submit, AI analysis (AEGIS-1), copy buttons, sprint traceability', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T17', title: 'Global auto-capture: useErrorCapture hook (window.onerror, unhandledrejection, tRPC errors)', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T18', title: 'ErrorBoundary auto-submits React crashes with component stack to error_logs', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T19', title: 'Server-side tRPC error capture middleware — logs all procedure errors with path, input, user context', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T20', title: 'Fix WebSocket production disconnect — changed path from /ws to /api/ws (Cloudflare proxy only forwards /api/*)', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
     ]
   },
   {
@@ -378,6 +383,11 @@ export const sprints: Sprint[] = [
       { id: 'ST1-T10', title: 'Product Line Separation — dual-track filtering and navigation', status: 'in-progress', assignee: 'Manus' },
       { id: 'ST1-T11', title: 'Hamburger menu as default navigation (all screen sizes)', status: 'completed', assignee: 'Manus', source: 'V0.2.3' },
       { id: 'ST1-T12', title: 'AI Insights error state with retry button', status: 'completed', assignee: 'Manus', source: 'V0.2.3' },
+      { id: 'ST1-T13', title: 'Persistent AppLayout with header (branding, WS, notifications, user) across all routes', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T14', title: 'PageHeader component — reusable sub-header with back arrow, title, badge', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T15', title: 'Remove duplicate headers from 17 pages + duplicate footers from 7 pages', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T16', title: 'Fallback system: getFullSprintData() returns isFallback when DB empty + amber banner + Seed DB button', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T17', title: 'Fix Rebalancing page: useMemo dependency, task counts, Analyze & Rebalance button', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
     ]
   },
   {
@@ -398,6 +408,7 @@ export const sprints: Sprint[] = [
       { id: 'ST2-T4', title: 'Document-to-Sprint linking with bidirectional references', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T5', title: 'AI-powered document summarization for quick review', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T6', title: 'Export to RFC button on action items — generate formal documents from bucket list and objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
+      { id: 'ST2-T7', title: 'Version Gap Analysis (/gap-analysis) — 5-dimension AI analysis with score rings and Manus prompts', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
     ]
   },
   {

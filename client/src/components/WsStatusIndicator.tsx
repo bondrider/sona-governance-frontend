@@ -6,7 +6,12 @@
  *   - Red dot = disconnected
  *   - Yellow pulsing dot = reconnecting
  *
+ * IMPORTANT: Uses /api/ws path because the Manus hosting proxy only
+ * forwards /api/* requests to the Node.js server. Non-API paths are
+ * served as static HTML by Cloudflare, which breaks WebSocket upgrades.
+ *
  * Sprint: ST4 — Collaboration & Notifications
+ * Sprint: S10 — Quality, Observability & Hardening
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -28,8 +33,9 @@ export function WsStatusIndicator() {
     function connect() {
       if (!mountedRef.current) return;
 
+      // CRITICAL: Use /api/ws path — Manus proxy only forwards /api/* to Node.js
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      const wsUrl = `${protocol}//${window.location.host}/api/ws`;
 
       setStatus("reconnecting");
 

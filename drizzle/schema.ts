@@ -375,3 +375,40 @@ export const notifications = mysqlTable("notifications", {
 
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
+
+/**
+ * Error Logs — captures errors submitted by users with AI analysis and sprint traceability.
+ *
+ * Sprint: S10 — Quality, Observability & Hardening
+ *
+ * Design principles:
+ * - Cybernetics: Error feedback loops drive system improvement (Ashby's Law of Requisite Variety)
+ * - Neuroscience: Structured error capture reduces cognitive load during debugging
+ * - Game Theory: Traceability creates accountability and incentivises resolution
+ */
+export const errorLogs = mysqlTable("error_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  userName: varchar("userName", { length: 255 }),
+  source: mysqlEnum("source", ["manual", "frontend-crash", "frontend-unhandled", "frontend-promise", "trpc-query", "trpc-mutation", "server-middleware", "server-cron"]).default("manual").notNull(),
+  errorText: text("errorText").notNull(), // Original error text / stack trace
+  context: text("context"), // Optional context (what was being done)
+  component: varchar("component", { length: 255 }), // React component that crashed
+  pageUrl: text("pageUrl"), // URL where error occurred
+  userAgent: text("userAgent"), // Browser user agent
+  metadata: text("metadata"), // JSON blob with extra context (tRPC path, query input, etc.)
+  sprintId: varchar("sprintId", { length: 32 }), // Linked sprint (optional)
+  taskId: varchar("taskId", { length: 64 }), // Linked task (optional)
+  severity: mysqlEnum("severity", ["critical", "high", "medium", "low"]).default("medium").notNull(),
+  status: mysqlEnum("status", ["new", "analyzing", "analyzed", "resolved", "wont-fix"]).default("new").notNull(),
+  aiAnalysis: text("aiAnalysis"), // AI-generated analysis (markdown)
+  aiSuggestedFix: text("aiSuggestedFix"), // AI-suggested fix (markdown)
+  aiConfidence: int("aiConfidence"), // 0-100 confidence score
+  aiSprintMapping: varchar("aiSprintMapping", { length: 32 }), // AI-suggested sprint
+  aiTaskMapping: varchar("aiTaskMapping", { length: 64 }), // AI-suggested task
+  resolvedAt: timestamp("resolvedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ErrorLog = typeof errorLogs.$inferSelect;
+export type InsertErrorLog = typeof errorLogs.$inferInsert;

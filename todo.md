@@ -749,5 +749,62 @@
 ### Testing & Delivery
 - [x] Fix 9 failing tests (all Home.tsx header assertions → AppLayout.tsx)
 - [x] All 19 test files passing (370+ tests, 0 failures)
-- [ ] Save checkpoint V0.2.5 ALPHA
+- [x] Save checkpoint V0.2.5 ALPHA (22d82141)
+- [ ] Publish to production
+
+## V0.2.6 — Error Log Viewer, Version Gap Analysis, WS Fix, Rebalance Fix
+
+### BUG 8: WebSocket Always Disconnected in Production (P0 CRITICAL)
+- [x] Investigated: Manus proxy (Cloudflare) only forwards /api/* to Node.js; /ws served as HTML
+- [x] Root cause: WS upgrade on /ws returns HTTP 200 (HTML page) instead of 101 Switching Protocols
+- [x] Fix: Changed WS path from /ws to /api/ws in 4 files (wsServer, WsStatusIndicator, useAgentWebSocket, useRealtimeNotifications)
+- [x] Verified: dev server returns 101 Switching Protocols on /api/ws
+- [x] Restored clean WsStatusIndicator (green=connected, red=disconnected, amber=reconnecting)
+- [ ] PENDING: Publish to production and verify WS connects
+- [x] Sprint mapping: S10 (Quality, Observability & Hardening)
+
+### BUG 9: Analyze & Rebalance Button Missing on /rebalancing (P1)
+- [x] Added "Analyze & Rebalance" button in action bar header (gradient purple, shadow glow)
+- [x] Added CTA button in empty state area below description
+- [x] Fixed TS error: changed `sprints` to `sprintData` in mutation call
+- [x] Fixed useMemo dependency: added `sprints` to dependency array (was `[]`, caused 0 task count)
+- [x] Verified: 113 tasks, 20 sprints, 2→15 min/max load showing correctly
+- [ ] Sprint mapping: ST3 (SONA Tracker — AI Rebalancing)
+
+### FEATURE 6: Error Log Viewer (/errors) with AI Analysis + Global Auto-Capture
+- [x] Created error_logs table (22 columns incl. source, component, pageUrl, userAgent, metadata)
+- [x] Added CRUD functions in db.ts + errorLogs router (submit, analyze, list, getById, updateStatus, stats)
+- [x] AI analysis via AEGIS-1 with structured JSON (rootCause, impact, suggestedFix, confidence)
+- [x] ErrorLogViewer.tsx: submit form, filters, expandable cards, source badges, metadata grid
+- [x] Copy buttons for original error, AI analysis, and suggested fix
+- [x] Sprint/task traceability with direct links
+- [x] **Global auto-capture**: useErrorCapture hook (window.onerror, unhandledrejection)
+- [x] **ErrorBoundary**: auto-submits React crashes with component stack
+- [x] **Server middleware**: tRPC error capture middleware in trpc.ts
+- [x] Source types: manual, frontend-crash, frontend-unhandled, frontend-promise, server-middleware, server-cron
+- [x] Deduplication (5s window) to prevent error loops
+- [x] Sprint mapping: S10 (Quality, Observability & Hardening)
+
+### FEATURE 7: Version Gap Analysis with Per-Version Prompt Generation
+- [x] Created /gap-analysis page with version selector (5 versions)
+- [x] tRPC endpoint gapAnalysis.analyzeVersion with AEGIS-1 LLM analysis
+- [x] 5-dimension analysis: Code, Tests, Documentation, Functionality, Deployment
+- [x] Score rings (overall + per-dimension) with color-coded progress bars
+- [x] Expandable dimension panels with individual gap cards
+- [x] Each gap has: severity badge, affected sprint, description, and Manus prompt
+- [x] Copy button per prompt + "Copy All Prompts" button
+- [x] Prompts use neuroscience-inspired engineering (specific outcomes, context, success criteria)
+- [x] Sprint mapping: ST2 (SONA Tracker — Context & Prompts)
+
+### Validation: Sprint/Task Count Stagnation
+- [x] Validated: was 119 tasks (not 113) across 20 sprints — dashboard showed 113 due to counting method
+- [x] Added 11 new tasks: S10 (+5), ST1 (+5), ST2 (+1)
+- [x] New totals: 130 tasks / 20 sprints
+- [ ] Sprint mapping: ST1 (SONA Tracker — Core Dashboard)
+
+### Testing & Delivery V0.2.6
+- [x] All 19 test files passing (370+ tests, 0 failures)
+- [x] 0 TypeScript errors
+- [x] Updated sprint data with 11 new tasks (S10, ST1, ST2)
+- [ ] Save checkpoint V0.2.6 ALPHA
 - [ ] Publish to production

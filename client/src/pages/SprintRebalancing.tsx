@@ -102,7 +102,7 @@ export default function SprintRebalancing() {
     inProgressCount: s.tasks.filter(t => t.status === 'in-progress').length,
     pendingCount: s.tasks.filter(t => t.status === 'pending').length,
     dependencies: s.dependencies,
-  })), []);
+  })), [sprints]);
 
   const result = rebalanceMut.data;
 
@@ -116,6 +116,30 @@ export default function SprintRebalancing() {
       <PageHeader title="REBALANCING" />
 
       <main className="flex-1 container py-8 space-y-8">
+        {/* ═══════════════════════════════════════════════════════ */}
+        {/* ACTION BAR                                              */}
+        {/* ═══════════════════════════════════════════════════════ */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Brain className="w-6 h-6 text-primary" />
+            <div>
+              <h2 className="text-lg font-display font-bold">Sprint Rebalancing Engine</h2>
+              <p className="text-xs text-muted-foreground">AI-powered workload optimization using Cybernetics, TOC, and Game Theory</p>
+            </div>
+          </div>
+          <Button
+            size="lg"
+            className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white font-bold shadow-[0_0_20px_var(--primary)] gap-2"
+            disabled={rebalanceMut.isPending}
+            onClick={() => rebalanceMut.mutate({ sprintData })}
+          >
+            {rebalanceMut.isPending ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Analyzing...</>
+            ) : (
+              <><Scale className="w-4 h-4" /> Analyze & Rebalance</>
+            )}
+          </Button>
+        </div>
         {/* ═══════════════════════════════════════════════════════ */}
         {/* CURRENT WORKLOAD OVERVIEW                              */}
         {/* ═══════════════════════════════════════════════════════ */}
@@ -467,14 +491,21 @@ export default function SprintRebalancing() {
 
         {/* Empty State */}
         {!result && !rebalanceMut.isPending && (
-          <div className="text-center py-16 text-muted-foreground space-y-4">
+          <div className="text-center py-16 text-muted-foreground space-y-6">
             <Scale className="w-16 h-16 mx-auto opacity-30" />
-            <h3 className="text-xl font-bold">Sprint Rebalancing Engine</h3>
+            <h3 className="text-xl font-bold">Ready to Analyze</h3>
             <p className="text-sm max-w-lg mx-auto">
-              Click <span className="text-primary font-bold">Analyze & Rebalance</span> to run a deep AI analysis of your sprint workload distribution.
+              Click the <span className="text-primary font-bold">Analyze & Rebalance</span> button above to run a deep AI analysis of your sprint workload distribution.
               The engine applies Cybernetics, Theory of Constraints, Cognitive Load Theory, Game Theory, and Information Theory
               to identify bottlenecks, overloaded sprints, and suggest optimal task redistribution.
             </p>
+            <Button
+              size="lg"
+              className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white font-bold shadow-[0_0_20px_var(--primary)] gap-2"
+              onClick={() => rebalanceMut.mutate({ sprintData })}
+            >
+              <Scale className="w-4 h-4" /> Analyze & Rebalance
+            </Button>
             <div className="flex flex-wrap justify-center gap-2 mt-4">
               <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400">Ashby's Law</Badge>
               <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400">Goldratt's TOC</Badge>

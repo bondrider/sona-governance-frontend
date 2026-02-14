@@ -21,6 +21,7 @@ import {
   getFullSprintData,
   getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
   createBroadcastNotification, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead,
+  createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, getErrorLogStats,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./wsServer";
@@ -2888,6 +2889,283 @@ Analyze and return JSON:
       await markAllNotificationsRead(userId);
       return { success: true };
     }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // ERROR LOGS — Error capture, AI analysis, sprint traceability
+  // ═══════════════════════════════════════════════════════
+  errorLogs: router({
+    submit: protectedProcedure
+      .input(z.object({
+        errorText: z.string().min(1).max(50000),
+        context: z.string().max(5000).optional(),
+        source: z.enum(["manual", "frontend-crash", "frontend-unhandled", "frontend-promise", "trpc-query", "trpc-mutation", "server-middleware", "server-cron"]).default("manual"),
+        component: z.string().max(255).optional(),
+        pageUrl: z.string().max(2000).optional(),
+        userAgent: z.string().max(1000).optional(),
+        metadata: z.string().max(10000).optional(),
+        sprintId: z.string().optional(),
+        taskId: z.string().optional(),
+        severity: z.enum(["critical", "high", "medium", "low"]).default("medium"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const id = await createErrorLog({
+          userId: ctx.user.id,
+          userName: ctx.user.name ?? "Unknown",
+          source: input.source,
+          errorText: input.errorText,
+          context: input.context ?? null,
+          component: input.component ?? null,
+          pageUrl: input.pageUrl ?? null,
+          userAgent: input.userAgent ?? null,
+          metadata: input.metadata ?? null,
+          sprintId: input.sprintId ?? null,
+          taskId: input.taskId ?? null,
+          severity: input.severity,
+          status: "new",
+        });
+        return { id, status: "new" };
+      }),
+
+    analyze: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const errorLog = await getErrorLogById(input.id);
+        if (!errorLog) throw new TRPCError({ code: "NOT_FOUND", message: "Error log not found" });
+
+        // Mark as analyzing
+        await updateErrorLog(input.id, { status: "analyzing" as any });
+
+        // Get sprint data for context
+        const { sprints } = await getFullSprintData();
+        const sprintContext = sprints.map(s => `${s.id}: ${s.name} (${s.status}, ${s.tasks.length} tasks — ${s.tasks.map(t => `${t.id}: ${t.title}`).join(", ")})`).join("\n");
+
+        const systemPrompt = `You are AEGIS-1, the AI diagnostic engine for the SONA Collective project.
+You analyze errors submitted by developers and provide:
+1. **Root Cause Analysis** — What caused this error
+2. **Impact Assessment** — Which sprints/tasks are affected
+3. **Suggested Fix** — Step-by-step resolution
+4. **Sprint Mapping** — Which sprint and task this error relates to
+5. **Confidence Score** — 0-100 how confident you are in the analysis
+
+Current sprint data:
+${sprintContext}
+
+Respond in JSON format:
+{
+  "rootCause": "markdown analysis of root cause",
+  "impactAssessment": "markdown impact analysis",
+  "suggestedFix": "markdown step-by-step fix",
+  "sprintId": "S1" or null,
+  "taskId": "S1-T1" or null,
+  "confidence": 85,
+  "severity": "critical|high|medium|low"
+}`;
+
+        try {
+          const response = await invokeLLM({
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: `Error text:\n${errorLog.errorText}\n\nContext: ${errorLog.context || "No additional context provided"}\n\nUser-selected sprint: ${errorLog.sprintId || "none"}\nUser-selected task: ${errorLog.taskId || "none"}` },
+            ],
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "error_analysis",
+                strict: true,
+                schema: {
+                  type: "object",
+                  properties: {
+                    rootCause: { type: "string" },
+                    impactAssessment: { type: "string" },
+                    suggestedFix: { type: "string" },
+                    sprintId: { type: ["string", "null"] },
+                    taskId: { type: ["string", "null"] },
+                    confidence: { type: "integer" },
+                    severity: { type: "string", enum: ["critical", "high", "medium", "low"] },
+                  },
+                  required: ["rootCause", "impactAssessment", "suggestedFix", "sprintId", "taskId", "confidence", "severity"],
+                  additionalProperties: false,
+                },
+              },
+            },
+          });
+
+          const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
+
+          const fullAnalysis = `## Root Cause Analysis\n${analysis.rootCause}\n\n## Impact Assessment\n${analysis.impactAssessment}`;
+
+          await updateErrorLog(input.id, {
+            status: "analyzed" as any,
+            aiAnalysis: fullAnalysis,
+            aiSuggestedFix: analysis.suggestedFix,
+            aiConfidence: analysis.confidence,
+            aiSprintMapping: analysis.sprintId,
+            aiTaskMapping: analysis.taskId,
+            severity: analysis.severity as any,
+          });
+
+          return {
+            analysis: fullAnalysis,
+            suggestedFix: analysis.suggestedFix,
+            confidence: analysis.confidence,
+            sprintId: analysis.sprintId,
+            taskId: analysis.taskId,
+            severity: analysis.severity,
+          };
+        } catch (err) {
+          await updateErrorLog(input.id, { status: "new" as any });
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI analysis failed" });
+        }
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        status: z.string().optional(),
+        severity: z.string().optional(),
+        sprintId: z.string().optional(),
+      }).optional())
+      .query(async ({ input }) => {
+        return getErrorLogs(input);
+      }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const log = await getErrorLogById(input.id);
+        if (!log) throw new TRPCError({ code: "NOT_FOUND" });
+        return log;
+      }),
+
+    updateStatus: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        status: z.enum(["new", "analyzing", "analyzed", "resolved", "wont-fix"]),
+      }))
+      .mutation(async ({ input }) => {
+        await updateErrorLog(input.id, {
+          status: input.status as any,
+          ...(input.status === "resolved" ? { resolvedAt: new Date() } : {}),
+        });
+        return { success: true };
+      }),
+
+    stats: protectedProcedure.query(async () => {
+      return getErrorLogStats();
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // GAP ANALYSIS — Per-version gap analysis with AI prompt generation
+  // ═══════════════════════════════════════════════════════
+  gapAnalysis: router({
+    analyzeVersion: protectedProcedure
+      .input(z.object({
+        versionTag: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        // Get version data
+        const version = await getVersionByTag(input.versionTag);
+        if (!version) throw new TRPCError({ code: "NOT_FOUND", message: "Version not found" });
+
+        // Get sprint data for context
+        const { sprints } = await getFullSprintData();
+        const versionSprintIds = (version.sprintIds as string[]) || [];
+        const versionSprints = sprints.filter(s => versionSprintIds.includes(s.id));
+
+        // Get documents for this version
+        const docs = await getDocuments();
+
+        const sprintSummary = versionSprints.map(s => {
+          const totalTasks = s.tasks?.length || 0;
+          const completedTasks = s.tasks?.filter((t: any) => t.status === 'completed').length || 0;
+          const inProgressTasks = s.tasks?.filter((t: any) => t.status === 'in-progress').length || 0;
+          return `${s.id} (${s.name}): ${completedTasks}/${totalTasks} tasks completed, ${inProgressTasks} in-progress, priority: ${s.priority || 'medium'}`;
+        }).join('\n');
+
+        const features = (version.features as string[]) || [];
+
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `You are AEGIS-1, the SONA Collective's strategic analysis engine. You perform deep gap analysis on software versions to identify missing code, tests, documentation, and functionality gaps.
+
+Analyze the version comprehensively across 5 dimensions:
+1. CODE GAPS: Missing implementations, incomplete features, dead code, architectural drift
+2. TEST GAPS: Missing unit tests, integration tests, edge cases, error handling tests
+3. DOCUMENTATION GAPS: Missing docs, outdated docs, missing API docs, missing architecture docs
+4. FUNCTIONALITY GAPS: Planned features not implemented, broken features, UX issues
+5. DEPLOYMENT GAPS: Missing CI/CD, env config, monitoring, error tracking, performance
+
+For each gap, generate a specific, actionable Manus prompt that can be copy-pasted to close the gap.
+Prompts should be detailed, contextual, and reference specific files/components.
+Use neuroscience-inspired prompt engineering: be specific about the desired outcome, provide context, and set clear success criteria.`
+            },
+            {
+              role: "user",
+              content: `Analyze version ${input.versionTag} ("${version.name}") of the SONA project.
+
+Version Description: ${version.description || 'No description'}
+Status: ${version.status || 'planned'}
+Planned Features: ${features.join(', ') || 'None specified'}
+
+Sprints in this version:
+${sprintSummary || 'No sprints assigned'}
+
+Documents available: ${docs.length} documents in library
+
+Provide a thorough gap analysis with actionable prompts to close each gap.`
+            }
+          ],
+          response_format: {
+            type: "json_schema" as const,
+            json_schema: {
+              name: "gap_analysis",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  overallScore: { type: "integer", description: "Overall version completeness score 0-100" },
+                  summary: { type: "string", description: "Executive summary of the gap analysis" },
+                  dimensions: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        name: { type: "string", description: "Dimension name (Code, Tests, Documentation, Functionality, Deployment)" },
+                        score: { type: "integer", description: "Dimension score 0-100" },
+                        gaps: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              title: { type: "string" },
+                              severity: { type: "string", enum: ["critical", "high", "medium", "low"] },
+                              description: { type: "string" },
+                              affectedSprint: { type: ["string", "null"] },
+                              prompt: { type: "string", description: "Detailed Manus prompt to close this gap" },
+                            },
+                            required: ["title", "severity", "description", "affectedSprint", "prompt"],
+                            additionalProperties: false,
+                          }
+                        }
+                      },
+                      required: ["name", "score", "gaps"],
+                      additionalProperties: false,
+                    }
+                  }
+                },
+                required: ["overallScore", "summary", "dimensions"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+
+        const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
+        return analysis;
+      }),
   }),
 
   // ═══════════════════════════════════════════════════════

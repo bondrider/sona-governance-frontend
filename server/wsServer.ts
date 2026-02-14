@@ -5,8 +5,12 @@
  * with Vite HMR WebSocket (which also listens on the same HTTP server).
  *
  * Upgrade routing:
- *   - Requests to /ws → our custom WebSocket server
+ *   - Requests to /api/ws → our custom WebSocket server (production-compatible)
  *   - All other upgrade requests → passed through to Vite HMR
+ *
+ * IMPORTANT: The path MUST be under /api/ because the Manus hosting proxy
+ * only forwards /api/* requests to the Node.js server. Non-API paths are
+ * served as static HTML by Cloudflare, which breaks WebSocket upgrades.
  *
  * Sprint: S10 — Quality, Observability & Hardening
  */
@@ -98,7 +102,7 @@ function broadcastHealth(data: any) {
  * Initialize WebSocket server on the existing HTTP server.
  *
  * Uses `noServer` mode + manual `upgrade` event routing so that:
- *   - Requests with URL path `/ws` are handled by our WS server
+ *   - Requests with URL path `/api/ws` are handled by our WS server
  *   - All other upgrade requests (e.g., Vite HMR on `/__vite_hmr` or `/`) pass through untouched
  *
  * This eliminates the "failed to connect to websocket" Vite HMR error
@@ -109,13 +113,14 @@ export function initWebSocketServer(httpServer: HttpServer): WebSocketServer {
   // Create WS server in noServer mode — we handle upgrades manually
   wss = new WebSocketServer({ noServer: true });
 
-  console.log("[WS] WebSocket server initialized (noServer mode, path: /ws)");
+  console.log("[WS] WebSocket server initialized (noServer mode, path: /api/ws)");
 
-  // Route upgrade requests: /ws → our server, everything else → Vite HMR
+  // Route upgrade requests: /api/ws → our server, everything else → Vite HMR
+  // MUST use /api/ws path for production compatibility (Manus proxy only forwards /api/* to Node.js)
   httpServer.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
 
-    if (url.pathname === "/ws") {
+    if (url.pathname === "/api/ws") {
       wss!.handleUpgrade(request, socket, head, (ws) => {
         wss!.emit("connection", ws, request);
       });
