@@ -351,3 +351,27 @@ export const taskComments = mysqlTable("task_comments", {
 });
 export type TaskComment = typeof taskComments.$inferSelect;
 export type InsertTaskComment = typeof taskComments.$inferInsert;
+
+/**
+ * Notifications — persists real-time WebSocket notifications to database.
+ * Ensures notification history survives page reloads and is available across sessions.
+ *
+ * Sprint: ST4 — Collaboration & Notifications (T8)
+ *
+ * Design principles:
+ * - Neuroscience: Persistent notifications reduce anxiety of missing updates (FOMO reduction)
+ * - Game Theory: Read/unread state creates engagement loops without overwhelming
+ * - CAS Theory: Notifications as emergent signals from system activity
+ */
+export const notifications = mysqlTable("notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(), // Target user (or 0 for broadcast)
+  type: varchar("type", { length: 64 }).notNull(), // 'comment-created' | 'comment-deleted' | 'task-status-changed'
+  event: varchar("event", { length: 128 }).notNull(), // Human-readable event title
+  data: json("data"), // Full notification payload (sprintId, taskId, userName, etc.)
+  isRead: int("isRead").default(0), // 0 = unread, 1 = read
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;

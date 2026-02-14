@@ -661,3 +661,39 @@
 - [x] Fix vitest version badge test (V0.2.2→V0.2.3)
 - [x] Update VersionChangelog with V0.2.3 entry
 - [ ] Save checkpoint V0.2.3 ALPHA
+
+## V0.2.4 — Notification Persistence + GitHub Sync + Tech Stack Intelligence
+
+### Feature 1: Notification Persistence in DB (ST4-T8)
+- [ ] Create notifications table in drizzle schema (id, userId, type, event, data, read, createdAt)
+- [ ] tRPC endpoints: notifications.list, notifications.markRead, notifications.markAllRead, notifications.getUnreadCount
+- [ ] Persist broadcastNotification events to DB (server-side)
+- [ ] Update useRealtimeNotifications hook to load persisted history on mount
+- [ ] Update NotificationBell to show persisted + live notifications
+
+### Feature 1: Notification Persistence (ST4-T8)
+- [x] Notification persistence in database table (notifications)
+- [x] tRPC endpoints: notifications.list, unreadCount, markRead, markAllRead
+- [x] Persist comment-created, comment-deleted, task-status-changed to DB
+- [x] NotificationBell merges live WS + persistent DB notifications
+
+### Feature 2: GitHub Changelog Sync (ST4-T7)
+- [x] GitHub tags/releases fetching (getTags, getReleases)
+- [x] generateChangelog + getFullChangelog functions
+- [x] github.changelog tRPC endpoint
+
+### Feature 3: Tech Stack Intelligence (ST1)
+- [x] Tech Stack card click → detailed modal with non-technical + technical explanation
+- [x] Modal shows: purpose, what it does, what happens if it stops, cost, limitations
+- [x] "Add Product" button with AI duplicate/overlap detection (ProductSuggestionEngine)
+- [x] AI analyses if existing stack already covers the proposed product's functionality (findSimilarTech)
+- [ ] Store prompt context (like pasted_content.txt) as tech stack knowledge base entries (future)
+- [ ] Questions to user workflow: what to ask, how to store answers, how to modify instructions (future)
+
+### Sprint/Task Updates
+- [x] Update ST4 sprint tasks and progress (50%→70%, T7+T8 completed)
+- [x] Update VersionChangelog with V0.2.4 entry
+
+### Testing & Delivery
+- [x] Write vitest tests for all V0.2.4 features (57 tests passing)
+- [ ] Save checkpoint V0.2.4 ALPHA (pending)

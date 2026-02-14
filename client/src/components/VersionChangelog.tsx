@@ -18,9 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.3-α",
+    version: "V0.2.4-α",
     date: "2026-02-14",
     commitHash: "pending",
+    changes: [
+      "Notification persistence in database (ST4-T8)",
+      "GitHub commit sync with changelog generation (ST4-T7)",
+      "Tech Stack detail modals (non-technical + technical explanations)",
+      "Product Intelligence Engine (duplicate/similar tech detection)",
+      "Tech item: cost, limitations, alternatives, setup instructions",
+      "NotificationBell merges live WS + persistent DB notifications",
+    ],
+  },
+  {
+    version: "V0.2.3-α",
+    date: "2026-02-14",
+    commitHash: "56adc004",
     changes: [
       "Hamburger menu as default navigation (all screen sizes)",
       "WebSocket connection status indicator (WsStatusIndicator)",

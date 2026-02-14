@@ -1,4 +1,4 @@
-import { desc, eq, and, sql } from "drizzle-orm";
+import { desc, eq, and, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -14,6 +14,7 @@ import {
   tasksDynamic, InsertTaskDynamic,
   dailyProgressLog, InsertDailyProgressLog,
   taskComments, InsertTaskComment,
+  notifications, InsertNotification,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -642,4 +643,70 @@ export async function getRecentComments(limit: number = 20) {
     .from(taskComments)
     .orderBy(desc(taskComments.createdAt))
     .limit(limit);
+}
+
+// ==================== Notifications ====================
+
+export async function createNotification(data: InsertNotification) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.insert(notifications).values(data);
+  return result;
+}
+
+export async function createBroadcastNotification(data: Omit<InsertNotification, 'userId'>) {
+  const db = await getDb();
+  if (!db) return null;
+  // userId = 0 means broadcast to all users
+  const result = await db.insert(notifications).values({ ...data, userId: 0 });
+  return result;
+}
+
+export async function getNotifications(userId: number, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(notifications)
+    .where(or(eq(notifications.userId, userId), eq(notifications.userId, 0)))
+    .orderBy(desc(notifications.createdAt))
+    .limit(limit);
+}
+
+export async function getUnreadNotificationCount(userId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  const result = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(notifications)
+    .where(
+      and(
+        or(eq(notifications.userId, userId), eq(notifications.userId, 0)),
+        eq(notifications.isRead, 0)
+      )
+    );
+  return result[0]?.count ?? 0;
+}
+
+export async function markNotificationRead(notificationId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(notifications)
+    .set({ isRead: 1 })
+    .where(eq(notifications.id, notificationId));
+}
+
+export async function markAllNotificationsRead(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(notifications)
+    .set({ isRead: 1 })
+    .where(
+      and(
+        or(eq(notifications.userId, userId), eq(notifications.userId, 0)),
+        eq(notifications.isRead, 0)
+      )
+    );
 }

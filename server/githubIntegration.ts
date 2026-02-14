@@ -321,3 +321,152 @@ export async function validateGitHubToken(): Promise<{ valid: boolean; user: str
     return { valid: false, user: "" };
   }
 }
+
+// ═══════════════════════════════════════════════════════
+// GITHUB TAGS & RELEASES — For changelog sync (ST4-T7)
+// ═══════════════════════════════════════════════════════
+
+export interface GitHubTag {
+  name: string;
+  sha: string;
+  date: string;
+  repo: string;
+}
+
+export interface GitHubRelease {
+  tagName: string;
+  name: string;
+  body: string | null;
+  publishedAt: string;
+  repo: string;
+  url: string;
+}
+
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  commitHash: string;
+  repo: string;
+  commits: GitHubCommit[];
+  releaseNotes: string | null;
+}
+
+export async function getTags(owner: string, repo: string): Promise<GitHubTag[]> {
+  try {
+    const data = await fetchJSON<any[]>(`${GITHUB_API}/repos/${owner}/${repo}/tags?per_page=20`);
+    return data.map((t: any) => ({
+      name: t.name,
+      sha: t.commit.sha.slice(0, 8),
+      date: '', // Tags don't have dates directly, need commit info
+      repo: `${owner}/${repo}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getReleases(owner: string, repo: string): Promise<GitHubRelease[]> {
+  try {
+    const data = await fetchJSON<any[]>(`${GITHUB_API}/repos/${owner}/${repo}/releases?per_page=20`);
+    return data.map((r: any) => ({
+      tagName: r.tag_name,
+      name: r.name || r.tag_name,
+      body: r.body?.slice(0, 2000) || null,
+      publishedAt: r.published_at,
+      repo: `${owner}/${repo}`,
+      url: r.html_url,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Generate changelog entries by grouping commits between tags/releases.
+ * Falls back to grouping by date if no tags exist.
+ */
+export async function generateChangelog(owner: string, repo: string): Promise<ChangelogEntry[]> {
+  const [commits, releases] = await Promise.all([
+    getRecentCommits(owner, repo, 100),
+    getReleases(owner, repo),
+  ]);
+
+  const entries: ChangelogEntry[] = [];
+
+  if (releases.length > 0) {
+    // Group commits by release dates
+    const sortedReleases = [...releases].sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+
+    for (let i = 0; i < sortedReleases.length; i++) {
+      const release = sortedReleases[i];
+      const releaseDate = new Date(release.publishedAt).getTime();
+      const prevReleaseDate = i + 1 < sortedReleases.length
+        ? new Date(sortedReleases[i + 1].publishedAt).getTime()
+        : 0;
+
+      const releaseCommits = commits.filter(c => {
+        const commitDate = new Date(c.date).getTime();
+        return commitDate <= releaseDate && commitDate > prevReleaseDate;
+      });
+
+      entries.push({
+        version: release.tagName,
+        date: new Date(release.publishedAt).toISOString().split('T')[0],
+        commitHash: releaseCommits[0]?.sha || '',
+        repo: release.repo,
+        commits: releaseCommits,
+        releaseNotes: release.body,
+      });
+    }
+  } else {
+    // No releases — group commits by week
+    const weekGroups: Record<string, GitHubCommit[]> = {};
+    for (const commit of commits) {
+      const d = new Date(commit.date);
+      const weekStart = new Date(d);
+      weekStart.setDate(d.getDate() - d.getDay());
+      const key = weekStart.toISOString().split('T')[0];
+      if (!weekGroups[key]) weekGroups[key] = [];
+      weekGroups[key].push(commit);
+    }
+
+    const sortedWeeks = Object.entries(weekGroups).sort(
+      (a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime()
+    );
+
+    for (const [weekDate, weekCommits] of sortedWeeks) {
+      entries.push({
+        version: `Week of ${weekDate}`,
+        date: weekDate,
+        commitHash: weekCommits[0]?.sha || '',
+        repo: `${owner}/${repo}`,
+        commits: weekCommits,
+        releaseNotes: null,
+      });
+    }
+  }
+
+  return entries;
+}
+
+/**
+ * Get full changelog across all tracked repos.
+ */
+export async function getFullChangelog(): Promise<ChangelogEntry[]> {
+  const results = await Promise.allSettled(
+    REPOS.map(({ owner, repo }) => generateChangelog(owner, repo))
+  );
+
+  const allEntries: ChangelogEntry[] = [];
+  for (const result of results) {
+    if (result.status === 'fulfilled') {
+      allEntries.push(...result.value);
+    }
+  }
+
+  // Sort by date descending
+  allEntries.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  return allEntries;
+}

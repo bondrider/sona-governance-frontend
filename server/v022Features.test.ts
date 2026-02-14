@@ -59,9 +59,10 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
     it("comments.delete mutation broadcasts notification", () => {
       const content = fs.readFileSync(path.join(ROOT, "server/routers.ts"), "utf-8");
       const deleteSection = content.lastIndexOf("delete: protectedProcedure");
-      const deleteCode = content.slice(deleteSection, deleteSection + 800);
+      const endSection = content.indexOf("notifications: router", deleteSection);
+      const deleteCode = content.slice(deleteSection, endSection);
       expect(deleteCode).toContain("broadcastNotification");
-      expect(deleteCode).toContain("'comment-deleted'");
+      expect(deleteCode).toContain("comment-deleted");
     });
 
     it("taskStatus.update mutation broadcasts notification", () => {
@@ -160,8 +161,8 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
         path.join(ROOT, "client/src/components/NotificationBell.tsx"),
         "utf-8"
       );
-      expect(content).toContain("unreadCount");
-      expect(content).toMatch(/unreadCount > 0/);
+      expect(content).toContain("totalUnread");
+      expect(content).toMatch(/totalUnread > 0/);
     });
 
     it("has dropdown with notification list", () => {
@@ -169,7 +170,7 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
         path.join(ROOT, "client/src/components/NotificationBell.tsx"),
         "utf-8"
       );
-      expect(content).toContain("notifications.map");
+      expect(content).toContain("mergedNotifications.map");
       expect(content).toContain("isOpen");
     });
 
@@ -179,8 +180,8 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
         "utf-8"
       );
       expect(content).toContain("markAllRead");
-      expect(content).toContain("clearAll");
-      expect(content).toContain("Clear all");
+      expect(content).toContain("clearLive");
+      expect(content).toContain("Clear");
     });
 
     it("links to /activity page", () => {
@@ -302,12 +303,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("Home.tsx shows V0.2.3-α badge", () => {
+    it("Home.tsx shows V0.2.4-α badge", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/pages/Home.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.3-α");
+      expect(content).toContain("V0.2.4-α");
     });
   });
 });

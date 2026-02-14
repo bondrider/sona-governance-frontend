@@ -20,6 +20,7 @@ import {
   saveDailyProgress, getDailyProgressHistory, getLatestDailyProgress,
   getFullSprintData,
   getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
+  createBroadcastNotification, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./wsServer";
@@ -190,6 +191,9 @@ export const appRouter = router({
       state: z.enum(['open', 'closed', 'all']).default('all'),
     })).query(async ({ input }) => {
       return ghIntegration.getPullRequests(input.owner, input.repo, input.state);
+    }),
+    changelog: publicProcedure.query(async () => {
+      return ghIntegration.getFullChangelog();
     }),
   }),
 
@@ -757,16 +761,20 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
         updatedBy: (ctx as any)?.user?.name || 'anonymous',
       });
       // Broadcast real-time notification
-      broadcastNotification({
+      const notifPayload = {
+        sprintId: input.sprintId,
+        taskId: input.taskId,
+        userName: (ctx as any)?.user?.name || 'anonymous',
+        newStatus: input.status,
+        previousStatus: input.previousStatus,
+        timestamp: Date.now(),
+      };
+      broadcastNotification({ type: 'task-status-changed', payload: notifPayload });
+      // Persist to DB
+      await createBroadcastNotification({
         type: 'task-status-changed',
-        payload: {
-          sprintId: input.sprintId,
-          taskId: input.taskId,
-          userName: (ctx as any)?.user?.name || 'anonymous',
-          newStatus: input.status,
-          previousStatus: input.previousStatus,
-          timestamp: Date.now(),
-        },
+        event: `Task ${input.taskId} → ${input.status}`,
+        data: notifPayload,
       });
       return { success: true, taskId: input.taskId, newStatus: input.status };
     }),
@@ -2806,15 +2814,19 @@ Analyze and return JSON:
           content: input.content,
         });
         // Broadcast real-time notification
-        broadcastNotification({
+        const commentPayload = {
+          sprintId: input.sprintId,
+          taskId: input.taskId,
+          userName: ctx.user.name || 'Anonymous',
+          content: input.content.slice(0, 100),
+          timestamp: Date.now(),
+        };
+        broadcastNotification({ type: 'comment-created', payload: commentPayload });
+        // Persist to DB
+        await createBroadcastNotification({
           type: 'comment-created',
-          payload: {
-            sprintId: input.sprintId,
-            taskId: input.taskId,
-            userName: ctx.user.name || 'Anonymous',
-            content: input.content.slice(0, 100),
-            timestamp: Date.now(),
-          },
+          event: `New comment on ${input.taskId} by ${ctx.user.name || 'Anonymous'}`,
+          data: commentPayload,
         });
         return comment;
       }),
@@ -2830,17 +2842,51 @@ Analyze and return JSON:
         }
         await deleteComment(input.commentId);
         // Broadcast real-time notification
-        broadcastNotification({
+        const deletePayload = {
+          sprintId: comment.sprintId,
+          taskId: comment.taskId,
+          userName: ctx.user.name || 'Anonymous',
+          timestamp: Date.now(),
+        };
+        broadcastNotification({ type: 'comment-deleted', payload: deletePayload });
+        // Persist to DB
+        await createBroadcastNotification({
           type: 'comment-deleted',
-          payload: {
-            sprintId: comment.sprintId,
-            taskId: comment.taskId,
-            userName: ctx.user.name || 'Anonymous',
-            timestamp: Date.now(),
-          },
+          event: `Comment deleted on ${comment.taskId}`,
+          data: deletePayload,
         });
         return { success: true };
       }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // NOTIFICATIONS — Persistent notification history (ST4-T8)
+  // ═══════════════════════════════════════════════════════
+  notifications: router({
+    list: protectedProcedure.input(z.object({
+      limit: z.number().optional().default(50),
+    }).optional()).query(async ({ ctx, input }) => {
+      const userId = (ctx as any).user?.id ?? 0;
+      return getNotifications(userId, input?.limit ?? 50);
+    }),
+
+    unreadCount: protectedProcedure.query(async ({ ctx }) => {
+      const userId = (ctx as any).user?.id ?? 0;
+      return { count: await getUnreadNotificationCount(userId) };
+    }),
+
+    markRead: protectedProcedure.input(z.object({
+      notificationId: z.number(),
+    })).mutation(async ({ input }) => {
+      await markNotificationRead(input.notificationId);
+      return { success: true };
+    }),
+
+    markAllRead: protectedProcedure.mutation(async ({ ctx }) => {
+      const userId = (ctx as any).user?.id ?? 0;
+      await markAllNotificationsRead(userId);
+      return { success: true };
+    }),
   }),
 
   // ═══════════════════════════════════════════════════════

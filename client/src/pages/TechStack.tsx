@@ -12,13 +12,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 import { getWarningForTechItem, type WarningDescription } from "@/lib/warningDescriptions";
+import { getTechDetail, findSimilarTech, type TechDetailDescription } from "@/lib/techDetailDescriptions";
 import {
   Activity, ArrowLeft, Brain, CheckCircle2, AlertTriangle, XCircle,
   Package, Server, Database, Globe, Cpu, Shield, Layers, Loader2,
   RefreshCw, Plus, ExternalLink, Lightbulb, TrendingUp, Clock,
-  Boxes, Code2, Wrench, Zap, Search, Copy, Check, Info
+  Boxes, Code2, Wrench, Zap, Search, Copy, Check, Info,
+  DollarSign, Ban, ArrowRightLeft, FileText, ChevronRight, Sparkles, CircleAlert
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 
@@ -253,7 +255,154 @@ function WarningPopup({ item }: { item: TechItem }) {
 }
 
 // ═══════════════════════════════════════════════════════
-// TECH ITEM CARD (with warning popup)
+// TECH DETAIL MODAL
+// ═══════════════════════════════════════════════════════
+
+function TechDetailModal({ item, detail }: { item: TechItem; detail: TechDetailDescription }) {
+  const [activeTab, setActiveTab] = useState<'simple' | 'tech'>('simple');
+  const cat = categoryConfig[item.category] || categoryConfig['library'];
+  const status = statusConfig[item.status];
+  const CatIcon = cat.icon;
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", cat.color === 'text-blue-400' ? 'bg-blue-500/10' : cat.color === 'text-purple-400' ? 'bg-purple-500/10' : cat.color === 'text-cyan-400' ? 'bg-cyan-500/10' : cat.color === 'text-green-400' ? 'bg-green-500/10' : cat.color === 'text-pink-400' ? 'bg-pink-500/10' : cat.color === 'text-amber-400' ? 'bg-amber-500/10' : 'bg-orange-500/10')}>
+          <CatIcon className={cn("w-5 h-5", cat.color)} />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-display font-bold text-lg">{item.name}</span>
+            {item.version && <Badge variant="outline" className="text-[10px] font-mono border-white/10">{item.version}</Badge>}
+          </div>
+          <p className="text-xs text-muted-foreground">{cat.label} · {status.label}</p>
+        </div>
+      </div>
+
+      {/* Purpose */}
+      <div className="glass-panel rounded-lg p-3">
+        <h4 className="text-xs font-bold text-primary flex items-center gap-1.5 mb-1">
+          <Sparkles className="w-3.5 h-3.5" />
+          Purpose
+        </h4>
+        <p className="text-sm text-foreground">{detail.purpose}</p>
+      </div>
+
+      {/* Tab Switcher: Simple / Technical */}
+      <div className="flex border-b border-white/10">
+        <button
+          onClick={() => setActiveTab('simple')}
+          className={cn(
+            "flex-1 py-2 text-xs font-medium transition-colors",
+            activeTab === 'simple' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <Info className="w-3 h-3 inline mr-1" />
+          Non-Technical
+        </button>
+        <button
+          onClick={() => setActiveTab('tech')}
+          className={cn(
+            "flex-1 py-2 text-xs font-medium transition-colors",
+            activeTab === 'tech' ? 'text-cyan-400 border-b-2 border-cyan-400 bg-cyan-500/5' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <Code2 className="w-3 h-3 inline mr-1" />
+          Technical
+        </button>
+      </div>
+
+      <div className="p-1">
+        {activeTab === 'simple' ? (
+          <p className="text-sm text-muted-foreground leading-relaxed">{detail.nonTechExplanation}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground leading-relaxed font-mono">{detail.techExplanation}</p>
+        )}
+      </div>
+
+      {/* Cost Info */}
+      <div className="glass-panel rounded-lg p-3">
+        <h4 className="text-xs font-bold text-green-400 flex items-center gap-1.5 mb-1">
+          <DollarSign className="w-3.5 h-3.5" />
+          Cost
+        </h4>
+        <p className="text-sm text-muted-foreground">{detail.costInfo}</p>
+      </div>
+
+      {/* Limitations */}
+      <div className="glass-panel rounded-lg p-3">
+        <h4 className="text-xs font-bold text-amber-400 flex items-center gap-1.5 mb-2">
+          <CircleAlert className="w-3.5 h-3.5" />
+          Limitations
+        </h4>
+        <ul className="space-y-1">
+          {detail.limitations.map((lim, i) => (
+            <li key={i} className="text-xs text-muted-foreground flex items-start gap-2">
+              <Ban className="w-3 h-3 text-amber-400/60 mt-0.5 shrink-0" />
+              {lim}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* What Happens If Stopped */}
+      <div className="glass-panel rounded-lg p-3 border border-red-500/20">
+        <h4 className="text-xs font-bold text-red-400 flex items-center gap-1.5 mb-1">
+          <XCircle className="w-3.5 h-3.5" />
+          If Stopped / Removed
+        </h4>
+        <p className="text-sm text-muted-foreground">{detail.ifStopped}</p>
+      </div>
+
+      {/* Alternatives */}
+      <div className="glass-panel rounded-lg p-3">
+        <h4 className="text-xs font-bold text-blue-400 flex items-center gap-1.5 mb-2">
+          <ArrowRightLeft className="w-3.5 h-3.5" />
+          Alternatives
+        </h4>
+        <div className="flex flex-wrap gap-1.5">
+          {detail.alternatives.map((alt, i) => (
+            <Badge key={i} variant="outline" className="text-[10px] border-blue-500/20 text-blue-400">{alt}</Badge>
+          ))}
+        </div>
+      </div>
+
+      {/* Setup Instructions (if available) */}
+      {detail.setupInstructions && (
+        <div className="glass-panel rounded-lg p-3">
+          <h4 className="text-xs font-bold text-purple-400 flex items-center gap-1.5 mb-2">
+            <FileText className="w-3.5 h-3.5" />
+            Setup Instructions
+          </h4>
+          <ScrollArea className="max-h-48">
+            <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">{detail.setupInstructions}</pre>
+          </ScrollArea>
+        </div>
+      )}
+
+      {/* Related Sprints & Docs */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {item.relatedSprints?.map(s => (
+          <Link key={s} href={`/sprint/${s}`}>
+            <Badge variant="outline" className="text-[10px] border-primary/30 text-primary cursor-pointer hover:bg-primary/10">{s}</Badge>
+          </Link>
+        ))}
+        {item.url && (
+          <a href={item.url} target="_blank" rel="noopener noreferrer">
+            <Badge variant="outline" className="text-[10px] border-white/10 text-muted-foreground hover:text-primary cursor-pointer">
+              <ExternalLink className="w-3 h-3 mr-1" />
+              Docs
+            </Badge>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// TECH ITEM CARD (clickable — opens detail modal)
 // ═══════════════════════════════════════════════════════
 
 function TechItemCard({ item }: { item: TechItem }) {
@@ -262,45 +411,28 @@ function TechItemCard({ item }: { item: TechItem }) {
   const risk = riskConfig[item.risk || 'low'];
   const CatIcon = cat.icon;
   const StatusIcon = status.icon;
+  const detail = getTechDetail(item.id);
 
-  return (
-    <Card className="glass-card overflow-hidden group hover:border-primary/30 transition-all">
+  const cardContent = (
+    <Card className={cn("glass-card overflow-hidden group hover:border-primary/30 transition-all", detail && "cursor-pointer")}>
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger><CatIcon className={cn("w-4 h-4", cat.color)} /></TooltipTrigger>
-              <TooltipContent><p className="text-xs">{cat.description}</p></TooltipContent>
-            </Tooltip>
+            <CatIcon className={cn("w-4 h-4", cat.color)} />
             <CardTitle className="text-sm font-display">{item.name}</CardTitle>
             {item.version && (
-              <Tooltip>
-                <TooltipTrigger>
-                  <Badge variant="outline" className="text-[10px] h-5 font-mono border-white/10">{item.version}</Badge>
-                </TooltipTrigger>
-                <TooltipContent><p className="text-xs">Current version deployed in the SONA Collective</p></TooltipContent>
-              </Tooltip>
+              <Badge variant="outline" className="text-[10px] h-5 font-mono border-white/10">{item.version}</Badge>
             )}
           </div>
           <div className="flex items-center gap-1.5">
-            <Tooltip>
-              <TooltipTrigger>
-                <Badge variant="outline" className={cn("text-[10px] h-5", status.color, status.bgColor)}>
-                  <StatusIcon className="w-3 h-3 mr-0.5" />
-                  {status.label}
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent><p className="text-xs">{status.description}</p></TooltipContent>
-            </Tooltip>
+            <Badge variant="outline" className={cn("text-[10px] h-5", status.color, status.bgColor)}>
+              <StatusIcon className="w-3 h-3 mr-0.5" />
+              {status.label}
+            </Badge>
             {item.risk && item.risk !== 'low' && (
-              <Tooltip>
-                <TooltipTrigger>
-                  <Badge variant="outline" className={cn("text-[10px] h-5", risk.color, risk.bgColor)}>
-                    {item.risk.toUpperCase()} RISK
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent><p className="text-xs">{risk.description}</p></TooltipContent>
-              </Tooltip>
+              <Badge variant="outline" className={cn("text-[10px] h-5", risk.color, risk.bgColor)}>
+                {item.risk.toUpperCase()} RISK
+              </Badge>
             )}
           </div>
         </div>
@@ -312,38 +444,43 @@ function TechItemCard({ item }: { item: TechItem }) {
           <p className="text-xs text-amber-400/80 italic">{item.notes}</p>
         )}
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {item.repo && (
-            <Tooltip>
-              <TooltipTrigger>
-                <Badge variant="outline" className="text-[9px] h-4 border-white/10 text-muted-foreground">{item.repo}</Badge>
-              </TooltipTrigger>
-              <TooltipContent><p className="text-xs">Repository where this technology is used</p></TooltipContent>
-            </Tooltip>
-          )}
-          {item.relatedSprints?.map(s => (
-            <Tooltip key={s}>
-              <TooltipTrigger asChild>
-                <Link href={`/sprint/${s}`}>
-                  <Badge variant="outline" className="text-[9px] h-4 border-primary/30 text-primary cursor-pointer hover:bg-primary/10">{s}</Badge>
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent><p className="text-xs">Sprint that addresses issues with this technology</p></TooltipContent>
-            </Tooltip>
-          ))}
-          {item.url && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary">
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent><p className="text-xs">Open official documentation in a new tab</p></TooltipContent>
-            </Tooltip>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 flex-wrap">
+            {item.repo && (
+              <Badge variant="outline" className="text-[9px] h-4 border-white/10 text-muted-foreground">{item.repo}</Badge>
+            )}
+            {item.relatedSprints?.map(s => (
+              <Badge key={s} variant="outline" className="text-[9px] h-4 border-primary/30 text-primary">{s}</Badge>
+            ))}
+            {item.url && (
+              <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary" onClick={e => e.stopPropagation()}>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+          {detail && (
+            <ChevronRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
           )}
         </div>
       </CardContent>
     </Card>
+  );
+
+  if (!detail) return cardContent;
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        {cardContent}
+      </DialogTrigger>
+      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-background border-white/10">
+        <DialogHeader>
+          <DialogTitle className="sr-only">{item.name} Details</DialogTitle>
+          <DialogDescription className="sr-only">Detailed information about {item.name}</DialogDescription>
+        </DialogHeader>
+        <TechDetailModal item={item} detail={detail} />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -730,6 +867,108 @@ function AIStackAnalysis() {
 }
 
 // ═══════════════════════════════════════════════════════
+// PRODUCT SUGGESTION ENGINE
+// ═══════════════════════════════════════════════════════
+
+function ProductSuggestionEngine() {
+  const [query, setQuery] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+
+  const suggestions = useMemo(() => {
+    if (!query || query.length < 2) return [];
+    return findSimilarTech(query, techStack);
+  }, [query]);
+
+  if (!isOpen) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setIsOpen(true)}
+        className="border-dashed border-primary/30 text-primary hover:bg-primary/10 w-full"
+      >
+        <Plus className="w-4 h-4 mr-2" />
+        Add / Check Product
+      </Button>
+    );
+  }
+
+  return (
+    <div className="glass-panel rounded-lg p-4 space-y-3 border border-primary/20">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-display font-bold flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          Product Intelligence Engine
+        </h4>
+        <Button variant="ghost" size="sm" onClick={() => { setIsOpen(false); setQuery(''); }} className="h-7 text-xs text-muted-foreground">
+          Close
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Describe the product or capability you want to add. The engine will check if something equivalent already exists in the stack.
+      </p>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          placeholder="e.g. music generation AI, voice synthesis, payment processing..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-9 bg-muted/30 border-white/10"
+          autoFocus
+        />
+      </div>
+
+      {suggestions.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-xs font-bold text-amber-400">Similar technologies already in stack:</span>
+          </div>
+          {suggestions.map(s => {
+            const detail = getTechDetail(s.id);
+            return (
+              <div key={s.id} className={cn(
+                "glass-panel rounded-lg p-3 flex items-start gap-3",
+                s.similarity === 'high' ? 'border border-amber-500/30' : s.similarity === 'medium' ? 'border border-yellow-500/20' : 'border border-white/5'
+              )}>
+                <Badge variant="outline" className={cn(
+                  "text-[9px] shrink-0 mt-0.5",
+                  s.similarity === 'high' ? 'text-amber-400 bg-amber-500/10' : s.similarity === 'medium' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400 bg-gray-500/10'
+                )}>
+                  {s.similarity}
+                </Badge>
+                <div className="flex-1">
+                  <span className="text-sm font-medium text-foreground">{s.name}</span>
+                  <p className="text-xs text-muted-foreground mt-0.5">{s.description}</p>
+                  {detail && (
+                    <p className="text-[10px] text-primary/70 mt-1 italic">{detail.purpose}</p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <p className="text-[10px] text-muted-foreground italic">
+            Review the matches above before adding a new product. If none match your needs, proceed with the AI Analysis tab for a full integration impact assessment.
+          </p>
+        </div>
+      )}
+
+      {query.length >= 2 && suggestions.length === 0 && (
+        <div className="glass-panel rounded-lg p-3 border border-green-500/20">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-3.5 h-3.5 text-green-400" />
+            <span className="text-xs font-bold text-green-400">No similar technology found in the stack</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            This appears to be a new capability. Use the <strong>AI Analysis</strong> tab to run a full integration impact assessment before adding it.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
 // MAIN TECH STACK PAGE
 // ═══════════════════════════════════════════════════════
 
@@ -907,6 +1146,9 @@ export default function TechStack() {
                 })}
               </div>
             </div>
+
+            {/* Product Suggestion Engine */}
+            <ProductSuggestionEngine />
 
             {/* Tech Items Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
