@@ -1,0 +1,164 @@
+{
+  "query": "SELECT taskId, sprintId, status, updatedBy, updatedAt FROM task_status_overrides ORDER BY sprintId, taskId;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT taskId, sprintId, status, updatedBy, updatedAt FROM task_status_overrides ORDER BY sprintId, taskId;",
+  "rows": [
+    {
+      "taskId": "S1-T1",
+      "sprintId": "S1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S1-T2",
+      "sprintId": "S1",
+      "status": "in-progress",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T10",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T11",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T12",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T13",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T6",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T7",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T8",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S10-T9",
+      "sprintId": "S10",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "S12-T8",
+      "sprintId": "S12",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T1",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T10",
+      "sprintId": "ST1",
+      "status": "in-progress",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T2",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T3",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T4",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T5",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T6",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST1-T7",
+      "sprintId": "ST1",
+      "status": "completed",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST2-T6",
+      "sprintId": "ST2",
+      "status": "in-progress",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST3-T6",
+      "sprintId": "ST3",
+      "status": "in-progress",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    },
+    {
+      "taskId": "ST4-T6",
+      "sprintId": "ST4",
+      "status": "in-progress",
+      "updatedBy": "Manus",
+      "updatedAt": "2026-02-14 07:08:01"
+    }
+  ],
+  "messages": [],
+  "stdout": "taskId\tsprintId\tstatus\tupdatedBy\tupdatedAt\nS1-T1\tS1\tcompleted\tManus\t2026-02-14 07:08:01\nS1-T2\tS1\tin-progress\tManus\t2026-02-14 07:08:01\nS10-T10\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T11\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T12\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T13\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T6\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T7\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T8\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS10-T9\tS10\tcompleted\tManus\t2026-02-14 07:08:01\nS12-T8\tS12\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T1\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T10\tST1\tin-progress\tManus\t2026-02-14 07:08:01\nST1-T2\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T3\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T4\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T5\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T6\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST1-T7\tST1\tcompleted\tManus\t2026-02-14 07:08:01\nST2-T6\tST2\tin-progress\tManus\t2026-02-14 07:08:01\nST3-T6\tST3\tin-progress\tManus\t2026-02-14 07:08:01\nST4-T6\tST4\tin-progress\tManus\t2026-02-14 07:08:01\n",
+  "stderr": "",
+  "execution_time_ms": 351
+}

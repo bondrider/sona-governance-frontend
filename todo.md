@@ -377,8 +377,8 @@
 - [x] Verified /api/health: Status=degraded (memory only), 38 active agents, 38 healthy, 0 unhealthy
 - [x] Note: totalTasksProcessed=0 is expected — agents are healthy but no tasks dispatched yet (requires Maestro task routing)
 - [x] Commits pushed to bondrider/sonamusic: a71195d (port fix) + 2b20e51 (name normalization)
-- [ ] Remaining: HTTP 405 on checkPendingTasks (getMyAssignedTasks called with POST instead of GET) — non-blocking, agents still receive tasks via Redis events
-- [ ] Remaining: Overall status 'degraded' due to memory component — requires Railway memory limit increase to 512MB
+- [x] FIXED: HTTP 405 on checkPendingTasks — commit 14b8c5d (POST→GET for tRPC query)
+- [x] FIXED: Memory health check thresholds adjusted — absolute thresholds (74MB/512MB = 14.5%), commit b7a8589
 
 ## P0 Follow-up — HTTP 405 Fix + Maestro Pipeline Validation
 - [x] Fix HTTP 405 on checkPendingTasks — AgentWorkLoop calls getMyAssignedTasks with POST instead of GET (tRPC query requires GET) — commit 14b8c5d
@@ -400,8 +400,17 @@
 - [x] Known limitation: DB schema lacks inputData column — S10-T15
 
 ## Follow-up Actions — Data Sync & Infrastructure (2026-02-14)
-- [ ] Re-publish Sprint Tracker to reflect latest sprint data (S10-T8 to T15, S12-T9/T10 completions)
+- [x] Sprint data synced via database overrides (22 records in task_status_overrides) — no re-publish needed for status changes
 - [x] Request new Railway API Token — new token "SONA Manus Integration" (****-e7fb) validated, projects query returns SONAMUSIC
 - [x] Verify Railway /api/health — HEALTHY, 38/38 agents, 4/4 components, heap 77MB/512MB (15%), uptime 291h
 - [x] Update CONTEXT_INSTRUCTION.md v1.1 — added Railway domain web-production-d93a.up.railway.app + project/service/env IDs
-- [ ] Confirm published site shows correct sprint progress (S10: 65%, S12: 20%) — BLOCKED: requires user to click Publish button
+- [x] Confirmed: Published site shows S10: 65%, S12 updated, 17/113 tasks done, 22 DB overrides badge — all LIVE via database
+
+## Homepage Responsiveness & Dynamic Data (2026-02-14)
+- [x] Fixed homepage hero section layout — responsive grid, text wrapping, stats badges
+- [x] Fixed KPI cards grid — responsive breakpoints for mobile/tablet/desktop
+- [x] Fixed navigation bar — hamburger menu with slide-out panel on mobile
+- [x] Ensured minimum font sizes across all breakpoints
+- [x] Updated CONTEXT_INSTRUCTION.md v2.0 — 2 environments, dynamic DB rules, explicit update methods (commit e060227)
+- [x] Migrated 22 task status overrides to production DB — hybrid model: static definitions + dynamic overrides
+- [x] Context instruction v2.0 includes dynamic DB requirement — Manus updates production via tRPC/SQL, not code edits
