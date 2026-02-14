@@ -386,3 +386,15 @@
 - [x] Dispatch first test task via Maestro — Task #1870002 COMPLETED in 2.7s (PENDING→COMPLETED via Redis event)
 - [x] Update S10-T6 status — memory health check fixed with absolute thresholds (74MB/512MB = 14.5% healthy), commit b7a8589
 - [x] Update Sprint Tracker with pipeline validation results — S10-T6 completed, S12-T8 completed, overall status: HEALTHY
+
+## Multi-Agent Delegation UAT — Song Concept Creation
+- [x] Analyze Maestro delegation architecture (squad templates, cell routing, sub-task creation)
+- [x] Design comprehensive song concept prompt that exercises all 5 cells
+- [x] Dispatch multi-cell task to Maestro and monitor delegation chain — Task #1870004 (5-phase plan, 7 agents, 4 cells)
+- [x] Validate lyrics output from CREATIVE cell — Lyricist generated complete Portuguese lyrics "Saudade Digital" (Task #1870006)
+- [x] Validate style/genre from ANALYTICAL cell — StyleArchitect completed genre analysis (Task #1870008), output generic (needs prompt tuning)
+- [x] Execute UAT proof: 3 bugs fixed (HTTP 405, event bus topic mismatch, delegation payload format)
+- [x] Mapped to S10 (Quality, Observability & Hardening) — tasks S10-T8 through S10-T15
+- [x] UAT report committed: docs/investigations/multi_agent_delegation_uat_report.md (commit f489a53)
+- [x] Known limitation: Maestro delegates Phase 1 only (sequential phases not implemented) — S10-T14
+- [x] Known limitation: DB schema lacks inputData column — S10-T15

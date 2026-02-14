@@ -214,7 +214,7 @@ export const sprints: Sprint[] = [
     focus: 'Full UAT, OpenTelemetry distributed tracing, security audit, and governance quorum rules',
     gapsResolved: ['Insight-3', 'Insight-4'],
     status: 'planned',
-    progress: 0,
+    progress: 65,
     horizon: 'evolution',
     priority: 'high',
     dependencies: ['S8'],
@@ -226,6 +226,14 @@ export const sprints: Sprint[] = [
       { id: 'S10-T5', title: 'Implement quorum rules for governance voting (min 50% cell participation)', status: 'pending', source: 'Insight-4' },
       { id: 'S10-T6', title: 'Memory health monitoring fixed — V8 heap limit 512MB, absolute thresholds (not percentage), Railway Pro Plan 32GB available. False-positive degraded status resolved (74MB/512MB = 14.5% healthy)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
       { id: 'S10-T7', title: 'Reduce memory monitor log verbosity — interval 60s→300s, CRITICAL cooldown 15min, WARNING suppression after 3 (commit da496bc, deployed)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
+      { id: 'S10-T8', title: 'Fix HTTP 405 on checkPendingTasks — AgentWorkLoop POST→GET for tRPC query (commit 14b8c5d)', status: 'completed', assignee: 'Manus', source: 'Agent-Audit-v2' },
+      { id: 'S10-T9', title: 'Fix event bus topic mismatch — AGENT_TOPIC_ALIASES + resolveAgentTopic() for 5 agents (commit a26e2dc)', status: 'completed', assignee: 'Manus', source: 'Agent-Audit-v2' },
+      { id: 'S10-T10', title: 'Fix delegation payload format — delegateToAgents now sends {taskId, title, objective, priority} (commit a26e2dc)', status: 'completed', assignee: 'Manus', source: 'Agent-Audit-v2' },
+      { id: 'S10-T11', title: 'UAT: Multi-agent delegation via Maestro — LLM decomposes tasks into 5-phase plans, delegates to EmotionArchitect + StyleArchitect (confirmed via Railway logs)', status: 'completed', assignee: 'Manus', source: 'UAT-Delegation' },
+      { id: 'S10-T12', title: 'UAT: Lyricist generates complete Portuguese lyrics — Saudade Digital (2 verses, pre-chorus, chorus, bridge, outro with Kriolu elements)', status: 'completed', assignee: 'Manus', source: 'UAT-Delegation' },
+      { id: 'S10-T13', title: 'UAT: StyleArchitect genre analysis functional — output generic (pop/electronic), needs prompt engineering for fusion genres', status: 'completed', assignee: 'Manus', source: 'UAT-Delegation' },
+      { id: 'S10-T14', title: 'Known limitation: Maestro only delegates Phase 1 tasks, sequential phase execution not yet implemented', status: 'pending', source: 'UAT-Delegation' },
+      { id: 'S10-T15', title: 'Known limitation: DB schema lacks inputData column — task metadata lost between createTask and agent processing', status: 'pending', source: 'UAT-Delegation' },
     ]
   },
   {
