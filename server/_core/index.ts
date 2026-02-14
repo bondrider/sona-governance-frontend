@@ -59,7 +59,8 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  // Initialize WebSocket server before listening
+  // Initialize WebSocket server AFTER Vite setup.
+  // Use noServer mode + manual upgrade routing to avoid conflicts with Vite HMR WebSocket.
   initWebSocketServer(server);
 
   server.listen(port, () => {

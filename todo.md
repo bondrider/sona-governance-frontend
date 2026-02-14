@@ -610,5 +610,8 @@
 - [x] Write vitest tests for V0.2.2 features (31 tests, all passing)
 - [x] Update VersionChangelog with V0.2.2 entry + V0.2.1 commit hash
 - [x] Update version badge to V0.2.2-α
-- [ ] Save checkpoint V0.2.2 ALPHA
+- [x] Save checkpoint V0.2.2 ALPHA (1598f27d)
 - [ ] Update CONTEXT_INSTRUCTION.md
+
+## V0.2.2 Hotfix — Vite HMR WebSocket Connection Error
+- [x] Fix Vite HMR WebSocket failing to connect in proxied environment — switched wsServer.ts to noServer mode with manual upgrade routing

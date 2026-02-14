@@ -1,21 +1,19 @@
 /**
- * WebSocket Server — Real-time Agent Health Broadcasting
+ * WebSocket Server — Agent Health Monitoring + Real-time Notifications
  *
- * Architecture inspired by:
- * - Von Neumann: Event-driven architecture with minimal state
- * - Shannon: Efficient binary framing for low-latency updates
- * - Dijkstra: Clean separation of concerns (polling ↔ broadcasting)
+ * Uses `noServer` mode with manual upgrade routing to avoid conflicts
+ * with Vite HMR WebSocket (which also listens on the same HTTP server).
+ *
+ * Upgrade routing:
+ *   - Requests to /ws → our custom WebSocket server
+ *   - All other upgrade requests → passed through to Vite HMR
  *
  * Sprint: S10 — Quality, Observability & Hardening
- *
- * The server polls Railway /api/health every 30s and broadcasts
- * the result to all connected WebSocket clients. This eliminates
- * N×30s HTTP requests (one per browser tab) and replaces them
- * with 1 server-side poll + N WebSocket pushes.
  */
 
 import { WebSocketServer, WebSocket } from "ws";
-import type { Server as HttpServer } from "http";
+import type { Server as HttpServer, IncomingMessage } from "http";
+import type { Duplex } from "stream";
 
 let wss: WebSocketServer | null = null;
 let healthInterval: ReturnType<typeof setInterval> | null = null;
@@ -98,15 +96,32 @@ function broadcastHealth(data: any) {
 
 /**
  * Initialize WebSocket server on the existing HTTP server.
- * Uses path /ws to avoid conflicts with tRPC and Vite HMR.
+ *
+ * Uses `noServer` mode + manual `upgrade` event routing so that:
+ *   - Requests with URL path `/ws` are handled by our WS server
+ *   - All other upgrade requests (e.g., Vite HMR on `/__vite_hmr` or `/`) pass through untouched
+ *
+ * This eliminates the "failed to connect to websocket" Vite HMR error
+ * that occurs when two WebSocketServer instances both attach to the
+ * same HTTP server via the `server` option.
  */
 export function initWebSocketServer(httpServer: HttpServer): WebSocketServer {
-  wss = new WebSocketServer({
-    server: httpServer,
-    path: "/ws",
-  });
+  // Create WS server in noServer mode — we handle upgrades manually
+  wss = new WebSocketServer({ noServer: true });
 
-  console.log("[WS] WebSocket server initialized on /ws");
+  console.log("[WS] WebSocket server initialized (noServer mode, path: /ws)");
+
+  // Route upgrade requests: /ws → our server, everything else → Vite HMR
+  httpServer.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
+
+    if (url.pathname === "/ws") {
+      wss!.handleUpgrade(request, socket, head, (ws) => {
+        wss!.emit("connection", ws, request);
+      });
+    }
+    // If not /ws, do nothing — let Vite's internal WS server handle it
+  });
 
   wss.on("connection", (ws) => {
     console.log(`[WS] Client connected (total: ${wss!.clients.size})`);
@@ -170,7 +185,7 @@ async function startHealthPolling() {
 }
 
 /**
- * Get the current WebSocket server instance
+ * Get the WebSocket server instance
  */
 export function getWss(): WebSocketServer | null {
   return wss;
