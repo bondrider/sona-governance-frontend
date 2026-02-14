@@ -401,7 +401,7 @@
 
 ## Follow-up Actions — Data Sync & Infrastructure (2026-02-14)
 - [ ] Re-publish Sprint Tracker to reflect latest sprint data (S10-T8 to T15, S12-T9/T10 completions)
-- [ ] Request new Railway API Token (current token expired — returns 401)
-- [ ] Verify Railway /api/health endpoint shows 38/38 healthy agents
-- [ ] Update context instruction (CONTEXT_INSTRUCTION.md) with Railway domain URL
-- [ ] Confirm published site shows correct sprint progress (S10: 65%, S12: 20%)
+- [x] Request new Railway API Token — new token "SONA Manus Integration" (****-e7fb) validated, projects query returns SONAMUSIC
+- [x] Verify Railway /api/health — HEALTHY, 38/38 agents, 4/4 components, heap 77MB/512MB (15%), uptime 291h
+- [x] Update CONTEXT_INSTRUCTION.md v1.1 — added Railway domain web-production-d93a.up.railway.app + project/service/env IDs
+- [ ] Confirm published site shows correct sprint progress (S10: 65%, S12: 20%) — BLOCKED: requires user to click Publish button
