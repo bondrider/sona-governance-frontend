@@ -676,39 +676,23 @@ function ReportsPanel({ sprint, effectiveTasks }: { sprint: Sprint; effectiveTas
 // ═══════════════════════════════════════════════════════
 
 export default function SprintDetail() {
-  const { sprints } = useSprintData();
+  const { sprints, isLoading: sprintsLoading } = useSprintData();
   const params = useParams<{ id: string }>();
-  const sprintId = params.id?.toUpperCase();
+  const sprintId = params.id?.toUpperCase() || '';
   const sprint = sprints.find(s => s.id === sprintId);
 
-  if (!sprint) {
-    return (
-      <div className="min-h-screen flex flex-col bg-background text-foreground">
-        <div className="container py-16 text-center">
-          <h1 className="text-4xl font-display font-bold mb-4">Sprint Not Found</h1>
-          <p className="text-muted-foreground mb-8">Sprint "{sprintId}" does not exist in the SSOT.</p>
-          <Link href="/">
-            <Button variant="outline">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Dashboard
-            </Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
+  // ── ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURN ──
   // ── Task Status Overrides from DB ──
   const overridesQuery = trpc.taskStatus.bySprint.useQuery(
-    { sprintId: sprint.id },
-    { staleTime: 5000 }
+    { sprintId },
+    { staleTime: 5000, enabled: !!sprint }
   );
   const utils = trpc.useUtils();
   const updateStatusMutation = trpc.taskStatus.update.useMutation({
     onMutate: async (variables) => {
-      await utils.taskStatus.bySprint.cancel({ sprintId: sprint.id });
-      const prev = utils.taskStatus.bySprint.getData({ sprintId: sprint.id });
-      utils.taskStatus.bySprint.setData({ sprintId: sprint.id }, (old) => {
+      await utils.taskStatus.bySprint.cancel({ sprintId });
+      const prev = utils.taskStatus.bySprint.getData({ sprintId });
+      utils.taskStatus.bySprint.setData({ sprintId }, (old) => {
         if (!old) return [{ id: 0, taskId: variables.taskId, sprintId: variables.sprintId, status: variables.status, previousStatus: variables.previousStatus || null, updatedAt: new Date(), updatedBy: 'you' }];
         const existing = old.find(o => o.taskId === variables.taskId);
         if (existing) return old.map(o => o.taskId === variables.taskId ? { ...o, status: variables.status, previousStatus: variables.previousStatus || null } : o);
@@ -717,11 +701,11 @@ export default function SprintDetail() {
       return { prev };
     },
     onError: (_err, _vars, context) => {
-      if (context?.prev) utils.taskStatus.bySprint.setData({ sprintId: sprint.id }, context.prev);
+      if (context?.prev) utils.taskStatus.bySprint.setData({ sprintId }, context.prev);
       toast.error('Failed to update task status');
     },
     onSettled: () => {
-      utils.taskStatus.bySprint.invalidate({ sprintId: sprint.id });
+      utils.taskStatus.bySprint.invalidate({ sprintId });
     },
     onSuccess: (data) => {
       toast.success(`Task ${data.taskId} → ${data.newStatus}`);
@@ -730,12 +714,13 @@ export default function SprintDetail() {
 
   // Build effective task list merging SSOT + DB overrides
   const effectiveTasks = useMemo(() => {
+    if (!sprint) return [];
     const overrides = overridesQuery.data || [];
     return sprint.tasks.map(task => {
       const override = overrides.find(o => o.taskId === task.id);
       return override ? { ...task, status: override.status as Task['status'] } : task;
     });
-  }, [sprint.tasks, overridesQuery.data]);
+  }, [sprint, overridesQuery.data]);
 
   // ── Bulk Status Update ──
   const [selectedTasks, setSelectedTasks] = useState<Set<string>>(new Set());
@@ -759,6 +744,7 @@ export default function SprintDetail() {
   }, [effectiveTasks, selectedTasks.size]);
 
   const bulkUpdateStatus = useCallback((newStatus: Task['status']) => {
+    if (!sprint) return;
     const tasksToUpdate = effectiveTasks.filter(t => selectedTasks.has(t.id) && t.status !== newStatus);
     if (tasksToUpdate.length === 0) {
       toast.info('No tasks to update — all selected tasks already have this status.');
@@ -775,7 +761,36 @@ export default function SprintDetail() {
     toast.success(`Bulk update: ${tasksToUpdate.length} tasks → ${newStatus}`);
     setSelectedTasks(new Set());
     setBulkMode(false);
-  }, [effectiveTasks, selectedTasks, sprint.id, updateStatusMutation]);
+  }, [effectiveTasks, selectedTasks, sprint, updateStatusMutation]);
+
+  // ── CONDITIONAL RETURNS AFTER ALL HOOKS ──
+  if (sprintsLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading sprint data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!sprint) {
+    return (
+      <div className="min-h-screen flex flex-col bg-background text-foreground">
+        <div className="container py-16 text-center">
+          <h1 className="text-4xl font-display font-bold mb-4">Sprint Not Found</h1>
+          <p className="text-muted-foreground mb-8">Sprint "{sprintId}" does not exist in the SSOT.</p>
+          <Link href="/">
+            <Button variant="outline">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const horizon = horizonConfig[sprint.horizon];
   const priority = priorityConfig[sprint.priority];

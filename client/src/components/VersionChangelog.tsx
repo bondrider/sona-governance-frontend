@@ -18,9 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.1-α",
+    version: "V0.2.2-α",
     date: "2026-02-14",
     commitHash: "pending",
+    changes: [
+      "Real-time WebSocket notifications (comments + task status)",
+      "NotificationBell component with unread badge in header",
+      "/activity dashboard with unified timeline",
+      "Event filtering (All, Comments, Progress, Live)",
+      "Timeline grouped by date with KPI cards",
+      "E2E/UAT testing: 8 issues found, P0 hooks fix confirmed",
+    ],
+  },
+  {
+    version: "V0.2.1-α",
+    date: "2026-02-14",
+    commitHash: "a5a59bb3",
     changes: [
       "WebSocket real-time updates for /agents (replaces polling)",
       "User authentication with role-based access control",

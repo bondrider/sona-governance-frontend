@@ -11,6 +11,7 @@ import { PromptMetrics } from "@/components/PromptMetrics";
 import { VersionChangelog } from "@/components/VersionChangelog";
 import { DynamicHeroText } from "@/components/DynamicHeroText";
 import { UserMenu } from "@/components/UserMenu";
+import { NotificationBell } from "@/components/NotificationBell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSprintData, type Sprint } from "@/hooks/useSprintData";
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   { href: "/deployments", label: "Deploys", icon: Rocket, color: "hover:text-emerald-400" },
   { href: "/github", label: "Repository", icon: Github, color: "hover:text-foreground" },
   { href: "/agents", label: "Agents", icon: Activity, color: "hover:text-green-400" },
+  { href: "/activity", label: "Activity", icon: Zap, color: "hover:text-purple-400" },
 ];
 
 export default function Home() {
@@ -90,7 +92,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              V0.2.1-α
+              V0.2.2-α
             </Badge>
           </div>
 
@@ -104,6 +106,7 @@ export default function Home() {
                 </Button>
               </Link>
             ))}
+            <NotificationBell />
             <UserMenu />
           </nav>
 

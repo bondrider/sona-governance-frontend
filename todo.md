@@ -560,5 +560,55 @@
 ### Testing & Delivery
 - [x] Write vitest tests for WebSocket, auth guards, and comments CRUD (17 tests, all passing)
 - [x] Update VersionChangelog with V0.2.1 entry + fix V0.2.0/V0.1.9 commit hashes
-- [ ] Save checkpoint V0.2.1 ALPHA
-- [ ] Update CONTEXT_INSTRUCTION.md v2.4
+- [x] Save checkpoint V0.2.1 ALPHA (a5a59bb3)
+- [ ] Update CONTEXT_INSTRUCTION.md v2.4 (next session)
+
+## V0.2.2 ALPHA — E2E/UAT + Real-time Notifications + Activity Dashboard (2026-02-14)
+> Sprint mapping: S10 (Quality & Hardening), ST1 (Tracker Core), ST3 (Dynamic Data)
+
+### Phase 1: E2E/UAT Test — Agent Mode (Simulated Regular User)
+- [x] Navigate Homepage — hero, KPIs, timeline, sprint cards render correctly (8 issues found)
+- [x] Navigate /sprint/:id — P0 CRASH found and FIXED (hooks ordering violation)
+- [x] Navigate /agents — WebSocket initialised, all agents Unknown (no Railway in dev)
+- [x] Navigate /context — Context Keeper works, dropdown contrast improved
+- [x] Navigate /versions — renders correctly, stale counts noted (ISSUE-013)
+- [ ] Navigate /architecture — pending (non-blocking)
+- [ ] Navigate /rebalancing — pending (non-blocking)
+- [ ] Navigate /bucket-list — pending (non-blocking)
+- [ ] Navigate /prompt-history — pending (non-blocking)
+- [ ] Test mobile responsiveness on key pages (partial — homepage verified)
+- [x] Test dropdown contrast fix — VERIFIED, dark theme applied to native selects
+- [x] Test VersionChangelog widget — renders, copy button works
+- [x] Test DynamicHeroText — sparkline renders, delta badge shows
+- [x] Log all issues found: 8 issues (1 P0, 2 medium, 3 low, 2 info)
+
+### Phase 2: Fix Critical UAT Issues
+- [x] ISSUE-008 [P0 CRITICAL] FIXED: SprintDetail hooks ordering — moved all hooks before conditional returns
+- [x] UAT findings logged in UAT_FINDINGS.md with severity, root cause, and resolution
+- [ ] ISSUE-013 [MEDIUM]: Versions page stale counts (non-blocking, cosmetic)
+- [ ] ISSUE-009 [MEDIUM]: Agents all Unknown in dev (expected — no Railway in dev)
+
+### Feature 1: Real-time WebSocket Notifications (S10)
+- [x] Extend wsServer.ts with broadcastNotification() + WsNotification interface
+- [x] Broadcast comment-created events from comments.create mutation
+- [x] Broadcast comment-deleted events from comments.delete mutation
+- [x] Broadcast task-status-changed events from taskStatus.update mutation
+- [x] Create useRealtimeNotifications hook (toast + tRPC invalidation + history)
+- [x] Create NotificationBell component (unread badge, dropdown, clear all)
+- [x] Integrate NotificationBell into Home.tsx header (next to UserMenu)
+
+### Feature 2: /activity Dashboard (ST3)
+- [x] Create /activity page with unified timeline
+- [x] Aggregate: recent comments (comments.getRecent), daily progress (dailyProgress.history)
+- [x] Integrate real-time notifications from useRealtimeNotifications
+- [x] Event filtering (All, Comments, Progress, Live)
+- [x] Timeline grouped by date with KPI cards (Comments, Snapshots, Live Events, Total)
+- [x] Add route to App.tsx (/activity) and navigation link in NAV_ITEMS
+- [x] Responsive design (grid-cols-2 md:grid-cols-4)
+
+### Testing & Delivery
+- [x] Write vitest tests for V0.2.2 features (31 tests, all passing)
+- [x] Update VersionChangelog with V0.2.2 entry + V0.2.1 commit hash
+- [x] Update version badge to V0.2.2-α
+- [ ] Save checkpoint V0.2.2 ALPHA
+- [ ] Update CONTEXT_INSTRUCTION.md

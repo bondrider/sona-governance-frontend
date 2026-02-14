@@ -21,6 +21,20 @@ let wss: WebSocketServer | null = null;
 let healthInterval: ReturnType<typeof setInterval> | null = null;
 let lastHealthData: any = null;
 
+// ── Notification types for real-time events ──
+export interface WsNotification {
+  type: 'comment-created' | 'comment-deleted' | 'task-status-changed';
+  payload: {
+    sprintId: string;
+    taskId?: string;
+    userName?: string;
+    content?: string;
+    newStatus?: string;
+    previousStatus?: string;
+    timestamp: number;
+  };
+}
+
 const RAILWAY_HEALTH_URL = "https://web-production-d93a.up.railway.app/api/health";
 const POLL_INTERVAL_MS = 30_000; // 30 seconds
 
@@ -167,4 +181,29 @@ export function getWss(): WebSocketServer | null {
  */
 export function getLastHealthData(): any {
   return lastHealthData;
+}
+
+/**
+ * Broadcast a real-time notification to all connected WebSocket clients.
+ * Called from tRPC mutations (comments, task status) to push instant updates.
+ *
+ * Architecture: Fire-and-forget — notification delivery is best-effort.
+ * Clients that miss a notification will catch up via tRPC query invalidation.
+ */
+export function broadcastNotification(notification: WsNotification): void {
+  if (!wss) return;
+
+  const payload = JSON.stringify({ type: 'notification', data: notification });
+  let sent = 0;
+
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(payload);
+      sent++;
+    }
+  });
+
+  if (sent > 0) {
+    console.log(`[WS] Broadcast notification (${notification.type}) to ${sent} client(s)`);
+  }
 }

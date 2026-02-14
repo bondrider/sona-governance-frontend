@@ -22,6 +22,7 @@ import {
   getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
+import { broadcastNotification } from "./wsServer";
 import { seedSprintsToDatabase } from "./seedSprints";
 import * as ghIntegration from "./githubIntegration";
 import { z } from "zod";
@@ -754,6 +755,18 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
         status: input.status,
         previousStatus: input.previousStatus,
         updatedBy: (ctx as any)?.user?.name || 'anonymous',
+      });
+      // Broadcast real-time notification
+      broadcastNotification({
+        type: 'task-status-changed',
+        payload: {
+          sprintId: input.sprintId,
+          taskId: input.taskId,
+          userName: (ctx as any)?.user?.name || 'anonymous',
+          newStatus: input.status,
+          previousStatus: input.previousStatus,
+          timestamp: Date.now(),
+        },
       });
       return { success: true, taskId: input.taskId, newStatus: input.status };
     }),
@@ -2784,7 +2797,7 @@ Analyze and return JSON:
         content: z.string().min(1).max(2000),
       }))
       .mutation(async ({ input, ctx }) => {
-        return createComment({
+        const comment = await createComment({
           taskId: input.taskId,
           sprintId: input.sprintId,
           userId: ctx.user.id,
@@ -2792,6 +2805,18 @@ Analyze and return JSON:
           userRole: ctx.user.role || 'user',
           content: input.content,
         });
+        // Broadcast real-time notification
+        broadcastNotification({
+          type: 'comment-created',
+          payload: {
+            sprintId: input.sprintId,
+            taskId: input.taskId,
+            userName: ctx.user.name || 'Anonymous',
+            content: input.content.slice(0, 100),
+            timestamp: Date.now(),
+          },
+        });
+        return comment;
       }),
 
     delete: protectedProcedure
@@ -2804,6 +2829,16 @@ Analyze and return JSON:
           throw new TRPCError({ code: 'FORBIDDEN', message: 'You can only delete your own comments' });
         }
         await deleteComment(input.commentId);
+        // Broadcast real-time notification
+        broadcastNotification({
+          type: 'comment-deleted',
+          payload: {
+            sprintId: comment.sprintId,
+            taskId: comment.taskId,
+            userName: ctx.user.name || 'Anonymous',
+            timestamp: Date.now(),
+          },
+        });
         return { success: true };
       }),
   }),

@@ -21,6 +21,7 @@ import DependencyResolver from "./pages/DependencyResolver";
 import DeploymentHistory from "./pages/DeploymentHistory";
 import SprintReports from "./pages/SprintReports";
 import Agents from "./pages/Agents";
+import Activity from "./pages/Activity";
 
 function Router() {
   return (
@@ -42,6 +43,7 @@ function Router() {
       <Route path={"/deployments"} component={DeploymentHistory} />
       <Route path={"/github"} component={GitHub} />
       <Route path={"/agents"} component={Agents} />
+      <Route path={"/activity"} component={Activity} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
