@@ -398,3 +398,10 @@
 - [x] UAT report committed: docs/investigations/multi_agent_delegation_uat_report.md (commit f489a53)
 - [x] Known limitation: Maestro delegates Phase 1 only (sequential phases not implemented) — S10-T14
 - [x] Known limitation: DB schema lacks inputData column — S10-T15
+
+## Follow-up Actions — Data Sync & Infrastructure (2026-02-14)
+- [ ] Re-publish Sprint Tracker to reflect latest sprint data (S10-T8 to T15, S12-T9/T10 completions)
+- [ ] Request new Railway API Token (current token expired — returns 401)
+- [ ] Verify Railway /api/health endpoint shows 38/38 healthy agents
+- [ ] Update context instruction (CONTEXT_INSTRUCTION.md) with Railway domain URL
+- [ ] Confirm published site shows correct sprint progress (S10: 65%, S12: 20%)
