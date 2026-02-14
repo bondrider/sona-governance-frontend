@@ -12,7 +12,7 @@ import { VersionChangelog } from "@/components/VersionChangelog";
 import { DynamicHeroText } from "@/components/DynamicHeroText";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { sprints, getTotalMetrics, type Sprint } from "@/lib/sprints";
+import { useSprintData, type Sprint } from "@/hooks/useSprintData";
 import {
   Activity, Github, LayoutDashboard, LogIn, LogOut, Layers, Zap, Rocket,
   Brain, ListTodo, Package, FileText, Terminal, Cpu, Scale, Shield, Music,
@@ -44,6 +44,8 @@ export default function Home() {
   const [filteredSprints, setFilteredSprints] = useState<Sprint[] | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const { sprints, metrics: serverMetrics, isLoading, getTotalMetrics } = useSprintData();
+
   const activeSprints = sprints.filter(s => s.status === 'active');
   const activeSprint = activeSprints[0];
   const metrics = getTotalMetrics();
@@ -72,7 +74,7 @@ export default function Home() {
     } else {
       setFilteredSprints(filtered);
     }
-  }, []);
+  }, [sprints]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
@@ -87,7 +89,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              V0.1.9-α
+              V0.2.0-α
             </Badge>
           </div>
 

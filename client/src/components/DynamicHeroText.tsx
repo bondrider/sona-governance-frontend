@@ -1,90 +1,135 @@
 import { Badge } from "@/components/ui/badge";
-import { sprints, type TaskStatus } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown, Minus, Sparkles, RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 /**
  * DynamicHeroText — Replaces the static hero subtitle with real-time data.
  *
- * Reads task_status_overrides from the database and computes:
- * - Dynamic sprint/task/horizon counts
- * - Progress delta since last daily cycle (midnight)
- * - AI quality evaluation badge
+ * Reads all sprint/task data from the database via sprintData.getAll
+ * and computes dynamic counts + AI quality evaluation.
+ *
+ * Includes a 7-day sparkline visualization using daily_progress_log data
+ * and a delta percentage vs. previous day.
  *
  * Neuroscience-inspired: Uses colour-coded progress indicators
  * to trigger dopamine reward signals on positive progress,
  * and urgency signals (red) on regression — leveraging the
  * brain's loss-aversion bias (Kahneman & Tversky, 1979).
  */
+
+/** Inline SVG sparkline — 7 data points, 120x28px */
+function Sparkline({ data, color }: { data: number[]; color: string }) {
+  if (data.length < 2) return null;
+
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const w = 120;
+  const h = 28;
+  const padding = 2;
+  const innerH = h - padding * 2;
+  const innerW = w - padding * 2;
+
+  const points = data.map((v, i) => {
+    const x = padding + (i / (data.length - 1)) * innerW;
+    const y = padding + innerH - ((v - min) / range) * innerH;
+    return `${x},${y}`;
+  });
+
+  const pathD = points.map((p, i) => (i === 0 ? `M${p}` : `L${p}`)).join(" ");
+
+  // Fill area under the line
+  const lastPoint = points[points.length - 1];
+  const firstPoint = points[0];
+  const fillD = `${pathD} L${padding + innerW},${h - padding} L${padding},${h - padding} Z`;
+
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="inline-block">
+      {/* Gradient fill */}
+      <defs>
+        <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <path d={fillD} fill="url(#sparkFill)" />
+      <path d={pathD} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Dot on latest point */}
+      {data.length > 0 && (() => {
+        const lastX = padding + ((data.length - 1) / (data.length - 1)) * innerW;
+        const lastY = padding + innerH - ((data[data.length - 1] - min) / range) * innerH;
+        return <circle cx={lastX} cy={lastY} r="2.5" fill={color} />;
+      })()}
+    </svg>
+  );
+}
+
 export function DynamicHeroText() {
-  const { data: overrides } = trpc.taskStatus.list.useQuery();
+  const { sprints } = useSprintData();
   const { data: latestSnapshot } = trpc.context.latest.useQuery();
+  const { data: dailyHistory } = trpc.dailyProgress.history.useQuery({ limit: 7 });
 
   const metrics = useMemo(() => {
-    // Build override map
-    const overrideMap = new Map<string, TaskStatus>();
-    if (overrides) {
-      for (const o of overrides) {
-        overrideMap.set(o.taskId, o.status as TaskStatus);
+    const totalSprints = sprints.length;
+    const allTasks = sprints.flatMap(s => s.tasks);
+    const totalTasks = allTasks.length;
+    const completedTasks = allTasks.filter(t => t.status === "completed").length;
+    const inProgressTasks = allTasks.filter(t => t.status === "in-progress").length;
+    const blockedTasks = allTasks.filter(t => t.status === "blocked").length;
+    const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    const horizons = new Set(sprints.map(s => s.horizon));
+
+    // Compute delta from daily progress log (yesterday vs today)
+    let progressDelta = 0;
+    let previousProgress = 0;
+    let deltaPercent = 0;
+    if (dailyHistory && dailyHistory.length >= 2) {
+      const today = dailyHistory[0];
+      const yesterday = dailyHistory[1];
+      const previousCompleted = yesterday.completedTasks ?? 0;
+      previousProgress = yesterday.overallProgress ?? 0;
+      progressDelta = completedTasks - previousCompleted;
+      deltaPercent = overallProgress - previousProgress;
+    } else if (latestSnapshot?.sprintStates) {
+      const states = latestSnapshot.sprintStates as any[];
+      if (Array.isArray(states)) {
+        const previousCompleted = states.reduce((acc: number, s: any) => acc + (s.completedCount ?? 0), 0);
+        progressDelta = completedTasks - previousCompleted;
       }
     }
 
-    // Compute effective statuses
-    const allTasks = sprints.flatMap(s =>
-      s.tasks.map(t => ({
-        ...t,
-        sprintId: s.id,
-        horizon: s.horizon,
-        effectiveStatus: overrideMap.get(t.id) ?? t.status,
-      }))
-    );
-
-    const totalSprints = sprints.length;
-    const totalTasks = allTasks.length;
-    const completedTasks = allTasks.filter(t => t.effectiveStatus === "completed").length;
-    const inProgressTasks = allTasks.filter(t => t.effectiveStatus === "in-progress").length;
-    const blockedTasks = allTasks.filter(t => t.effectiveStatus === "blocked").length;
-    const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-
-    // Horizon counts
-    const horizons = new Set(sprints.map(s => s.horizon));
-
-    // Compute delta from last snapshot (daily cycle proxy)
-    let progressDelta = 0;
-    let previousCompleted = 0;
-    if (latestSnapshot?.sprintStates) {
-      const states = latestSnapshot.sprintStates as any[];
-      if (Array.isArray(states)) {
-        previousCompleted = states.reduce((acc: number, s: any) => acc + (s.completedCount ?? 0), 0);
+    // Build sparkline data from daily history (oldest to newest)
+    const sparklineData: number[] = [];
+    if (dailyHistory && dailyHistory.length > 0) {
+      // dailyHistory is newest-first, reverse for sparkline
+      const reversed = [...dailyHistory].reverse();
+      reversed.forEach(d => sparklineData.push(d.overallProgress ?? 0));
+      // Ensure current progress is the last point
+      if (sparklineData.length > 0) {
+        sparklineData[sparklineData.length - 1] = overallProgress;
       }
-      progressDelta = completedTasks - previousCompleted;
     }
 
     // Quality evaluation
-    let qualityLevel: "excellent" | "good" | "fair" | "at-risk" | "critical";
     let qualityColor: string;
     let qualityLabel: string;
 
     if (overallProgress >= 50) {
-      qualityLevel = "excellent";
       qualityColor = "text-green-400 border-green-500/30";
       qualityLabel = "Excellent Progress";
     } else if (overallProgress >= 30) {
-      qualityLevel = "good";
       qualityColor = "text-emerald-400 border-emerald-500/30";
       qualityLabel = "Good Momentum";
     } else if (overallProgress >= 15) {
-      qualityLevel = "fair";
       qualityColor = "text-amber-400 border-amber-500/30";
       qualityLabel = "Building Momentum";
     } else if (overallProgress >= 5) {
-      qualityLevel = "at-risk";
       qualityColor = "text-orange-400 border-orange-500/30";
       qualityLabel = "Early Stage";
     } else {
-      qualityLevel = "critical";
       qualityColor = "text-red-400 border-red-500/30";
       qualityLabel = "Initializing";
     }
@@ -98,14 +143,22 @@ export function DynamicHeroText() {
       overallProgress,
       horizonCount: horizons.size,
       progressDelta,
-      previousCompleted,
-      qualityLevel,
+      deltaPercent,
+      previousProgress,
       qualityColor,
       qualityLabel,
-      hasSnapshot: !!latestSnapshot,
-      overrideCount: overrideMap.size,
+      sparklineData,
+      hasSnapshot: !!(dailyHistory && dailyHistory.length >= 2) || !!latestSnapshot,
+      hasDailyHistory: !!(dailyHistory && dailyHistory.length >= 2),
     };
-  }, [overrides, latestSnapshot]);
+  }, [sprints, latestSnapshot, dailyHistory]);
+
+  // Sparkline colour based on trend
+  const sparkColor = metrics.deltaPercent > 0
+    ? "rgb(74, 222, 128)"   // green
+    : metrics.deltaPercent < 0
+    ? "rgb(248, 113, 113)"  // red
+    : "rgb(0, 212, 212)";   // cyan (neutral)
 
   return (
     <div className="space-y-2">
@@ -164,6 +217,24 @@ export function DynamicHeroText() {
           </Badge>
         )}
 
+        {/* Delta percentage */}
+        {metrics.hasDailyHistory && (
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-[10px] font-mono gap-1",
+              metrics.deltaPercent > 0
+                ? "border-green-500/30 text-green-400"
+                : metrics.deltaPercent < 0
+                ? "border-red-500/30 text-red-400"
+                : "border-white/10 text-muted-foreground"
+            )}
+          >
+            {metrics.deltaPercent > 0 ? "+" : ""}
+            {metrics.deltaPercent}% vs yesterday
+          </Badge>
+        )}
+
         {/* In-progress indicator */}
         {metrics.inProgressTasks > 0 && (
           <Badge
@@ -185,6 +256,19 @@ export function DynamicHeroText() {
           </Badge>
         )}
       </div>
+
+      {/* 7-day sparkline */}
+      {metrics.sparklineData.length >= 2 && (
+        <div className="flex items-center gap-3 pt-1">
+          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-mono">
+            7-day trend
+          </span>
+          <Sparkline data={metrics.sparklineData} color={sparkColor} />
+          <span className="text-[10px] font-mono text-muted-foreground">
+            {metrics.sparklineData[0]}% → {metrics.sparklineData[metrics.sparklineData.length - 1]}%
+          </span>
+        </div>
+      )}
     </div>
   );
 }

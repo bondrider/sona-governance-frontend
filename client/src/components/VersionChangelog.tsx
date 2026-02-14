@@ -18,6 +18,18 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.0-α",
+    date: "2026-02-14",
+    commitHash: "pending",
+    changes: [
+      "100% database-driven: eliminated sprints.ts dependency",
+      "22 components migrated to useSprintData() hook",
+      "7-day sparkline delta visualization in hero",
+      "Delta percentage vs. yesterday badge",
+      "Shared sprint types (shared/sprintTypes.ts)",
+    ],
+  },
+  {
     version: "V0.1.9-α",
     date: "2026-02-14",
     commitHash: "pending",

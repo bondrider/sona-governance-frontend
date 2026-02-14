@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SprintAIPopup } from "@/components/SprintAIPopup";
-import { Sprint } from "@/lib/sprints";
+import type { Sprint } from "@/hooks/useSprintData";
 import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle, ExternalLink, Music, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "wouter";

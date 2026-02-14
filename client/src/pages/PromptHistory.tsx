@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import { getGapDescription } from "@/lib/gapDescriptions";
 import { toast } from "sonner";
 import {
@@ -38,6 +38,7 @@ const statusIndex: Record<string, number> = { generated: 0, copied: 1, executed:
 // ═══════════════════════════════════════════════════════
 
 function PromptCard({ prompt, onStatusUpdate }: { prompt: any; onStatusUpdate: (id: number, status: PromptStatus, notes?: string) => void }) {
+  const { sprints } = useSprintData();
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const gap = getGapDescription(prompt.gapId);
@@ -241,6 +242,7 @@ function PromptCard({ prompt, onStatusUpdate }: { prompt: any; onStatusUpdate: (
 // ═══════════════════════════════════════════════════════
 
 export default function PromptHistory() {
+  const { sprints } = useSprintData();
   const [sprintFilter, setSprintFilter] = useState<string | undefined>(undefined);
   const [gapFilter, setGapFilter] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);

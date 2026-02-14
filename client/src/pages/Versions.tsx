@@ -6,11 +6,12 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState } from "react";
 import { toast } from "sonner";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 
 const STATUS_COLORS: Record<string, string> = { planned: 'text-blue-400 border-blue-500/30', active: 'text-green-400 border-green-500/30', released: 'text-purple-400 border-purple-500/30', deprecated: 'text-gray-400 border-gray-500/30' };
 
 export default function Versions() {
+  const { sprints } = useSprintData();
   const [showAddForm, setShowAddForm] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);

@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { sprints, getSprintDependencies, type Sprint, type Task } from "@/lib/sprints";
+import { useSprintData, type Sprint, type Task } from "@/hooks/useSprintData";
 import { getGapDescription, type GapDescription } from "@/lib/gapDescriptions";
 import { cn } from "@/lib/utils";
 import { GanttChart as GanttChartComponent } from "@/components/GanttChart";
@@ -18,7 +18,7 @@ import {
   ChevronDown, ChevronUp, Brain, Copy, Check, Loader2, FileCode, Shield,
   Lightbulb, Beaker, Sparkles, X, FileDown, Briefcase, Code, FileText, Download
 } from "lucide-react";
-import { sprints as allSprintsData } from "@/lib/sprints";
+
 import { gapDescriptions } from "@/lib/gapDescriptions";
 import { Link, useParams } from "wouter";
 import { useState, useCallback, useMemo } from "react";
@@ -75,6 +75,7 @@ function TaskStatusBadge({ status }: { status: Task['status'] }) {
 }
 
 function DependencyGraph({ sprint }: { sprint: Sprint }) {
+  const { sprints, getSprintDependencies } = useSprintData();
   const deps = getSprintDependencies(sprint.id);
   const dependents = sprints.filter(s => s.dependencies?.includes(sprint.id));
 
@@ -484,6 +485,7 @@ const reportTypes = [
 ];
 
 function ReportsPanel({ sprint, effectiveTasks }: { sprint: Sprint; effectiveTasks: Task[] }) {
+  const { sprints } = useSprintData();
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [generatedReport, setGeneratedReport] = useState<{
@@ -555,7 +557,7 @@ function ReportsPanel({ sprint, effectiveTasks }: { sprint: Sprint; effectiveTas
         startDate: sprint.startDate,
         endDate: sprint.endDate,
       },
-      allSprintsData: allSprintsData.map(s => ({
+      allSprintsData: sprints.map(s => ({
         id: s.id, name: s.name, focus: s.focus, status: s.status, progress: s.progress,
         horizon: s.horizon, priority: s.priority, tasks: s.tasks, gapsResolved: s.gapsResolved,
         dependencies: s.dependencies, startDate: s.startDate, endDate: s.endDate,
@@ -673,6 +675,7 @@ function ReportsPanel({ sprint, effectiveTasks }: { sprint: Sprint; effectiveTas
 // ═══════════════════════════════════════════════════════
 
 export default function SprintDetail() {
+  const { sprints } = useSprintData();
   const params = useParams<{ id: string }>();
   const sprintId = params.id?.toUpperCase();
   const sprint = sprints.find(s => s.id === sprintId);

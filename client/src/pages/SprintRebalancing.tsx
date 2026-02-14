@@ -11,7 +11,7 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import { Check, CheckCircle2, XCircle } from "lucide-react";
 
 const RISK_COLORS: Record<string, { text: string; bg: string; border: string }> = {
@@ -68,6 +68,7 @@ function HeatmapBar({ current, suggested, riskLevel }: { current: number; sugges
 }
 
 export default function SprintRebalancing() {
+  const { sprints } = useSprintData();
   const [expandedSuggestion, setExpandedSuggestion] = useState<number | null>(null);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showSuggestions, setShowSuggestions] = useState(true);

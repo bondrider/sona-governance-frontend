@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Sprint } from "@/lib/sprints";
+import type { Sprint } from "@/hooks/useSprintData";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import {

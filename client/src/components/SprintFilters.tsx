@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type SprintHorizon, type Sprint, type ProductLine } from "@/lib/sprints";
+import type { SprintHorizon, Sprint, ProductLine } from "@/hooks/useSprintData";
 import { cn } from "@/lib/utils";
 import { Filter, Layers, Rocket, X, Zap, Music, Gauge } from "lucide-react";
 import { useState, useMemo, useCallback } from "react";

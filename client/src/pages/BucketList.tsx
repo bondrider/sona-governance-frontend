@@ -11,7 +11,7 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 
 const SOURCE_ICONS: Record<string, typeof Bot> = { agent: Bot, human: User, 'ai-insight': Brain, 'github-issue': ArrowUpRight, 'ai-moscow': Wand2 };
 const STATUS_COLORS: Record<string, string> = { pending: 'text-yellow-400 border-yellow-500/30', triaged: 'text-blue-400 border-blue-500/30', accepted: 'text-green-400 border-green-500/30', rejected: 'text-red-400 border-red-500/30', promoted: 'text-purple-400 border-purple-500/30', deferred: 'text-gray-400 border-gray-500/30', 'pending-approval': 'text-amber-400 border-amber-500/30' };
@@ -40,6 +40,7 @@ interface PromptSuggestion extends MoSCoWSuggestion {
 }
 
 export default function BucketList() {
+  const { sprints } = useSprintData();
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showMoSCoW, setShowMoSCoW] = useState(false);

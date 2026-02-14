@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { sprints, getTotalMetrics } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import { Gauge } from "lucide-react";
+import { useMemo } from "react";
 import {
   PieChart,
   Pie,
@@ -9,29 +10,36 @@ import {
   Tooltip,
 } from "recharts";
 
-const horizonData = [
-  {
-    name: "Stabilization (S1–S3)",
-    value: sprints.filter((s) => s.horizon === "stabilization").length,
-    color: "rgba(239,68,68,0.8)",
-  },
-  {
-    name: "Consolidation (S4–S8)",
-    value: sprints.filter((s) => s.horizon === "consolidation").length,
-    color: "rgba(245,158,11,0.8)",
-  },
-  {
-    name: "Evolution (S9–S16)",
-    value: sprints.filter((s) => s.horizon === "evolution").length,
-    color: "rgba(16,185,129,0.8)",
-  },
-];
-
-const metrics = getTotalMetrics();
-const newTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.source).length, 0);
-const originalTasks = metrics.totalTasks - newTasks;
-
 export function SprintProgressRadial() {
+  const { sprints, getTotalMetrics } = useSprintData();
+
+  const { horizonData, metrics, newTasks, originalTasks } = useMemo(() => {
+    const m = getTotalMetrics();
+    const nt = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.source).length, 0);
+    return {
+      horizonData: [
+        {
+          name: "Stabilization (S1–S3)",
+          value: sprints.filter(s => s.horizon === "stabilization").length,
+          color: "rgba(239,68,68,0.8)",
+        },
+        {
+          name: "Consolidation (S4–S8)",
+          value: sprints.filter(s => s.horizon === "consolidation").length,
+          color: "rgba(245,158,11,0.8)",
+        },
+        {
+          name: "Evolution (S9–S16)",
+          value: sprints.filter(s => s.horizon === "evolution").length,
+          color: "rgba(16,185,129,0.8)",
+        },
+      ],
+      metrics: m,
+      newTasks: nt,
+      originalTasks: m.totalTasks - nt,
+    };
+  }, [sprints, getTotalMetrics]);
+
   return (
     <Card className="glass-panel">
       <CardHeader className="pb-2">

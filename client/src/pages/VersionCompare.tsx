@@ -11,7 +11,7 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 
 type DiffChange = 'improvement' | 'regression' | 'added' | 'removed';
 const CHANGE_COLORS: Record<DiffChange | string, { text: string; bg: string; icon: typeof TrendingUp }> = {
@@ -42,6 +42,7 @@ function ProgressBar({ value, color = 'from-primary to-purple-500' }: { value: n
 }
 
 export default function VersionCompare() {
+  const { sprints } = useSprintData();
   const [versionA, setVersionA] = useState('');
   const [versionB, setVersionB] = useState('');
   const [showCapture, setShowCapture] = useState(false);

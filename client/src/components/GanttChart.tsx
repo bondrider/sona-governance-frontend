@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { Sprint, sprints } from "@/lib/sprints";
+import { useSprintData, type Sprint } from "@/hooks/useSprintData";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, Circle, Clock, Lock } from "lucide-react";
 import { useMemo } from "react";
@@ -32,6 +32,7 @@ const statusIcons: Record<string, typeof CheckCircle2> = {
 };
 
 export function GanttChart({ currentSprint }: GanttChartProps) {
+  const { sprints } = useSprintData();
   // Get related sprints: dependencies + dependents + same horizon
   const relatedSprintIds = useMemo(() => {
     const ids = new Set<string>([currentSprint.id]);
@@ -43,11 +44,11 @@ export function GanttChart({ currentSprint }: GanttChartProps) {
     const sameHorizon = sprints.filter(s => s.horizon === currentSprint.horizon);
     sameHorizon.forEach(s => ids.add(s.id));
     return ids;
-  }, [currentSprint]);
+  }, [currentSprint, sprints]);
 
   const displaySprints = useMemo(() =>
     sprints.filter(s => relatedSprintIds.has(s.id)),
-    [relatedSprintIds]
+    [relatedSprintIds, sprints]
   );
 
   // Calculate timeline bounds

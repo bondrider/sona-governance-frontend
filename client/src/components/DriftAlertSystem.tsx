@@ -1,6 +1,6 @@
 import { AlertTriangle, BrainCircuit, Clock, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { sprints, getTotalMetrics } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 
 function MetricBar({ value, color }: { value: number; color: string }) {
   return (
@@ -14,6 +14,7 @@ function MetricBar({ value, color }: { value: number; color: string }) {
 }
 
 export function DriftAlertSystem() {
+  const { sprints, getTotalMetrics } = useSprintData();
   const metrics = getTotalMetrics();
 
   // Compute real metrics from SSOT

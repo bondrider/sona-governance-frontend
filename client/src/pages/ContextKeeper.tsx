@@ -7,12 +7,14 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { sprints, getTotalMetrics } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 
 type SnapshotRow = { id: number; snapshotType: string; label: string | null; sprintStates: unknown; healthScore: number | null; notes: string | null; bucketListCount: number | null; documentCount: number | null; createdAt: Date };
 type TemplateRow = { id: number; externalId: string; name: string; description: string | null; category: string; template: string; isBuiltIn: number | null; usageCount: number | null; lastUsedAt: Date | null };
 
 export default function ContextKeeper() {
+  const { sprints, getTotalMetrics } = useSprintData();
+  const metrics = getTotalMetrics();
   const [snapshotLabel, setSnapshotLabel] = useState('');
   const [snapshotNotes, setSnapshotNotes] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -37,8 +39,6 @@ export default function ContextKeeper() {
   const createTplMut = trpc.promptTemplates.create.useMutation({ onSuccess: () => { utils.promptTemplates.list.invalidate(); setShowAddTemplate(false); setNewTplName(''); setNewTplTemplate(''); toast.success('Template saved'); } });
   const deleteTplMut = trpc.promptTemplates.delete.useMutation({ onSuccess: () => { utils.promptTemplates.list.invalidate(); toast.success('Template deleted'); } });
   const useTplMut = trpc.promptTemplates.use.useMutation();
-
-  const metrics = getTotalMetrics();
 
   const handleSnapshot = () => {
     const sprintStates = sprints.map(s => ({ id: s.id, name: s.name, status: s.status, progress: s.progress, horizon: s.horizon }));

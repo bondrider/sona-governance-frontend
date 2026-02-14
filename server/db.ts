@@ -499,3 +499,73 @@ export async function getLatestDailyProgress() {
   const result = await db.select().from(dailyProgressLog).orderBy(desc(dailyProgressLog.date)).limit(1);
   return result.length > 0 ? result[0] : null;
 }
+
+// ==================== Unified Sprint Data (100% DB-driven) ====================
+
+/**
+ * Returns the complete Sprint[] array from the database, merging:
+ * 1. sprints_dynamic — sprint definitions (20 sprints)
+ * 2. tasks_dynamic — task definitions (113 tasks)
+ * 3. task_status_overrides — live task status updates
+ *
+ * This replaces the static `sprints` array from sprints.ts.
+ * The returned shape matches the Sprint interface exactly.
+ */
+export async function getFullSprintData() {
+  const db = await getDb();
+  if (!db) return [];
+
+  // Fetch all three tables in parallel
+  const [dbSprints, dbTasks, dbOverrides] = await Promise.all([
+    db.select().from(sprintsDynamic).orderBy(sprintsDynamic.sprintId),
+    db.select().from(tasksDynamic).orderBy(tasksDynamic.taskId),
+    db.select().from(taskStatusOverrides),
+  ]);
+
+  // Build override map: taskId → overridden status
+  const overrideMap = new Map<string, string>();
+  for (const o of dbOverrides) {
+    overrideMap.set(o.taskId, o.status);
+  }
+
+  // Group tasks by sprintId
+  const tasksBySprintId = new Map<string, typeof dbTasks>();
+  for (const task of dbTasks) {
+    const existing = tasksBySprintId.get(task.sprintId) || [];
+    existing.push(task);
+    tasksBySprintId.set(task.sprintId, existing);
+  }
+
+  // Build Sprint[] with merged task statuses
+  return dbSprints.map(sprint => {
+    const sprintTasks = tasksBySprintId.get(sprint.sprintId) || [];
+
+    const tasks = sprintTasks.map(t => ({
+      id: t.taskId,
+      title: t.title,
+      status: (overrideMap.get(t.taskId) ?? t.status ?? 'pending') as 'pending' | 'in-progress' | 'completed' | 'blocked',
+      assignee: t.assignee ?? undefined,
+      source: t.source ?? undefined,
+    }));
+
+    // Compute progress from effective task statuses
+    const completedCount = tasks.filter(t => t.status === 'completed').length;
+    const progress = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
+
+    return {
+      id: sprint.sprintId,
+      name: sprint.name,
+      focus: sprint.focus ?? '',
+      gapsResolved: (sprint.gapsResolved as string[]) ?? [],
+      status: (sprint.status ?? 'planned') as 'planned' | 'active' | 'completed',
+      startDate: sprint.startDate ?? undefined,
+      endDate: sprint.endDate ?? undefined,
+      tasks,
+      progress,
+      horizon: (sprint.horizon ?? 'evolution') as 'stabilization' | 'consolidation' | 'evolution',
+      priority: (sprint.priority ?? 'medium') as 'critical' | 'high' | 'medium' | 'low',
+      dependencies: (sprint.dependencies as string[]) ?? [],
+      productLine: (sprint.productLine ?? 'sona-music') as 'sona-music' | 'sona-tracker',
+    };
+  });
+}

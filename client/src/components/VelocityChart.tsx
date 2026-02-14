@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import { TrendingUp } from "lucide-react";
+import { useMemo } from "react";
 import {
   BarChart,
   Bar,
@@ -13,31 +14,11 @@ import {
   ReferenceLine,
 } from "recharts";
 
-const horizonColors = {
+const horizonColors: Record<string, string> = {
   stabilization: "rgba(239,68,68,0.7)",
   consolidation: "rgba(245,158,11,0.7)",
   evolution: "rgba(16,185,129,0.7)",
 };
-
-// Derive velocity data from sprint definitions
-const velocityData = sprints.map((s) => {
-  const completed = s.tasks.filter((t) => t.status === "completed").length;
-  const inProgress = s.tasks.filter((t) => t.status === "in-progress").length;
-  const newTasks = s.tasks.filter((t) => t.source).length;
-  const total = s.tasks.length;
-  return {
-    sprint: s.id,
-    name: s.name,
-    completed,
-    inProgress,
-    newTasks,
-    pending: total - completed - inProgress,
-    total,
-    velocity: s.progress,
-    isActive: s.status === "active",
-    horizon: s.horizon,
-  };
-});
 
 // Custom tooltip
 function CustomTooltip({ active, payload, label }: any) {
@@ -75,6 +56,30 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export function VelocityChart() {
+  const { sprints } = useSprintData();
+
+  const velocityData = useMemo(() =>
+    sprints.map((s) => {
+      const completed = s.tasks.filter((t) => t.status === "completed").length;
+      const inProgress = s.tasks.filter((t) => t.status === "in-progress").length;
+      const newTasks = s.tasks.filter((t) => t.source).length;
+      const total = s.tasks.length;
+      return {
+        sprint: s.id,
+        name: s.name,
+        completed,
+        inProgress,
+        newTasks,
+        pending: total - completed - inProgress,
+        total,
+        velocity: s.progress,
+        isActive: s.status === "active",
+        horizon: s.horizon,
+      };
+    }),
+    [sprints]
+  );
+
   return (
     <Card className="glass-panel">
       <CardHeader className="pb-2">

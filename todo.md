@@ -482,6 +482,45 @@
 
 ### Testing & Delivery
 - [x] Write vitest tests for V0.1.9 features (15 tests, all passing)
-- [ ] Save checkpoint V0.1.9 ALPHA
-- [ ] Update CONTEXT_INSTRUCTION.md with V0.1.9 features
-- [ ] Commit to bondrider/sonamusic with detailed changelog
+- [x] Save checkpoint V0.1.9 ALPHA (c8a1803e)
+- [x] Update CONTEXT_INSTRUCTION.md v2.2 with V0.1.9 features (commit 4077db8)
+- [x] Commit to bondrider/sonamusic with detailed changelog (commit 4077db8)
+
+## V0.2.0 ALPHA — 100% Database-Driven Migration + Sparkline Delta
+
+### Feature 1: tRPC Endpoint for Unified Sprint Data from DB (ST1/ST3)
+- [x] Create `sprintData.getAll` tRPC endpoint — reads sprints_dynamic + tasks_dynamic + task_status_overrides
+- [x] Create getFullSprintData() helper in db.ts (merges all 3 tables into Sprint[] format)
+- [x] Create shared/sprintTypes.ts with Sprint, Task, SprintHorizon, ProductLine interfaces
+- [x] Create useSprintData() React hook wrapping tRPC call + helper functions
+- [x] Return same shape as sprints.ts `sprints` array for drop-in replacement
+
+### Feature 2: Migrate Frontend Components to DB (ST1 — Core Migration)
+- [x] Home.tsx — migrated to useSprintData() hook
+- [x] DashboardKPI.tsx — migrated to useSprintData() hook
+- [x] DynamicHeroText.tsx — migrated to useSprintData() hook
+- [x] DriftAlertSystem.tsx — migrated to useSprintData() hook
+- [x] GanttChart.tsx — migrated to useSprintData() hook
+- [x] SprintProgressRadial.tsx — migrated to useSprintData() hook
+- [x] VelocityChart.tsx — migrated to useSprintData() hook
+- [x] AITaskIntegration.tsx — migrated to useSprintData() hook
+- [x] SprintDetail.tsx — migrated to useSprintData() hook (3 inner functions)
+- [x] ContextKeeper.tsx — migrated to useSprintData() hook
+- [x] PromptHistory.tsx — migrated to useSprintData() hook
+- [x] BucketList.tsx, SprintRebalancing.tsx, VersionCompare.tsx, Versions.tsx — all migrated
+- [x] Verified: ZERO imports from @/lib/sprints in all client source files
+
+### Feature 3: Sparkline Delta Visualization (ST3 — Analytics)
+- [x] Create Sparkline SVG component (120x28px, gradient fill, trend-coloured)
+- [x] Integrate into DynamicHeroText hero section with "7-day trend" label
+- [x] Show delta percentage badge (vs. yesterday)
+- [x] Colour-code sparkline based on trend direction (green/red/cyan)
+- [x] Show "X% → Y%" range label next to sparkline
+
+### Feature 4: Production Readiness
+- [x] Verify all pages work with DB-only data (0 TypeScript errors, 0 sprints.ts imports)
+- [x] Write vitest tests for V0.2.0 (12 tests, all passing)
+- [x] Update VersionChangelog with V0.2.0 entry
+- [ ] Save checkpoint V0.2.0 ALPHA (pending)
+- [ ] Update CONTEXT_INSTRUCTION.md v2.3 (pending)
+- [ ] Guide user to click Publish button (pending)

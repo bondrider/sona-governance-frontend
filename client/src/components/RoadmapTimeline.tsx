@@ -1,4 +1,4 @@
-import { Sprint } from "@/lib/sprints";
+import type { Sprint } from "@/hooks/useSprintData";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 

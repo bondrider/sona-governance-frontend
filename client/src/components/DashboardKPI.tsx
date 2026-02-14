@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { sprints, getTotalMetrics, type TaskStatus } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import {
@@ -44,81 +44,54 @@ function KPICard({ title, value, subtitle, icon, trend, trendLabel, color = 'tex
   );
 }
 
-/**
- * Merges static SSOT sprint data with DB task status overrides
- * to produce real-time, dynamic KPI metrics.
- */
-function useDynamicMetrics() {
-  const { data: overrides } = trpc.taskStatus.list.useQuery();
+export function DashboardKPI() {
+  const { sprints, metrics: serverMetrics, isLoading } = useSprintData();
 
-  return useMemo(() => {
-    // Build override map: taskId → overridden status
-    const overrideMap = new Map<string, TaskStatus>();
-    if (overrides) {
-      for (const o of overrides) {
-        overrideMap.set(o.taskId, o.status as TaskStatus);
-      }
-    }
-
-    // Compute effective task statuses by merging static + DB overrides
+  // Compute dynamic metrics from DB-driven sprint data
+  const dynamic = useMemo(() => {
     const allTasks = sprints.flatMap(s =>
       s.tasks.map(t => ({
         ...t,
         sprintId: s.id,
         horizon: s.horizon,
-        effectiveStatus: overrideMap.get(t.id) ?? t.status,
       }))
     );
 
     const totalTasks = allTasks.length;
-    const completedTasks = allTasks.filter(t => t.effectiveStatus === 'completed').length;
-    const blockedTasks = allTasks.filter(t => t.effectiveStatus === 'blocked').length;
-    const inProgressTasks = allTasks.filter(t => t.effectiveStatus === 'in-progress').length;
-    const pendingTasks = allTasks.filter(t => t.effectiveStatus === 'pending').length;
-
+    const completedTasks = allTasks.filter(t => t.status === 'completed').length;
+    const blockedTasks = allTasks.filter(t => t.status === 'blocked').length;
+    const inProgressTasks = allTasks.filter(t => t.status === 'in-progress').length;
     const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-    // Horizon-level metrics
     const horizonMetrics = (['stabilization', 'consolidation', 'evolution'] as const).map(horizon => {
       const tasks = allTasks.filter(t => t.horizon === horizon);
-      const completed = tasks.filter(t => t.effectiveStatus === 'completed').length;
+      const completed = tasks.filter(t => t.status === 'completed').length;
       const total = tasks.length;
       return { horizon, completed, total, pct: total > 0 ? Math.round((completed / total) * 100) : 0 };
     });
 
-    // Sprint completion: a sprint is "done" if all its tasks are completed
     const completedSprints = sprints.filter(s => {
       if (s.tasks.length === 0) return false;
-      return s.tasks.every(t => (overrideMap.get(t.id) ?? t.status) === 'completed');
+      return s.tasks.every(t => t.status === 'completed');
     }).length;
 
     const criticalSprints = sprints.filter(s => s.priority === 'critical').length;
     const highSprints = sprints.filter(s => s.priority === 'high').length;
 
-    const hasOverrides = overrideMap.size > 0;
-
     return {
-      totalTasks, completedTasks, blockedTasks, inProgressTasks, pendingTasks,
+      totalTasks, completedTasks, blockedTasks, inProgressTasks,
       overallProgress, horizonMetrics, completedSprints,
-      criticalSprints, highSprints, hasOverrides, overrideCount: overrideMap.size,
+      criticalSprints, highSprints,
+      totalSprints: sprints.length,
     };
-  }, [overrides]);
-}
-
-export function DashboardKPI() {
-  const metrics = useMemo(() => getTotalMetrics(), []);
-  const dynamic = useDynamicMetrics();
+  }, [sprints]);
 
   // Fetch bucket list data
   const { data: bucketItems } = trpc.bucketList.list.useQuery({ status: undefined });
-  // Fetch versions data
   const { data: versions } = trpc.versions.list.useQuery();
-  // Fetch documents data
   const { data: documents } = trpc.documents.list.useQuery({ status: undefined });
-  // Fetch latest context snapshot
   const { data: latestSnapshot } = trpc.context.latest.useQuery();
 
-  // Compute bucket list metrics
   const bucketMetrics = useMemo(() => {
     if (!bucketItems) return { total: 0, pending: 0, accepted: 0, stale: 0 };
     const total = bucketItems.length;
@@ -129,7 +102,6 @@ export function DashboardKPI() {
     return { total, pending, accepted, stale };
   }, [bucketItems]);
 
-  // Compute version metrics
   const versionMetrics = useMemo(() => {
     if (!versions) return { total: 0, released: 0, inProgress: 0, planned: 0 };
     const total = versions.length;
@@ -139,7 +111,6 @@ export function DashboardKPI() {
     return { total, released, inProgress, planned };
   }, [versions]);
 
-  // Compute document metrics
   const docMetrics = useMemo(() => {
     if (!documents) return { total: 0, current: 0, archived: 0 };
     const total = documents.length;
@@ -148,7 +119,6 @@ export function DashboardKPI() {
     return { total, current, archived };
   }, [documents]);
 
-  // Health score from latest snapshot
   const healthScore = latestSnapshot?.healthScore ?? null;
 
   return (
@@ -159,26 +129,24 @@ export function DashboardKPI() {
           Aggregated KPIs
         </h2>
         <div className="flex items-center gap-2">
-          {dynamic.hasOverrides && (
-            <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/30 text-emerald-400 gap-1">
-              <Database className="w-3 h-3" />
-              {dynamic.overrideCount} DB overrides
-            </Badge>
-          )}
+          <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/30 text-emerald-400 gap-1">
+            <Database className="w-3 h-3" />
+            100% DB
+          </Badge>
           <Badge variant="outline" className="text-[10px] font-mono border-primary/30 text-primary">
             LIVE
           </Badge>
         </div>
       </div>
 
-      {/* Row 1: Sprint Execution (DYNAMIC — uses DB overrides) */}
+      {/* Row 1: Sprint Execution */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KPICard
           title="Sprint Progress"
           value={`${dynamic.overallProgress}%`}
           icon={<Activity className="w-4 h-4 text-primary" />}
           trend={dynamic.overallProgress > 10 ? 'up' : 'neutral'}
-          trendLabel={`${dynamic.completedSprints}/${metrics.totalSprints} sprints done`}
+          trendLabel={`${dynamic.completedSprints}/${dynamic.totalSprints} sprints done`}
           color="text-primary"
         />
         <KPICard
@@ -240,7 +208,7 @@ export function DashboardKPI() {
         />
       </div>
 
-      {/* Row 3: Horizon Progress Bars (DYNAMIC — uses DB overrides) */}
+      {/* Row 3: Horizon Progress Bars */}
       <div className="glass-panel rounded-lg p-4 space-y-3">
         <h3 className="text-xs text-muted-foreground uppercase tracking-wider">Horizon Progress</h3>
         {[

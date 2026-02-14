@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { sprints } from "@/lib/sprints";
+import { useSprintData } from "@/hooks/useSprintData";
 import {
   ArrowRight, Check, CheckCircle2, Clock, Copy, FileText,
   Lightbulb, Plus, Zap
@@ -36,6 +36,7 @@ interface AITaskIntegrationProps {
 }
 
 export function AITaskIntegration({ insights }: AITaskIntegrationProps) {
+  const { sprints } = useSprintData();
   const [acceptedTasks, setAcceptedTasks] = useState<Set<string>>(new Set());
   const [rejectedTasks, setRejectedTasks] = useState<Set<string>>(new Set());
 

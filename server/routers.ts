@@ -17,6 +17,7 @@ import {
   getDynamicSprints, getDynamicSprintById, createDynamicSprint, updateDynamicSprint, deleteDynamicSprint,
   getDynamicTasks, getDynamicTaskById, createDynamicTask, updateDynamicTask, deleteDynamicTask,
   saveDailyProgress, getDailyProgressHistory, getLatestDailyProgress,
+  getFullSprintData,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { seedSprintsToDatabase } from "./seedSprints";
@@ -2707,6 +2708,53 @@ Analyze and return JSON:
       } catch (error: any) {
         return { status: 'error', error: error.message || 'Failed to reach Railway', agents: [], timestamp: new Date().toISOString() };
       }
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // UNIFIED SPRINT DATA (100% database-driven)
+  // Replaces static sprints.ts — reads sprints_dynamic + tasks_dynamic + task_status_overrides
+  // ═══════════════════════════════════════════════════════
+  sprintData: router({
+    getAll: publicProcedure.query(async () => {
+      const sprints = await getFullSprintData();
+      // Compute aggregate metrics
+      const totalTasks = sprints.reduce((acc, s) => acc + s.tasks.length, 0);
+      const completedTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'completed').length, 0);
+      const blockedTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'blocked').length, 0);
+      const inProgressTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'in-progress').length, 0);
+      const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      const horizons = new Set(sprints.map(s => s.horizon));
+      return {
+        sprints,
+        metrics: {
+          totalSprints: sprints.length,
+          totalTasks,
+          completedTasks,
+          blockedTasks,
+          inProgressTasks,
+          pendingTasks: totalTasks - completedTasks - blockedTasks - inProgressTasks,
+          overallProgress,
+          horizonCount: horizons.size,
+          horizonBreakdown: {
+            stabilization: sprints.filter(s => s.horizon === 'stabilization').length,
+            consolidation: sprints.filter(s => s.horizon === 'consolidation').length,
+            evolution: sprints.filter(s => s.horizon === 'evolution').length,
+          },
+          productLineBreakdown: {
+            'sona-music': sprints.filter(s => s.productLine === 'sona-music').length,
+            'sona-tracker': sprints.filter(s => s.productLine === 'sona-tracker').length,
+          },
+          completedSprints: sprints.filter(s => s.tasks.length > 0 && s.tasks.every(t => t.status === 'completed')).length,
+          criticalSprints: sprints.filter(s => s.priority === 'critical').length,
+          highSprints: sprints.filter(s => s.priority === 'high').length,
+          newTasks: sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.source).length, 0),
+        },
+      };
+    }),
+    getBySprint: publicProcedure.input(z.object({ sprintId: z.string() })).query(async ({ input }) => {
+      const allSprints = await getFullSprintData();
+      return allSprints.find(s => s.id === input.sprintId) ?? null;
     }),
   }),
 
