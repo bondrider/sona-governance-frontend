@@ -455,4 +455,33 @@
 ### Testing & Delivery
 - [x] Write vitest tests for all V0.1.8 features (14 new tests, 271 total, 1 pre-existing failure fixed)
 - [x] Update sprint statuses in production database
-- [ ] Save checkpoint V0.1.8 ALPHA
+- [x] Save checkpoint V0.1.8 ALPHA (c53eaafc)
+
+## V0.1.9 ALPHA — GENIUS-MODE: Nav Completion + Sprint Seed + Daily Cron
+
+### Feature 1: Add Agents Navigation Link (ST1 — Tracker Core)
+- [x] Add "Agents" entry to NAV_ITEMS array in Home.tsx with Activity icon
+- [x] Verify link appears in both desktop nav and mobile hamburger menu
+
+### Feature 2: Update VersionChangelog with Real Commit Hash (ST1)
+- [x] Update V0.1.8-α entry commitHash from "pending" to "c53eaafc"
+- [x] Add V0.1.9-α entry to CHANGELOG array
+
+### Feature 3: Seed 20 Sprints to sprints_dynamic DB Table (ST3 — Dynamic Data)
+- [x] Create seedSprints.ts — server-side data extraction of all 20 sprints + 113 tasks
+- [x] Create seed.sprints tRPC endpoint for on-demand seeding
+- [x] Execute seed — 20 sprints + 113 tasks inserted into sprints_dynamic + tasks_dynamic
+- [x] Verify idempotency — re-running seed skips all 20 sprints + 113 tasks
+
+### Feature 4: Daily Cron Job for Progress Snapshots (ST3)
+- [x] Create dailyCron.ts — calculates progress metrics from sprints_dynamic + tasks_dynamic + task_status_overrides
+- [x] initDailyCron() runs on server startup: seeds sprints + saves daily snapshot + schedules 24h interval
+- [x] saveDailySnapshot() upserts daily_progress_log with merged task statuses (DB overrides take precedence)
+- [x] Integrated into server/_core/index.ts startup sequence
+- [x] Verified: snapshot saved (2026-02-14, 15% progress, 17/113 completed, 22 overrides)
+
+### Testing & Delivery
+- [x] Write vitest tests for V0.1.9 features (15 tests, all passing)
+- [ ] Save checkpoint V0.1.9 ALPHA
+- [ ] Update CONTEXT_INSTRUCTION.md with V0.1.9 features
+- [ ] Commit to bondrider/sonamusic with detailed changelog

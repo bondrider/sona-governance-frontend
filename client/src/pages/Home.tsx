@@ -36,6 +36,7 @@ const NAV_ITEMS = [
   { href: "/reports", label: "Reports", icon: FileText, color: "hover:text-amber-400" },
   { href: "/deployments", label: "Deploys", icon: Rocket, color: "hover:text-emerald-400" },
   { href: "/github", label: "Repository", icon: Github, color: "hover:text-foreground" },
+  { href: "/agents", label: "Agents", icon: Activity, color: "hover:text-green-400" },
 ];
 
 export default function Home() {
@@ -86,7 +87,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              V0.1.8-α
+              V0.1.9-α
             </Badge>
           </div>
 

@@ -19,6 +19,7 @@ import {
   saveDailyProgress, getDailyProgressHistory, getLatestDailyProgress,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
+import { seedSprintsToDatabase } from "./seedSprints";
 import * as ghIntegration from "./githubIntegration";
 import { z } from "zod";
 
@@ -2706,6 +2707,16 @@ Analyze and return JSON:
       } catch (error: any) {
         return { status: 'error', error: error.message || 'Failed to reach Railway', agents: [], timestamp: new Date().toISOString() };
       }
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // SEED — Migrate static sprints.ts to database
+  // ═══════════════════════════════════════════════════════
+  seed: router({
+    sprints: publicProcedure.mutation(async () => {
+      const result = await seedSprintsToDatabase();
+      return { success: true, ...result };
     }),
   }),
 });

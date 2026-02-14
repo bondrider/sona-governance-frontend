@@ -18,9 +18,20 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.1.8-α",
+    version: "V0.1.9-α",
     date: "2026-02-14",
     commitHash: "pending",
+    changes: [
+      "Agents nav link added to main navigation",
+      "Seed 20 sprints + 113 tasks to sprints_dynamic DB",
+      "Daily cron job for progress snapshots (24h cycle)",
+      "VersionChangelog updated with real commit hashes",
+    ],
+  },
+  {
+    version: "V0.1.8-α",
+    date: "2026-02-14",
+    commitHash: "c53eaafc",
     changes: [
       "Fix dropdown contrast across all pages (dark theme)",
       "Version changelog widget (bottom-right, copy button)",
