@@ -8,6 +8,8 @@ import { SprintProgressRadial } from "@/components/SprintProgressRadial";
 import { VelocityChart } from "@/components/VelocityChart";
 import { DashboardKPI } from "@/components/DashboardKPI";
 import { PromptMetrics } from "@/components/PromptMetrics";
+import { VersionChangelog } from "@/components/VersionChangelog";
+import { DynamicHeroText } from "@/components/DynamicHeroText";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sprints, getTotalMetrics, type Sprint } from "@/lib/sprints";
@@ -84,7 +86,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              V0.1.0-α
+              V0.1.8-α
             </Badge>
           </div>
 
@@ -173,9 +175,7 @@ export default function Home() {
               The Definitive <br/>
               <span className="text-primary">Anti-Drift Roadmap</span>
             </h1>
-            <p className="text-sm sm:text-base lg:text-lg text-muted-foreground max-w-2xl">
-              Live tracking of {metrics.totalSprints} strategic sprints across 3 horizons — {metrics.totalTasks} tasks to restore and evolve the SONA Collective.
-            </p>
+            <DynamicHeroText />
           </div>
 
           {/* Stats / Quick Metrics */}
@@ -372,6 +372,9 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
+      {/* Version Changelog Widget — bottom-right */}
+      <VersionChangelog />
     </div>
   );
 }

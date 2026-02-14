@@ -10,6 +10,9 @@ import {
   contextSnapshots, InsertContextSnapshot,
   promptTemplates, InsertPromptTemplate,
   taskStatusOverrides, InsertTaskStatusOverride,
+  sprintsDynamic, InsertSprintDynamic,
+  tasksDynamic, InsertTaskDynamic,
+  dailyProgressLog, InsertDailyProgressLog,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -392,4 +395,107 @@ export async function getVersionSnapshotPair(tagA: string, tagB: string) {
     snapshotA: resultA.length > 0 ? resultA[0] : null,
     snapshotB: resultB.length > 0 ? resultB[0] : null,
   };
+}
+
+// ==================== Dynamic Sprints ====================
+
+export async function getDynamicSprints() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(sprintsDynamic).orderBy(sprintsDynamic.sprintId);
+}
+
+export async function getDynamicSprintById(sprintId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(sprintsDynamic).where(eq(sprintsDynamic.sprintId, sprintId)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function createDynamicSprint(sprint: InsertSprintDynamic) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(sprintsDynamic).values(sprint);
+  return getDynamicSprintById(sprint.sprintId);
+}
+
+export async function updateDynamicSprint(sprintId: string, updates: Partial<InsertSprintDynamic>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(sprintsDynamic).set(updates).where(eq(sprintsDynamic.sprintId, sprintId));
+  return getDynamicSprintById(sprintId);
+}
+
+export async function deleteDynamicSprint(sprintId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(sprintsDynamic).where(eq(sprintsDynamic.sprintId, sprintId));
+  return { success: true };
+}
+
+// ==================== Dynamic Tasks ====================
+
+export async function getDynamicTasks(sprintId?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  if (sprintId) {
+    return db.select().from(tasksDynamic).where(eq(tasksDynamic.sprintId, sprintId)).orderBy(tasksDynamic.taskId);
+  }
+  return db.select().from(tasksDynamic).orderBy(tasksDynamic.taskId);
+}
+
+export async function getDynamicTaskById(taskId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(tasksDynamic).where(eq(tasksDynamic.taskId, taskId)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function createDynamicTask(task: InsertTaskDynamic) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(tasksDynamic).values(task);
+  return getDynamicTaskById(task.taskId);
+}
+
+export async function updateDynamicTask(taskId: string, updates: Partial<InsertTaskDynamic>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(tasksDynamic).set(updates).where(eq(tasksDynamic.taskId, taskId));
+  return getDynamicTaskById(taskId);
+}
+
+export async function deleteDynamicTask(taskId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(tasksDynamic).where(eq(tasksDynamic.taskId, taskId));
+  return { success: true };
+}
+
+// ==================== Daily Progress Log ====================
+
+export async function saveDailyProgress(entry: InsertDailyProgressLog) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  // Upsert by date
+  const existing = await db.select().from(dailyProgressLog).where(eq(dailyProgressLog.date, entry.date!)).limit(1);
+  if (existing.length > 0) {
+    await db.update(dailyProgressLog).set(entry).where(eq(dailyProgressLog.date, entry.date!));
+  } else {
+    await db.insert(dailyProgressLog).values(entry);
+  }
+  return entry;
+}
+
+export async function getDailyProgressHistory(limit = 30) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(dailyProgressLog).orderBy(desc(dailyProgressLog.date)).limit(limit);
+}
+
+export async function getLatestDailyProgress() {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(dailyProgressLog).orderBy(desc(dailyProgressLog.date)).limit(1);
+  return result.length > 0 ? result[0] : null;
 }

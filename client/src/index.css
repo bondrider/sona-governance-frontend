@@ -186,6 +186,36 @@
     @apply bg-card/40 backdrop-blur-sm border border-white/5 hover:bg-card/60 transition-all duration-300 hover:shadow-lg hover:border-primary/30;
   }
 
+  /* Dark-themed Dropdowns & Selects — Fix invisible text on white background */
+  select,
+  select option,
+  .dark select,
+  .dark select option {
+    background-color: oklch(0.15 0.03 240);
+    color: oklch(0.95 0.01 200);
+  }
+  select:focus {
+    outline-color: oklch(0.75 0.15 190);
+  }
+  /* Radix/shadcn Select content popover */
+  [data-radix-popper-content-wrapper] [role="listbox"],
+  [data-radix-popper-content-wrapper] [role="option"],
+  [cmdk-list] [cmdk-item] {
+    background-color: oklch(0.15 0.03 240) !important;
+    color: oklch(0.95 0.01 200) !important;
+  }
+  [data-radix-popper-content-wrapper] [role="option"]:hover,
+  [data-radix-popper-content-wrapper] [role="option"][data-highlighted],
+  [cmdk-list] [cmdk-item][data-selected] {
+    background-color: oklch(0.25 0.05 190) !important;
+    color: oklch(0.95 0.01 200) !important;
+  }
+  /* Native select dropdown on all browsers */
+  select option:checked {
+    background-color: oklch(0.25 0.05 190);
+    color: oklch(0.95 0.01 200);
+  }
+
   /* Custom Scrollbar */
   ::-webkit-scrollbar {
     width: 8px;

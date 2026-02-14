@@ -1,0 +1,195 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { ChevronUp, ChevronDown, Copy, Check, Tag, Calendar, GitCommit } from "lucide-react";
+import { useState, useCallback } from "react";
+
+interface VersionEntry {
+  version: string;
+  date: string;
+  commitHash?: string;
+  changes: string[];
+}
+
+/**
+ * SONA Sprint Tracker — Version Changelog
+ * Hardcoded changelog entries updated by Manus at each checkpoint.
+ * Displayed as a collapsible floating widget in the bottom-right corner.
+ */
+const CHANGELOG: VersionEntry[] = [
+  {
+    version: "V0.1.8-α",
+    date: "2026-02-14",
+    commitHash: "pending",
+    changes: [
+      "Fix dropdown contrast across all pages (dark theme)",
+      "Version changelog widget (bottom-right, copy button)",
+      "Dynamic hero text with AI quality evaluation",
+      "tRPC mutations for database-driven sprint/task CRUD",
+      "/agents monitoring page with Railway health polling",
+      "Global select/option dark theme styling",
+    ],
+  },
+  {
+    version: "V0.1.7-α",
+    date: "2026-02-14",
+    commitHash: "b65cebcb",
+    changes: [
+      "Database migration validation — 22 task_status_overrides LIVE",
+      "Responsive homepage layout fix (hero, KPI cards, navigation)",
+      "CONTEXT_INSTRUCTION.md v2.1 with DB migration status",
+      "Todo.md cleanup — 11 items marked complete",
+    ],
+  },
+  {
+    version: "V0.1.6-α",
+    date: "2026-02-14",
+    commitHash: "e060227",
+    changes: [
+      "CONTEXT_INSTRUCTION.md v2.0 — 2 environments, dynamic DB rules",
+      "22 task status overrides migrated to production database",
+      "Hybrid model: sprints.ts (structure) + DB (status)",
+    ],
+  },
+  {
+    version: "V0.1.5-α",
+    date: "2026-02-13",
+    commitHash: "eb35c034",
+    changes: [
+      "Sprint Rebalancing page with AI-powered analysis",
+      "Architecture Consolidation page with dependency resolver",
+      "Deployment History page with Railway integration",
+      "Sprint Reports with 4 report types (Executive, Technical, Detailed, PM)",
+      "GitHub Repository page with commit/PR/issue tracking",
+    ],
+  },
+  {
+    version: "V0.1.0-α",
+    date: "2026-02-12",
+    commitHash: "initial",
+    changes: [
+      "Initial SONA Sprint Tracker — 20 sprints, 113 tasks, 3 horizons",
+      "Dashboard with KPIs, timeline, velocity chart, radial progress",
+      "AI Insights Engine (AEGIS-1) with sprint analysis",
+      "Bucket List, Versions, Documents, Context Keeper",
+      "Prompt Generator with Genius-Mode methodology",
+      "Anti-Drift Panel with real-time drift detection",
+    ],
+  },
+];
+
+export function VersionChangelog() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const currentVersion = CHANGELOG[0]?.version ?? "unknown";
+
+  const handleCopy = useCallback(() => {
+    const text = CHANGELOG.map(entry => {
+      const header = `${entry.version} (${entry.date})${entry.commitHash ? ` [${entry.commitHash}]` : ""}`;
+      const changes = entry.changes.map(c => `  - ${c}`).join("\n");
+      return `${header}\n${changes}`;
+    }).join("\n\n");
+
+    const fullText = `SONA Sprint Tracker — Version History\n${"=".repeat(45)}\n\n${text}\n`;
+
+    navigator.clipboard.writeText(fullText).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }, []);
+
+  return (
+    <div className="fixed bottom-4 right-4 z-40 max-w-xs">
+      {/* Collapsed: Version Badge */}
+      {!isOpen && (
+        <button
+          onClick={() => setIsOpen(true)}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel border border-primary/30 text-xs font-mono text-primary hover:border-primary/60 transition-all group"
+          title="View version changelog"
+        >
+          <Tag className="w-3 h-3" />
+          {currentVersion}
+          <ChevronUp className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-colors" />
+        </button>
+      )}
+
+      {/* Expanded: Changelog Panel */}
+      {isOpen && (
+        <div className="glass-panel rounded-xl border border-primary/20 shadow-2xl shadow-primary/5 overflow-hidden w-80">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
+            <div className="flex items-center gap-2">
+              <GitCommit className="w-4 h-4 text-primary" />
+              <span className="text-sm font-display font-bold text-foreground">Version History</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 text-muted-foreground hover:text-primary"
+                onClick={handleCopy}
+                title="Copy all version data"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                onClick={() => setIsOpen(false)}
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Changelog Entries */}
+          <div className="max-h-72 overflow-y-auto px-4 py-3 space-y-4">
+            {CHANGELOG.map((entry, idx) => (
+              <div key={entry.version} className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-[10px] font-mono",
+                      idx === 0
+                        ? "border-primary/40 text-primary"
+                        : "border-white/10 text-muted-foreground"
+                    )}
+                  >
+                    {entry.version}
+                  </Badge>
+                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono">
+                    <Calendar className="w-2.5 h-2.5" />
+                    {entry.date}
+                  </span>
+                  {entry.commitHash && entry.commitHash !== "pending" && (
+                    <span className="text-[10px] text-muted-foreground/60 font-mono">
+                      {entry.commitHash.slice(0, 8)}
+                    </span>
+                  )}
+                </div>
+                <ul className="space-y-0.5 pl-1">
+                  {entry.changes.map((change, ci) => (
+                    <li key={ci} className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                      <span className="text-primary/40 mt-1 shrink-0">•</span>
+                      {change}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Footer */}
+          <div className="px-4 py-2 border-t border-white/5 text-center">
+            <span className="text-[10px] text-muted-foreground/50 font-mono">
+              SONA Collective © 2026 · AEGIS-1
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

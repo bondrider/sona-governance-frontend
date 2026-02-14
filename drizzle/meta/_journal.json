@@ -50,6 +50,13 @@
       "when": 1770976041243,
       "tag": "0006_daily_winter_soldier",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1771054461703,
+      "tag": "0007_charming_lizard",
+      "breakpoints": true
     }
   ]
 }

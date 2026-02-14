@@ -14,6 +14,9 @@ import {
   getTaskStatusOverrides, getTaskStatusOverridesBySprintId, upsertTaskStatusOverride, deleteTaskStatusOverride,
   savePromptHistoryItem, getPromptHistory, updatePromptHistoryStatus, getPromptHistoryStats,
   saveVersionSnapshot, getVersionSnapshots, getVersionSnapshotByTag, getVersionSnapshotPair,
+  getDynamicSprints, getDynamicSprintById, createDynamicSprint, updateDynamicSprint, deleteDynamicSprint,
+  getDynamicTasks, getDynamicTaskById, createDynamicTask, updateDynamicTask, deleteDynamicTask,
+  saveDailyProgress, getDailyProgressHistory, getLatestDailyProgress,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import * as ghIntegration from "./githubIntegration";
@@ -2584,6 +2587,126 @@ Analyze and return JSON:
           })),
         };
       }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // DYNAMIC SPRINTS (database-driven CRUD)
+  // ═══════════════════════════════════════════════════════
+  dynamicSprints: router({
+    list: publicProcedure.query(async () => getDynamicSprints()),
+    get: publicProcedure.input(z.object({ sprintId: z.string() })).query(async ({ input }) => getDynamicSprintById(input.sprintId)),
+    create: publicProcedure.input(z.object({
+      sprintId: z.string(),
+      name: z.string(),
+      focus: z.string().optional(),
+      productLine: z.enum(['sona-music', 'sona-tracker']),
+      horizon: z.enum(['stabilization', 'consolidation', 'evolution']),
+      priority: z.enum(['critical', 'high', 'medium', 'low']).default('medium'),
+      status: z.enum(['planned', 'active', 'completed']).default('planned'),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      gapsResolved: z.array(z.string()).optional(),
+      dependencies: z.array(z.string()).optional(),
+    })).mutation(async ({ input, ctx }) => {
+      return createDynamicSprint({
+        ...input,
+        gapsResolved: input.gapsResolved ?? [],
+        dependencies: input.dependencies ?? [],
+        createdBy: (ctx as any)?.user?.name || 'manus',
+      });
+    }),
+    update: publicProcedure.input(z.object({
+      sprintId: z.string(),
+      name: z.string().optional(),
+      focus: z.string().optional(),
+      productLine: z.enum(['sona-music', 'sona-tracker']).optional(),
+      horizon: z.enum(['stabilization', 'consolidation', 'evolution']).optional(),
+      priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
+      status: z.enum(['planned', 'active', 'completed']).optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      progress: z.number().min(0).max(100).optional(),
+      gapsResolved: z.array(z.string()).optional(),
+      dependencies: z.array(z.string()).optional(),
+    })).mutation(async ({ input }) => {
+      const { sprintId, ...updates } = input;
+      return updateDynamicSprint(sprintId, updates);
+    }),
+    delete: publicProcedure.input(z.object({ sprintId: z.string() })).mutation(async ({ input }) => deleteDynamicSprint(input.sprintId)),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // DYNAMIC TASKS (database-driven CRUD)
+  // ═══════════════════════════════════════════════════════
+  dynamicTasks: router({
+    list: publicProcedure.input(z.object({ sprintId: z.string().optional() }).optional()).query(async ({ input }) => getDynamicTasks(input?.sprintId)),
+    get: publicProcedure.input(z.object({ taskId: z.string() })).query(async ({ input }) => getDynamicTaskById(input.taskId)),
+    create: publicProcedure.input(z.object({
+      taskId: z.string(),
+      sprintId: z.string(),
+      title: z.string(),
+      status: z.enum(['pending', 'in-progress', 'completed', 'blocked']).default('pending'),
+      assignee: z.string().optional(),
+      source: z.string().optional(),
+      description: z.string().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      return createDynamicTask({
+        ...input,
+        createdBy: (ctx as any)?.user?.name || 'manus',
+      });
+    }),
+    update: publicProcedure.input(z.object({
+      taskId: z.string(),
+      title: z.string().optional(),
+      sprintId: z.string().optional(),
+      status: z.enum(['pending', 'in-progress', 'completed', 'blocked']).optional(),
+      assignee: z.string().optional(),
+      source: z.string().optional(),
+      description: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const { taskId, ...updates } = input;
+      return updateDynamicTask(taskId, updates);
+    }),
+    delete: publicProcedure.input(z.object({ taskId: z.string() })).mutation(async ({ input }) => deleteDynamicTask(input.taskId)),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // DAILY PROGRESS LOG
+  // ═══════════════════════════════════════════════════════
+  dailyProgress: router({
+    save: publicProcedure.input(z.object({
+      date: z.string(),
+      completedTasks: z.number(),
+      inProgressTasks: z.number(),
+      blockedTasks: z.number(),
+      totalTasks: z.number(),
+      overallProgress: z.number(),
+      overrideCount: z.number(),
+      notes: z.string().optional(),
+    })).mutation(async ({ input }) => saveDailyProgress(input)),
+    history: publicProcedure.input(z.object({ limit: z.number().default(30) }).optional()).query(async ({ input }) => getDailyProgressHistory(input?.limit)),
+    latest: publicProcedure.query(async () => getLatestDailyProgress()),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // AGENTS HEALTH MONITOR (Railway proxy)
+  // ═══════════════════════════════════════════════════════
+  agents: router({
+    health: publicProcedure.query(async () => {
+      try {
+        const response = await fetch('https://web-production-d93a.up.railway.app/api/health', {
+          headers: { 'Accept': 'application/json', 'User-Agent': 'SONA-Sprint-Tracker/1.0' },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) {
+          return { status: 'error', error: `Railway returned ${response.status}`, agents: [], timestamp: new Date().toISOString() };
+        }
+        const data = await response.json();
+        return { status: 'ok', ...data, timestamp: new Date().toISOString() };
+      } catch (error: any) {
+        return { status: 'error', error: error.message || 'Failed to reach Railway', agents: [], timestamp: new Date().toISOString() };
+      }
+    }),
   }),
 });
 export type AppRouter = typeof appRouter;

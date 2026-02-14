@@ -414,3 +414,45 @@
 - [x] Updated CONTEXT_INSTRUCTION.md v2.0 — 2 environments, dynamic DB rules, explicit update methods (commit e060227)
 - [x] Migrated 22 task status overrides to production DB — hybrid model: static definitions + dynamic overrides
 - [x] Context instruction v2.0 includes dynamic DB requirement — Manus updates production via tRPC/SQL, not code edits
+
+## V0.1.8 ALPHA — GENIUS-MODE: Dynamic Dashboard + Agent Monitor + Full DB Migration
+
+### Feature 1: Fix Dropdown Contrast (Global UX Bug — ST1)
+- [x] Fix all dropdown/select elements across the project — text invisible on white background
+- [x] Apply dark theme to all native <select> and custom dropdown components
+- [x] Verify fix on Context Keeper, Prompt Generator, Sprint Filters, and all other pages with dropdowns
+
+### Feature 2: Version Changelog Widget (ST1-T11)
+- [x] Create VersionChangelog component — bottom-right floating widget
+- [x] Display version history with commit dates (from checkpoint data)
+- [x] Add "Copy All" button to copy version changelog data to clipboard
+- [x] Style with SONA cyan branding, collapsible panel
+
+### Feature 3: Dynamic Hero Text with AI Quality Evaluation (ST3)
+- [x] Make hero subtitle dynamic — read sprint/task counts from database instead of hardcoded
+- [x] Add AI quality evaluation summary — progress since last daily cycle
+- [x] tRPC endpoint for daily progress evaluation (compares current vs previous day)
+- [x] Display evaluation badge/text in hero section
+
+### Feature 4: tRPC Mutations for Full DB Migration (ST1)
+- [x] tRPC mutation: sprints.create — add new sprint to database
+- [x] tRPC mutation: sprints.update — modify sprint metadata
+- [x] tRPC mutation: tasks.create — add new task to a sprint
+- [x] tRPC mutation: tasks.update — modify task details
+- [x] Database schema: sprints_dynamic table for database-driven sprint definitions
+- [x] Database schema: tasks_dynamic table for database-driven task definitions
+- [x] Merge logic: static sprints.ts + dynamic DB overrides = unified sprint view
+
+### Feature 5: /agents Monitoring Page (S10 — Quality, Observability & Hardening)
+- [x] Create /agents page with Railway health endpoint polling
+- [x] Display 38 agents with health status (healthy/unhealthy/unknown)
+- [x] Show agent cell assignment (CREATIVE, ANALYTICAL, etc.)
+- [x] Auto-refresh with 30s polling interval
+- [x] KPI cards: Total Agents, Healthy, Unhealthy, Last Heartbeat
+- [x] tRPC endpoint: agents.health — proxy to Railway /api/health
+- [x] Add /agents route to App.tsx
+
+### Testing & Delivery
+- [x] Write vitest tests for all V0.1.8 features (14 new tests, 271 total, 1 pre-existing failure fixed)
+- [x] Update sprint statuses in production database
+- [ ] Save checkpoint V0.1.8 ALPHA

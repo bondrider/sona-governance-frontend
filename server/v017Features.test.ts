@@ -317,8 +317,9 @@ describe('Route Registration', () => {
   it('should have navigation links in Home.tsx', async () => {
     const fs = await import('fs');
     const content = fs.readFileSync('./client/src/pages/Home.tsx', 'utf-8');
-    expect(content).toContain('href="/deployments"');
-    expect(content).toContain('href="/reports"');
+    // Nav items are defined as objects with href property
+    expect(content).toContain('/deployments');
+    expect(content).toContain('/reports');
     expect(content).toContain('Deploys');
     expect(content).toContain('Reports');
   });

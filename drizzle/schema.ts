@@ -259,3 +259,70 @@ export const versionSnapshots = mysqlTable("version_snapshots", {
 
 export type VersionSnapshot = typeof versionSnapshots.$inferSelect;
 export type InsertVersionSnapshot = typeof versionSnapshots.$inferInsert;
+
+/**
+ * Dynamic Sprints — database-driven sprint definitions for full CRUD without code changes.
+ * Complements the static sprints.ts with database-managed sprints.
+ */
+export const sprintsDynamic = mysqlTable("sprints_dynamic", {
+  id: int("id").autoincrement().primaryKey(),
+  sprintId: varchar("sprintId", { length: 16 }).notNull().unique(), // e.g. 'S17', 'ST5'
+  name: varchar("name", { length: 256 }).notNull(),
+  focus: text("focus"),
+  productLine: varchar("productLine", { length: 32 }).notNull(), // 'sona-music' | 'sona-tracker'
+  horizon: varchar("horizon", { length: 32 }).notNull(), // 'stabilization' | 'consolidation' | 'evolution'
+  priority: varchar("priority", { length: 32 }).default("medium"), // 'critical' | 'high' | 'medium' | 'low'
+  status: varchar("status", { length: 32 }).default("planned"), // 'planned' | 'active' | 'completed'
+  startDate: varchar("startDate", { length: 32 }),
+  endDate: varchar("endDate", { length: 32 }),
+  progress: int("progress").default(0),
+  gapsResolved: json("gapsResolved"), // JSON array of gap IDs
+  dependencies: json("dependencies"), // JSON array of sprint IDs
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type SprintDynamic = typeof sprintsDynamic.$inferSelect;
+export type InsertSprintDynamic = typeof sprintsDynamic.$inferInsert;
+
+/**
+ * Dynamic Tasks — database-driven task definitions for full CRUD.
+ * Complements static task definitions in sprints.ts.
+ */
+export const tasksDynamic = mysqlTable("tasks_dynamic", {
+  id: int("id").autoincrement().primaryKey(),
+  taskId: varchar("taskId", { length: 32 }).notNull().unique(), // e.g. 'S17-T1'
+  sprintId: varchar("sprintId", { length: 16 }).notNull(), // FK to sprint (static or dynamic)
+  title: varchar("title", { length: 500 }).notNull(),
+  status: varchar("status", { length: 32 }).default("pending"), // 'pending' | 'in-progress' | 'completed' | 'blocked'
+  assignee: varchar("assignee", { length: 128 }),
+  source: varchar("source", { length: 128 }), // e.g. 'R3', 'Insight-1'
+  description: text("description"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+
+export type TaskDynamic = typeof tasksDynamic.$inferSelect;
+export type InsertTaskDynamic = typeof tasksDynamic.$inferInsert;
+
+/**
+ * Daily Progress Log — tracks daily progress snapshots for AI quality evaluation.
+ * Used by the DynamicHeroText component to compute deltas.
+ */
+export const dailyProgressLog = mysqlTable("daily_progress_log", {
+  id: int("id").autoincrement().primaryKey(),
+  date: varchar("date", { length: 10 }).notNull(), // YYYY-MM-DD
+  completedTasks: int("completedTasks").default(0),
+  inProgressTasks: int("inProgressTasks").default(0),
+  blockedTasks: int("blockedTasks").default(0),
+  totalTasks: int("totalTasks").default(0),
+  overallProgress: int("overallProgress").default(0),
+  overrideCount: int("overrideCount").default(0),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DailyProgressLog = typeof dailyProgressLog.$inferSelect;
+export type InsertDailyProgressLog = typeof dailyProgressLog.$inferInsert;
