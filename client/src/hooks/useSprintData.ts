@@ -26,6 +26,7 @@ export function useSprintData() {
 
   const sprints = data?.sprints ?? [];
   const metrics = data?.metrics ?? null;
+  const isFallback = data?.isFallback ?? false;
 
   // Helper functions that mirror the old sprints.ts exports
   const helpers = useMemo(() => ({
@@ -73,6 +74,7 @@ export function useSprintData() {
   return {
     sprints,
     metrics,
+    isFallback,
     isLoading,
     error,
     refetch,

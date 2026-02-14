@@ -2740,7 +2740,7 @@ Analyze and return JSON:
   // ═══════════════════════════════════════════════════════
   sprintData: router({
     getAll: publicProcedure.query(async () => {
-      const sprints = await getFullSprintData();
+      const { sprints, isFallback } = await getFullSprintData();
       // Compute aggregate metrics
       const totalTasks = sprints.reduce((acc, s) => acc + s.tasks.length, 0);
       const completedTasks = sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'completed').length, 0);
@@ -2750,6 +2750,7 @@ Analyze and return JSON:
       const horizons = new Set(sprints.map(s => s.horizon));
       return {
         sprints,
+        isFallback,
         metrics: {
           totalSprints: sprints.length,
           totalTasks,
@@ -2776,7 +2777,7 @@ Analyze and return JSON:
       };
     }),
     getBySprint: publicProcedure.input(z.object({ sprintId: z.string() })).query(async ({ input }) => {
-      const allSprints = await getFullSprintData();
+      const { sprints: allSprints } = await getFullSprintData();
       return allSprints.find(s => s.id === input.sprintId) ?? null;
     }),
   }),

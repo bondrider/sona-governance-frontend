@@ -193,9 +193,9 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
       expect(content).toContain("View all activity");
     });
 
-    it("is integrated into Home.tsx header", () => {
+    it("is integrated into AppLayout header", () => {
       const content = fs.readFileSync(
-        path.join(ROOT, "client/src/pages/Home.tsx"),
+        path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
       expect(content).toContain("NotificationBell");
@@ -280,9 +280,9 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
       expect(content).toContain("import Activity");
     });
 
-    it("navigation link exists in Home.tsx NAV_ITEMS", () => {
+    it("navigation link exists in AppLayout NAV_ITEMS", () => {
       const content = fs.readFileSync(
-        path.join(ROOT, "client/src/pages/Home.tsx"),
+        path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
       expect(content).toContain('href: "/activity"');
@@ -303,12 +303,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("Home.tsx shows V0.2.4-α badge", () => {
+    it("AppLayout shows V0.2.5-α badge", () => {
       const content = fs.readFileSync(
-        path.join(ROOT, "client/src/pages/Home.tsx"),
+        path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.4-α");
+      expect(content).toContain("V0.2.5-α");
     });
   });
 });

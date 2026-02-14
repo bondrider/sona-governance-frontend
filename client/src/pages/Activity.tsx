@@ -9,12 +9,12 @@
  * Sprint: ST3 — Dynamic Data & Collaboration
  */
 
+import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserMenu } from "@/components/UserMenu";
 import { NotificationBell } from "@/components/NotificationBell";
-import { VersionChangelog } from "@/components/VersionChangelog";
 import { trpc } from "@/lib/trpc";
 import { useRealtimeNotifications, type RealtimeNotification } from "@/hooks/useRealtimeNotifications";
 import {
@@ -177,32 +177,9 @@ export default function Activity() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
+    <>
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Dashboard
-              </Button>
-            </Link>
-            <div className="hidden sm:flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-[0_0_15px_var(--primary)]">
-                <ActivityIcon className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-display font-bold text-xl tracking-tight">
-                Activity <span className="text-primary">Feed</span>
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <NotificationBell />
-            <UserMenu />
-          </div>
-        </div>
-      </header>
+      <PageHeader title="ACTIVITY" />
 
       <main className="flex-1 container py-8 space-y-6">
         {/* KPI Cards */}
@@ -367,9 +344,7 @@ export default function Activity() {
         )}
       </main>
 
-      {/* Version Changelog */}
-      <VersionChangelog />
-    </div>
+    </>
   );
 }
 

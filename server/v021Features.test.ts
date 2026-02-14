@@ -64,7 +64,7 @@ describe("V0.2.1 — WebSocket, Auth & Comments", () => {
     });
 
     it("Home.tsx integrates UserMenu in header", () => {
-      const content = fs.readFileSync(path.join(ROOT, "client/src/pages/Home.tsx"), "utf-8");
+      const content = fs.readFileSync(path.join(ROOT, "client/src/components/AppLayout.tsx"), "utf-8");
       expect(content).toContain("UserMenu");
       expect(content).toContain("import");
     });

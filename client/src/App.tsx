@@ -4,6 +4,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { AppLayout } from "./components/AppLayout";
 import Home from "./pages/Home";
 import SprintDetail from "./pages/SprintDetail";
 import Insights from "./pages/Insights";
@@ -25,28 +26,30 @@ import Activity from "./pages/Activity";
 
 function Router() {
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/sprint/:id"} component={SprintDetail} />
-      <Route path={"/insights"} component={Insights} />
-      <Route path={"/bucket-list"} component={BucketList} />
-      <Route path={"/versions"} component={Versions} />
-      <Route path={"/versions/compare"} component={VersionCompare} />
-      <Route path={"/rebalancing"} component={SprintRebalancing} />
-      <Route path={"/architecture"} component={ArchitectureConsolidation} />
-      <Route path={"/architecture/dependencies"} component={DependencyResolver} />
-      <Route path={"/documents"} component={Documents} />
-      <Route path={"/context"} component={ContextKeeper} />
-      <Route path={"/tech-stack"} component={TechStack} />
-      <Route path={"/prompts/history"} component={PromptHistory} />
-      <Route path={"/reports"} component={SprintReports} />
-      <Route path={"/deployments"} component={DeploymentHistory} />
-      <Route path={"/github"} component={GitHub} />
-      <Route path={"/agents"} component={Agents} />
-      <Route path={"/activity"} component={Activity} />
-      <Route path={"/404"} component={NotFound} />
-      <Route component={NotFound} />
-    </Switch>
+    <AppLayout>
+      <Switch>
+        <Route path={"/"} component={Home} />
+        <Route path={"/sprint/:id"} component={SprintDetail} />
+        <Route path={"/insights"} component={Insights} />
+        <Route path={"/bucket-list"} component={BucketList} />
+        <Route path={"/versions"} component={Versions} />
+        <Route path={"/versions/compare"} component={VersionCompare} />
+        <Route path={"/rebalancing"} component={SprintRebalancing} />
+        <Route path={"/architecture"} component={ArchitectureConsolidation} />
+        <Route path={"/architecture/dependencies"} component={DependencyResolver} />
+        <Route path={"/documents"} component={Documents} />
+        <Route path={"/context"} component={ContextKeeper} />
+        <Route path={"/tech-stack"} component={TechStack} />
+        <Route path={"/prompts/history"} component={PromptHistory} />
+        <Route path={"/reports"} component={SprintReports} />
+        <Route path={"/deployments"} component={DeploymentHistory} />
+        <Route path={"/github"} component={GitHub} />
+        <Route path={"/agents"} component={Agents} />
+        <Route path={"/activity"} component={Activity} />
+        <Route path={"/404"} component={NotFound} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppLayout>
   );
 }
 

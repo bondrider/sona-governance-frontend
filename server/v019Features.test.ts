@@ -59,7 +59,7 @@ describe('Navigation — Agents Link', () => {
 
   it('should have Agents nav item in Home.tsx NAV_ITEMS', async () => {
     const fs = await import('fs');
-    const homeContent = fs.readFileSync('client/src/pages/Home.tsx', 'utf-8');
+    const homeContent = fs.readFileSync('client/src/components/AppLayout.tsx', 'utf-8');
     // Check that Agents is in the navigation
     expect(homeContent).toContain('label: "Agents"');
     expect(homeContent).toContain('href: "/agents"');

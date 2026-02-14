@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1000,31 +1001,9 @@ export default function TechStack() {
   }), []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
+    <>
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="container flex h-14 items-center gap-4">
-          <Link href="/">
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Dashboard
-            </Button>
-          </Link>
-          <Separator orientation="vertical" className="h-6 border-white/10" />
-          <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 text-primary" />
-            <h1 className="font-display font-bold text-lg">Tech Stack</h1>
-            <Tooltip>
-              <TooltipTrigger>
-                <Badge variant="outline" className="font-mono text-[10px] border-primary/30 text-primary">
-                  {stats.total} items
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent><p className="text-xs">Complete inventory of all technologies used in the SONA Collective ecosystem</p></TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="TECH STACK" />
 
       <main className="flex-1 container py-6 space-y-6">
         {/* Stats Row */}
@@ -1242,6 +1221,6 @@ export default function TechStack() {
           </TabsContent>
         </Tabs>
       </main>
-    </div>
+    </>
   );
 }

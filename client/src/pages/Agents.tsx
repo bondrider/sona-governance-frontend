@@ -1,7 +1,7 @@
+import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { VersionChangelog } from "@/components/VersionChangelog";
 import { useAgentWebSocket, type ConnectionMode } from "@/hooks/useAgentWebSocket";
 import { cn } from "@/lib/utils";
 import {
@@ -176,70 +176,9 @@ export default function Agents() {
     : "checking";
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
+    <>
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Link href="/">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary gap-1">
-                <ArrowLeft className="w-4 h-4" />
-                Dashboard
-              </Button>
-            </Link>
-            <div className="w-px h-6 bg-white/10" />
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-[0_0_15px_var(--primary)]">
-                <Server className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-display font-bold text-xl tracking-tight">
-                AGENT <span className="text-primary">MONITOR</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Connection Mode Indicator */}
-            <ConnectionBadge mode={connectionMode} />
-
-            <Badge
-              variant="outline"
-              className={cn(
-                "font-mono text-[10px] gap-1",
-                overallStatus === "operational"
-                  ? "border-green-500/30 text-green-400"
-                  : overallStatus === "down"
-                  ? "border-red-500/30 text-red-400"
-                  : "border-yellow-500/30 text-yellow-400"
-              )}
-            >
-              {overallStatus === "operational" ? (
-                <Wifi className="w-3 h-3" />
-              ) : overallStatus === "down" ? (
-                <WifiOff className="w-3 h-3" />
-              ) : (
-                <RefreshCw className="w-3 h-3 animate-spin" />
-              )}
-              Railway: {overallStatus.toUpperCase()}
-            </Badge>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-white/10 hover:bg-white/5 gap-1"
-              onClick={manualRefresh}
-              disabled={isLoading}
-              title={connectionMode === "websocket"
-                ? "Data is streamed live via WebSocket"
-                : "Refresh agent statuses — polls Railway /api/health endpoint"
-              }
-            >
-              <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
-              Refresh
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="AGENTS" />
 
       <main className="flex-1 container py-8 space-y-6">
         {/* Summary Cards */}
@@ -382,14 +321,6 @@ export default function Agents() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/5 py-6 bg-black/20">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>SONA Collective &copy; 2026. Agent Monitor powered by AEGIS-1.</p>
-        </div>
-      </footer>
-
-      <VersionChangelog />
-    </div>
+    </>
   );
 }

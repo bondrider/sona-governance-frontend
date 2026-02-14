@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -777,7 +778,7 @@ export default function SprintDetail() {
 
   if (!sprint) {
     return (
-      <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <>
         <div className="container py-16 text-center">
           <h1 className="text-4xl font-display font-bold mb-4">Sprint Not Found</h1>
           <p className="text-muted-foreground mb-8">Sprint "{sprintId}" does not exist in the SSOT.</p>
@@ -788,7 +789,7 @@ export default function SprintDetail() {
             </Button>
           </Link>
         </div>
-      </div>
+      </>
     );
   }
 
@@ -804,46 +805,9 @@ export default function SprintDetail() {
   const effectiveProgress = effectiveTasks.length > 0 ? Math.round((completedTasks / effectiveTasks.length) * 100) : 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
+    <>
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Dashboard
-              </Button>
-            </Link>
-            <Separator orientation="vertical" className="h-6" />
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-[0_0_15px_var(--primary)]">
-                <Activity className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-display font-bold text-xl tracking-tight">
-                SONA <span className="text-primary">TRACKER</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {sprint.id !== 'S1' && (
-              <Link href={`/sprint/S${parseInt(sprint.id.slice(1)) - 1}`}>
-                <Button variant="ghost" size="sm" className="text-muted-foreground">
-                  ← Prev
-                </Button>
-              </Link>
-            )}
-            {sprint.id !== `S${sprints.length}` && (
-              <Link href={`/sprint/S${parseInt(sprint.id.slice(1)) + 1}`}>
-                <Button variant="ghost" size="sm" className="text-muted-foreground">
-                  Next →
-                </Button>
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <PageHeader title="SPRINT DETAIL" />
 
       <main className="flex-1 container py-8 space-y-8">
         {/* Sprint Hero */}
@@ -1192,13 +1156,6 @@ export default function SprintDetail() {
 
         </Tabs>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/5 py-6 mt-8 bg-black/20">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>SONA Collective &copy; 2026. Powered by Manus AI (AEGIS-1).</p>
-        </div>
-      </footer>
-    </div>
+    </>
   );
 }

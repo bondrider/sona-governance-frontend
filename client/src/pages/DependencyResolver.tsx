@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -44,42 +45,9 @@ export default function DependencyResolver() {
   const analysis = result?.analysis;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20">
+    <>
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/architecture">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
-                <ArrowLeft className="w-4 h-4 mr-2" />Architecture
-              </Button>
-            </Link>
-            <Separator orientation="vertical" className="h-6" />
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-[0_0_15px_var(--primary)]">
-                <GitBranch className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-display font-bold text-xl tracking-tight">
-                Dependency <span className="text-primary">Resolver</span>
-              </span>
-              <Badge variant="outline" className="ml-2 font-mono text-[10px] border-purple-500/30 text-purple-400">
-                Cross-Action AI
-              </Badge>
-            </div>
-          </div>
-          <Button
-            onClick={() => analyzeMut.mutate()}
-            disabled={analyzeMut.isPending}
-            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white"
-          >
-            {analyzeMut.isPending ? (
-              <><Loader2 className="w-4 h-4 animate-spin mr-2" />Resolving...</>
-            ) : (
-              <><Brain className="w-4 h-4 mr-2" />Resolve Dependencies</>
-            )}
-          </Button>
-        </div>
-      </header>
+      <PageHeader title="DEPENDENCIES" />
 
       <main className="flex-1 container py-8 space-y-8">
         {/* Loading State */}
@@ -388,13 +356,6 @@ export default function DependencyResolver() {
           </div>
         )}
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/5 py-6 mt-8 bg-black/20">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>SONA Collective &copy; 2026. Powered by AEGIS-1 Dependency Resolution Engine.</p>
-        </div>
-      </footer>
-    </div>
+    </>
   );
 }

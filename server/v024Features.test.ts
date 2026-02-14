@@ -238,9 +238,9 @@ describe("V0.2.4 — Notification Persistence, GitHub Changelog, Tech Stack Enha
       expect(content).toContain("amber");
     });
 
-    it("is integrated into Home.tsx header", () => {
+    it("is integrated into AppLayout header", () => {
       const content = fs.readFileSync(
-        path.join(ROOT, "client/src/pages/Home.tsx"),
+        path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
       expect(content).toContain("WsStatusIndicator");
@@ -252,9 +252,9 @@ describe("V0.2.4 — Notification Persistence, GitHub Changelog, Tech Stack Enha
   // Feature 5: Hamburger Menu as Default
   // ═══════════════════════════════════════════════════════
   describe("Feature 5: Hamburger Menu as Default", () => {
-    it("Home.tsx has hamburger menu state (mobileMenuOpen)", () => {
+    it("AppLayout has hamburger menu state (mobileMenuOpen)", () => {
       const content = fs.readFileSync(
-        path.join(ROOT, "client/src/pages/Home.tsx"),
+        path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
       expect(content).toContain("mobileMenuOpen");
@@ -262,9 +262,9 @@ describe("V0.2.4 — Notification Persistence, GitHub Changelog, Tech Stack Enha
       expect(content).toContain("Menu");
     });
 
-    it("Home.tsx renders all NAV_ITEMS in the dropdown menu", () => {
+    it("AppLayout renders all NAV_ITEMS in the dropdown menu", () => {
       const content = fs.readFileSync(
-        path.join(ROOT, "client/src/pages/Home.tsx"),
+        path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
       expect(content).toContain("NAV_ITEMS.map");

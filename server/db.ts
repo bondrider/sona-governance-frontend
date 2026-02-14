@@ -16,6 +16,7 @@ import {
   taskComments, InsertTaskComment,
   notifications, InsertNotification,
 } from "../drizzle/schema";
+import { staticSprints } from "@shared/sprintSeedData";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -513,9 +514,9 @@ export async function getLatestDailyProgress() {
  * This replaces the static `sprints` array from sprints.ts.
  * The returned shape matches the Sprint interface exactly.
  */
-export async function getFullSprintData() {
+export async function getFullSprintData(): Promise<{ sprints: typeof staticSprints; isFallback: boolean }> {
   const db = await getDb();
-  if (!db) return [];
+  if (!db) return { sprints: staticSprints, isFallback: true }; // Fallback to static data if no DB
 
   // Fetch all three tables in parallel
   const [dbSprints, dbTasks, dbOverrides] = await Promise.all([
@@ -523,6 +524,11 @@ export async function getFullSprintData() {
     db.select().from(tasksDynamic).orderBy(tasksDynamic.taskId),
     db.select().from(taskStatusOverrides),
   ]);
+
+  // FALLBACK: If DB tables are empty, return static sprint data
+  if (dbSprints.length === 0) {
+    return { sprints: staticSprints, isFallback: true };
+  }
 
   // Build override map: taskId → overridden status
   const overrideMap = new Map<string, string>();
@@ -539,7 +545,7 @@ export async function getFullSprintData() {
   }
 
   // Build Sprint[] with merged task statuses
-  return dbSprints.map(sprint => {
+  const sprints = dbSprints.map(sprint => {
     const sprintTasks = tasksBySprintId.get(sprint.sprintId) || [];
 
     const tasks = sprintTasks.map(t => ({
@@ -570,6 +576,8 @@ export async function getFullSprintData() {
       productLine: (sprint.productLine ?? 'sona-music') as 'sona-music' | 'sona-tracker',
     };
   });
+
+  return { sprints, isFallback: false };
 }
 
 // ─── Task Comments CRUD ─────────────────────────────────────────────────────
@@ -709,4 +717,68 @@ export async function markAllNotificationsRead(userId: number) {
         eq(notifications.isRead, 0)
       )
     );
+}
+
+
+// ─── Sprint Data Seeding ────────────────────────────────────────────────────
+
+/**
+ * Seed the database with static sprint data from sprints.ts.
+ * This is idempotent — it only inserts sprints/tasks that don't already exist.
+ * Returns the count of sprints and tasks inserted.
+ */
+export async function seedSprintDataFromStatic() {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+
+  let sprintsInserted = 0;
+  let tasksInserted = 0;
+
+  for (const sprint of staticSprints) {
+    // Check if sprint already exists
+    const existing = await db.select({ id: sprintsDynamic.id })
+      .from(sprintsDynamic)
+      .where(eq(sprintsDynamic.sprintId, sprint.id))
+      .limit(1);
+
+    if (existing.length === 0) {
+      await db.insert(sprintsDynamic).values({
+        sprintId: sprint.id,
+        name: sprint.name,
+        focus: sprint.focus,
+        productLine: sprint.productLine,
+        horizon: sprint.horizon,
+        priority: sprint.priority,
+        status: sprint.status,
+        startDate: sprint.startDate ?? null,
+        endDate: sprint.endDate ?? null,
+        progress: sprint.progress,
+        gapsResolved: sprint.gapsResolved,
+        dependencies: sprint.dependencies ?? [],
+      });
+      sprintsInserted++;
+    }
+
+    // Insert tasks for this sprint
+    for (const task of sprint.tasks) {
+      const existingTask = await db.select({ id: tasksDynamic.id })
+        .from(tasksDynamic)
+        .where(eq(tasksDynamic.taskId, task.id))
+        .limit(1);
+
+      if (existingTask.length === 0) {
+        await db.insert(tasksDynamic).values({
+          taskId: task.id,
+          sprintId: sprint.id,
+          title: task.title,
+          status: task.status,
+          assignee: task.assignee ?? null,
+          source: task.source ?? null,
+        });
+        tasksInserted++;
+      }
+    }
+  }
+
+  return { sprintsInserted, tasksInserted, totalStaticSprints: staticSprints.length };
 }

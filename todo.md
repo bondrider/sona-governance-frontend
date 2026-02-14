@@ -696,4 +696,58 @@
 
 ### Testing & Delivery
 - [x] Write vitest tests for all V0.2.4 features (57 tests passing)
-- [ ] Save checkpoint V0.2.4 ALPHA (pending)
+- [x] Save checkpoint V0.2.4 ALPHA (6c744f43)
+## V0.2.5 — Critical Production Issues + Feature Enhancements
+
+### BUG 1: Production Data Not Syncing (P0 CRITICAL)
+- [x] Audit production vs dev: why sprints/tasks/progress show same numbers
+- [x] Investigate: data is static (client-side sprints.ts), not from DB — this is by design but confusing
+- [x] Implement getFullSprintData() fallback: returns { sprints, isFallback: true } when DB empty
+- [x] Add seed.sprints endpoint: copies static sprints.ts data to DB tables
+- [x] Add fallback banner in AppLayout: amber "Fallback Mode" with "Seed Database" button
+- [ ] Verify production deployment is on latest version (V0.2.3-α showing, should be V0.2.5-α)
+- [ ] Publish latest checkpoint to production
+
+### BUG 2: Prompts Not Visible / Not Copyable
+- [x] Fix prompt content visibility in Context Keeper page
+- [x] Verify Copy button works and copies full prompt text
+- [x] Verify generated prompts are contextual (references correct sprint, repo paths)
+
+### BUG 3: Header Not Persistent Across All Pages
+- [x] Audit which pages have the header (hamburger, WS indicator, notifications, user)
+- [x] Create AppLayout.tsx: persistent header with SONA branding, hamburger, WS, notifications, user menu
+- [x] Create PageHeader.tsx: reusable sub-header with back arrow + page title + badge
+- [x] Wrap ALL routes in AppLayout via App.tsx
+- [x] Remove duplicate headers from 17 pages (batch script + manual fixes)
+- [x] Remove duplicate footers from 7 pages
+- [x] Remove duplicate VersionChangelog from Activity and Agents pages
+- [x] Fix all TypeScript errors (0 errors)
+- [x] Update 5 test files (v017, v019, v021, v022, v024) to assert AppLayout instead of Home.tsx
+
+### FEATURE 4: AI Document Generation via Prompt
+- [ ] Add "Generate Documentation" button in Documents page
+- [ ] Prompt input modal: user describes what documentation to generate
+- [ ] AI generates document content and saves to Documents library
+- [ ] Support folder/category organization for generated docs
+
+### FEATURE 5: Version Gap Analysis Prompt Generator
+- [ ] Generate series of prompts per version to finish/test all functionalities
+- [ ] Analyse gaps: errors, missing dependencies, missing functionalities
+- [ ] Cover all dimensions: code, tests, documentation, deployment
+- [ ] Prompts copyable for use in Manus to close gaps
+
+### FEATURE 6: Error Log Viewer with AI Analysis
+- [ ] Create /errors page for error tracking and description
+- [ ] Error submission form: paste error, get AI initial analysis
+- [ ] AI generates context-aware fix suggestions for Manus
+- [ ] Link errors to sprints/tasks for traceability
+
+### BUG 7: WebSocket Disconnected in Production (Image 4)
+- [ ] Investigate why WS shows "disconnected — reconnecting" in production
+- [ ] Fix WS connection for production environment
+
+### Testing & Delivery
+- [x] Fix 9 failing tests (all Home.tsx header assertions → AppLayout.tsx)
+- [x] All 19 test files passing (370+ tests, 0 failures)
+- [ ] Save checkpoint V0.2.5 ALPHA
+- [ ] Publish to production
