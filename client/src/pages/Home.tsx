@@ -12,6 +12,8 @@ import { VersionChangelog } from "@/components/VersionChangelog";
 import { DynamicHeroText } from "@/components/DynamicHeroText";
 import { UserMenu } from "@/components/UserMenu";
 import { NotificationBell } from "@/components/NotificationBell";
+import { WsStatusIndicator } from "@/components/WsStatusIndicator";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSprintData, type Sprint } from "@/hooks/useSprintData";
@@ -92,39 +94,32 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              V0.2.2-α
+              V0.2.3-α
             </Badge>
           </div>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-1">
-            {NAV_ITEMS.slice(0, 8).map(item => (
-              <Link key={item.href} href={item.href}>
-                <Button variant="ghost" size="sm" className={`text-muted-foreground ${item.color} text-xs px-2`}>
-                  <item.icon className="w-3.5 h-3.5 mr-1" />
-                  {item.label}
-                </Button>
-              </Link>
-            ))}
+          {/* Right side: WS Status + Notification + User + Hamburger */}
+          <div className="flex items-center gap-1">
+            <TooltipProvider delayDuration={300}>
+              <WsStatusIndicator />
+            </TooltipProvider>
             <NotificationBell />
             <UserMenu />
-          </nav>
-
-          {/* Mobile Hamburger */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="xl:hidden text-muted-foreground"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-primary"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
         </div>
 
-        {/* Mobile Menu Drawer */}
+        {/* Menu Drawer — always hamburger-driven */}
         {mobileMenuOpen && (
-          <div className="xl:hidden border-t border-white/5 bg-background/95 backdrop-blur-xl max-h-[70vh] overflow-y-auto">
+          <div className="border-t border-white/5 bg-background/95 backdrop-blur-xl max-h-[70vh] overflow-y-auto">
             <div className="container py-3 space-y-1">
               {NAV_ITEMS.map(item => (
                 <Link key={item.href} href={item.href}>

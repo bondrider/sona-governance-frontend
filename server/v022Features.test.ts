@@ -302,12 +302,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("Home.tsx shows V0.2.2-α badge", () => {
+    it("Home.tsx shows V0.2.3-α badge", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/pages/Home.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.2-α");
+      expect(content).toContain("V0.2.3-α");
     });
   });
 });

@@ -18,9 +18,23 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.2-α",
+    version: "V0.2.3-α",
     date: "2026-02-14",
     commitHash: "pending",
+    changes: [
+      "Hamburger menu as default navigation (all screen sizes)",
+      "WebSocket connection status indicator (WsStatusIndicator)",
+      "AI Insights error state with retry button",
+      "Sprint ST4 activated — 5/10 tasks completed (50%)",
+      "Sprint ST1 progress updated to 75% (9/12 tasks)",
+      "Full UAT/E2E: all pages functional, 0 TypeScript errors",
+      "Vite HMR WebSocket fix (noServer mode, no proxy conflict)",
+    ],
+  },
+  {
+    version: "V0.2.2-α",
+    date: "2026-02-14",
+    commitHash: "1598f27d",
     changes: [
       "Real-time WebSocket notifications (comments + task status)",
       "NotificationBell component with unread badge in header",

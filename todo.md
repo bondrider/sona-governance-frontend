@@ -615,3 +615,49 @@
 
 ## V0.2.2 Hotfix — Vite HMR WebSocket Connection Error
 - [x] Fix Vite HMR WebSocket failing to connect in proxied environment — switched wsServer.ts to noServer mode with manual upgrade routing
+
+## V0.2.3 — UAT/E2E + Hamburger Menu + AI Insights Fix + WS Status Indicator
+
+### UAT/E2E Complete Test
+- [x] Test Homepage — hero, KPIs, timeline, sprint cards, filters (PASS)
+- [x] Test /sprint/S1 — sprint detail, tasks, comments, status changes (PASS)
+- [x] Test /insights — AI Insights tabs (all 4 tabs functional)
+- [x] Test /insights — Run Analysis button (PASS in dev, 6 insights generated)
+- [x] Test /bucket-list — bucket list items (PASS)
+- [x] Test /versions — version list, changelog (PASS)
+- [x] Test /docs — documents list, view (PASS)
+- [x] Test /tech-stack — tech stack visualization (PASS)
+- [x] Test /prompts — prompt history (PASS)
+- [x] Test /activity — activity timeline, filters (PASS)
+- [x] Test /agents — agent health monitoring (PASS)
+- [x] Test /context — context keeper (PASS)
+- [x] Test /architecture — architecture view (PASS)
+- [x] Test /rebalancing — rebalancing view (PASS)
+- [x] Document all UAT findings (UAT_V023.md)
+
+### Feature 1: Hamburger Menu as Default (Always 3-bars)
+- [x] Replace horizontal nav with hamburger menu as default on all screen sizes
+- [x] Hamburger opens dropdown menu with all 15 nav items
+- [x] Icons visible with labels in dropdown
+- [x] Responsive: works on mobile, tablet, desktop
+
+### Feature 2: Fix AI Insights — Run Analysis
+- [x] Diagnose: Run Analysis works in dev (6 insights), prod issue is LLM latency/timeout
+- [x] Added error state with retry button for production resilience
+- [x] All tabs work: AI Insights, Evolution, Objectives & Gaps, GitHub Sync
+
+### Feature 3: WebSocket Connection Status Indicator
+- [x] WsStatusIndicator component created
+- [x] Shows connected (green pulse), disconnected (red), reconnecting (yellow pulse)
+- [x] Tooltip with descriptive status text
+- [x] Placed in header next to NotificationBell
+
+### Sprint/Task Updates
+- [x] ST4 activated (50% — 5/10 tasks completed: WS notifications, activity dashboard, WS indicator)
+- [x] ST1 progress updated to 75% (9/12 tasks: hamburger menu, AI error state)
+- [x] V0.2.2 commit hash updated in changelog (1598f27d)
+
+### Testing & Delivery
+- [x] Fix vitest version badge test (V0.2.2→V0.2.3)
+- [x] Update VersionChangelog with V0.2.3 entry
+- [ ] Save checkpoint V0.2.3 ALPHA

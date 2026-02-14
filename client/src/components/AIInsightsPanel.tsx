@@ -323,8 +323,27 @@ export function AIInsightsPanel() {
         </>
       )}
 
+      {/* Error State */}
+      {analyzeMutation.isError && (
+        <div className="glass-panel rounded-xl p-8 text-center border border-red-500/20">
+          <AlertTriangle className="w-10 h-10 text-red-400 mx-auto mb-3" />
+          <p className="text-lg font-display font-bold text-red-400">Analysis Failed</p>
+          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
+            {analyzeMutation.error?.message || 'The AI service is temporarily unavailable. This may happen in production due to LLM timeout.'}
+          </p>
+          <Button
+            onClick={runAnalysis}
+            size="sm"
+            className="mt-4 bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white border-0"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Retry Analysis
+          </Button>
+        </div>
+      )}
+
       {/* Empty State */}
-      {!data && !isLoading && (
+      {!data && !isLoading && !analyzeMutation.isError && (
         <div className="glass-panel rounded-xl p-12 text-center">
           <Brain className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
           <p className="text-lg font-display font-bold text-muted-foreground">No analysis yet</p>
