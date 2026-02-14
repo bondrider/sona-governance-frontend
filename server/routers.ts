@@ -3024,6 +3024,9 @@ Respond in JSON format:
         status: z.string().optional(),
         severity: z.string().optional(),
         sprintId: z.string().optional(),
+        source: z.string().optional(),
+        dateFrom: z.date().optional(),
+        dateTo: z.date().optional(),
       }).optional())
       .query(async ({ input }) => {
         return getErrorLogs(input);

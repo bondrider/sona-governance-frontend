@@ -239,6 +239,8 @@ export const sprints: Sprint[] = [
       { id: 'S10-T18', title: 'ErrorBoundary auto-submits React crashes with component stack to error_logs', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
       { id: 'S10-T19', title: 'Server-side tRPC error capture middleware — logs all procedure errors with path, input, user context', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
       { id: 'S10-T20', title: 'Fix WebSocket production disconnect — changed path from /ws to /api/ws (Cloudflare proxy only forwards /api/*)', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T21', title: 'Error Log Viewer: source type filter (8 types) + date range filter (from/to) + share button per error', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
+      { id: 'S10-T22', title: 'Vitest tests for errorLogs + gapAnalysis endpoints (32 tests, real LLM calls, no mocks)', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
     ]
   },
   {
@@ -409,6 +411,7 @@ export const sprints: Sprint[] = [
       { id: 'ST2-T5', title: 'AI-powered document summarization for quick review', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T6', title: 'Export to RFC button on action items — generate formal documents from bucket list and objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
       { id: 'ST2-T7', title: 'Version Gap Analysis (/gap-analysis) — 5-dimension AI analysis with score rings and Manus prompts', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'ST2-T8', title: 'Share/Copy buttons per prompt in Gap Analysis — Web Share API + clipboard fallback', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
     ]
   },
   {

@@ -23,6 +23,7 @@ import {
   Check,
   AlertTriangle,
   Target,
+  Share2,
 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────
@@ -90,6 +91,49 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     >
       {copied ? <Check className="w-3 h-3 text-green-400" /> : <ClipboardCopy className="w-3 h-3" />}
       {copied ? "Copied" : `Copy ${label}`}
+    </Button>
+  );
+}
+
+// ── Share Button ──────────────────────────────────────
+function ShareButton({ text, title, label }: { text: string; title: string; label: string }) {
+  const [shared, setShared] = useState(false);
+  const handleShare = useCallback(async () => {
+    const shareData = {
+      title: `SONA Gap Analysis — ${title}`,
+      text: text,
+    };
+    try {
+      if (navigator.share && navigator.canShare?.(shareData)) {
+        await navigator.share(shareData);
+        setShared(true);
+        toast.success(`${label} shared`);
+      } else {
+        // Fallback: copy formatted text with context
+        const formatted = `🔍 SONA Gap Analysis — ${title}\n\n${text}`;
+        await navigator.clipboard.writeText(formatted);
+        setShared(true);
+        toast.success(`${label} copied to clipboard (share not available)`);
+      }
+    } catch (err: any) {
+      if (err?.name !== "AbortError") {
+        await navigator.clipboard.writeText(text);
+        setShared(true);
+        toast.success(`${label} copied to clipboard`);
+      }
+    }
+    setTimeout(() => setShared(false), 2000);
+  }, [text, title, label]);
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={handleShare}
+      className="h-7 px-2 text-[10px] gap-1 text-muted-foreground hover:text-purple-400"
+    >
+      {shared ? <Check className="w-3 h-3 text-green-400" /> : <Share2 className="w-3 h-3" />}
+      {shared ? "Shared" : `Share ${label}`}
     </Button>
   );
 }
@@ -248,8 +292,13 @@ export default function VersionGapAnalysis() {
               </div>
             </div>
 
-            {/* Copy All Prompts */}
-            <div className="flex justify-end">
+            {/* Copy & Share All Prompts */}
+            <div className="flex justify-end gap-2">
+              <ShareButton
+                text={allPromptsText}
+                title={`${selectedVersion} — All Gaps (${totalGaps})`}
+                label="All Prompts"
+              />
               <CopyButton text={allPromptsText} label="All Prompts" />
             </div>
 
@@ -329,7 +378,14 @@ export default function VersionGapAnalysis() {
                                       <Rocket className="w-3.5 h-3.5" />
                                       Manus Prompt to Close Gap
                                     </h4>
-                                    <CopyButton text={gap.prompt} label="Prompt" />
+                                    <div className="flex gap-1">
+                                      <ShareButton
+                                        text={`[${dim.name}] ${gap.title} (${gap.severity})\n\n${gap.description}\n\n--- PROMPT ---\n\n${gap.prompt}`}
+                                        title={`${selectedVersion} — ${gap.title}`}
+                                        label="Prompt"
+                                      />
+                                      <CopyButton text={gap.prompt} label="Prompt" />
+                                    </div>
                                   </div>
                                   <div className="p-4 rounded-lg bg-purple-500/5 border border-purple-500/10 prose prose-invert prose-sm max-w-none">
                                     <Streamdown>{gap.prompt}</Streamdown>

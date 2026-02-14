@@ -18,9 +18,34 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.6-α",
+    date: "2026-02-14",
+    commitHash: "9c241fd9",
+    changes: [
+      "Error Log Viewer (/errors) with AI analysis by AEGIS-1 (S10)",
+      "Global auto-capture: ErrorBoundary + useErrorCapture + tRPC middleware (S10)",
+      "Version Gap Analysis (/gap-analysis) with 5-dimension scoring (ST2)",
+      "WebSocket fix: /ws → /api/ws for Cloudflare proxy compatibility (ST4)",
+      "Rebalancing page: Analyze & Rebalance button + useMemo fix (ST1)",
+      "Sprint data updated: 130 tasks (+11 new across S10, ST1, ST2)",
+    ],
+  },
+  {
+    version: "V0.2.5-α",
+    date: "2026-02-14",
+    commitHash: "22d82141",
+    changes: [
+      "Persistent AppLayout with header across all routes (ST1)",
+      "PageHeader component — reusable sub-header with back arrow (ST1)",
+      "Removed duplicate headers from 17 pages + footers from 7 pages (ST1)",
+      "Fallback system: isFallback flag + amber banner + Seed DB button (ST1)",
+      "Context Keeper prompt generation verified with copy functionality (ST2)",
+    ],
+  },
+  {
     version: "V0.2.4-α",
     date: "2026-02-14",
-    commitHash: "pending",
+    commitHash: "eb35c034",
     changes: [
       "Notification persistence in database (ST4-T8)",
       "GitHub commit sync with changelog generation (ST4-T7)",

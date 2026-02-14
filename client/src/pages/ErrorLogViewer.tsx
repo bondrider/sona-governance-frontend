@@ -7,7 +7,8 @@
  * - Submit errors with context, severity, and sprint/task linking
  * - AI analysis via AEGIS-1 (root cause, impact, suggested fix)
  * - Copy buttons for original error and AI analysis
- * - Filter by status, severity, sprint
+ * - Filter by status, severity, source type, and date range
+ * - Share button for errors and AI analysis
  * - Sprint/task traceability with direct links
  */
 
@@ -24,7 +25,7 @@ import { Streamdown } from "streamdown";
 import {
   AlertTriangle, Bug, Brain, Copy, Check, ChevronDown, ChevronUp,
   Filter, Loader2, Plus, Search, Shield, Target, Zap, XCircle,
-  CheckCircle2, Clock, ArrowRight, Flame
+  CheckCircle2, Clock, ArrowRight, Flame, Share2, Calendar, X
 } from "lucide-react";
 
 const SEVERITY_CONFIG = {
@@ -78,12 +79,46 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+function ShareButton({ text, title }: { text: string; title: string }) {
+  const [shared, setShared] = useState(false);
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text });
+        setShared(true);
+      } else {
+        await navigator.clipboard.writeText(text);
+        setShared(true);
+        toast.success("Copied to clipboard for sharing");
+      }
+      setTimeout(() => setShared(false), 2000);
+    } catch {
+      // User cancelled share dialog — not an error
+    }
+  };
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="sm" onClick={handleShare} className="h-7 px-2 gap-1.5 text-xs">
+          {shared ? <Check className="w-3 h-3 text-green-400" /> : <Share2 className="w-3 h-3" />}
+          {shared ? "Shared" : "Share"}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Share via system share dialog or copy</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export default function ErrorLogViewer() {
   const { sprints } = useSprintData();
   const [showSubmitForm, setShowSubmitForm] = useState(false);
   const [expandedError, setExpandedError] = useState<number | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
+  const [filterSource, setFilterSource] = useState<string>("all");
+  const [filterDateFrom, setFilterDateFrom] = useState<string>("");
+  const [filterDateTo, setFilterDateTo] = useState<string>("");
+  const [showFilters, setShowFilters] = useState(false);
 
   // Form state
   const [errorText, setErrorText] = useState("");
@@ -94,10 +129,23 @@ export default function ErrorLogViewer() {
 
   const utils = trpc.useUtils();
 
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filterStatus !== "all") count++;
+    if (filterSeverity !== "all") count++;
+    if (filterSource !== "all") count++;
+    if (filterDateFrom) count++;
+    if (filterDateTo) count++;
+    return count;
+  }, [filterStatus, filterSeverity, filterSource, filterDateFrom, filterDateTo]);
+
   const errorListQuery = trpc.errorLogs.list.useQuery(
     {
       ...(filterStatus !== "all" ? { status: filterStatus } : {}),
       ...(filterSeverity !== "all" ? { severity: filterSeverity } : {}),
+      ...(filterSource !== "all" ? { source: filterSource } : {}),
+      ...(filterDateFrom ? { dateFrom: new Date(filterDateFrom) } : {}),
+      ...(filterDateTo ? { dateTo: new Date(filterDateTo + "T23:59:59") } : {}),
     },
     { refetchInterval: 30_000 }
   );
@@ -140,8 +188,28 @@ export default function ErrorLogViewer() {
     [sprints, selectedSprint]
   );
 
+  const clearAllFilters = () => {
+    setFilterStatus("all");
+    setFilterSeverity("all");
+    setFilterSource("all");
+    setFilterDateFrom("");
+    setFilterDateTo("");
+  };
+
   const errors = errorListQuery.data ?? [];
   const stats = statsQuery.data;
+
+  const formatErrorForShare = (err: any) => {
+    let text = `SONA Error #${err.id}\n`;
+    text += `Severity: ${err.severity}\n`;
+    text += `Status: ${err.status}\n`;
+    if (err.sprintId || err.aiSprintMapping) text += `Sprint: ${err.aiSprintMapping || err.sprintId}\n`;
+    text += `\n--- Error ---\n${err.errorText}\n`;
+    if (err.context) text += `\n--- Context ---\n${err.context}\n`;
+    if (err.aiAnalysis) text += `\n--- AI Analysis ---\n${err.aiAnalysis}\n`;
+    if (err.aiSuggestedFix) text += `\n--- Suggested Fix ---\n${err.aiSuggestedFix}\n`;
+    return text;
+  };
 
   return (
     <>
@@ -176,30 +244,20 @@ export default function ErrorLogViewer() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {/* Filters */}
-            <select
-              value={filterStatus}
-              onChange={e => setFilterStatus(e.target.value)}
-              className="h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+              className={`gap-1.5 text-xs ${activeFilterCount > 0 ? "border-primary/50 text-primary" : ""}`}
             >
-              <option value="all">All Status</option>
-              <option value="new">New</option>
-              <option value="analyzing">Analyzing</option>
-              <option value="analyzed">Analyzed</option>
-              <option value="resolved">Resolved</option>
-              <option value="wont-fix">Won't Fix</option>
-            </select>
-            <select
-              value={filterSeverity}
-              onChange={e => setFilterSeverity(e.target.value)}
-              className="h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
-            >
-              <option value="all">All Severity</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
+              <Filter className="w-3.5 h-3.5" />
+              Filters
+              {activeFilterCount > 0 && (
+                <Badge className="ml-1 h-4 w-4 p-0 flex items-center justify-center text-[9px] bg-primary text-primary-foreground rounded-full">
+                  {activeFilterCount}
+                </Badge>
+              )}
+            </Button>
             <Button
               onClick={() => setShowSubmitForm(!showSubmitForm)}
               className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white gap-2"
@@ -209,6 +267,97 @@ export default function ErrorLogViewer() {
             </Button>
           </div>
         </div>
+
+        {/* ═══ Filter Panel ═══ */}
+        {showFilters && (
+          <div className="glass-panel rounded-xl p-4 border border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5" />
+                Filter Errors
+              </h3>
+              {activeFilterCount > 0 && (
+                <Button variant="ghost" size="sm" onClick={clearAllFilters} className="h-6 text-[10px] gap-1 text-muted-foreground hover:text-foreground">
+                  <X className="w-3 h-3" />
+                  Clear All
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              {/* Status Filter */}
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider">Status</label>
+                <select
+                  value={filterStatus}
+                  onChange={e => setFilterStatus(e.target.value)}
+                  className="w-full h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
+                >
+                  <option value="all">All Status</option>
+                  <option value="new">New</option>
+                  <option value="analyzing">Analyzing</option>
+                  <option value="analyzed">Analyzed</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="wont-fix">Won't Fix</option>
+                </select>
+              </div>
+              {/* Severity Filter */}
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider">Severity</label>
+                <select
+                  value={filterSeverity}
+                  onChange={e => setFilterSeverity(e.target.value)}
+                  className="w-full h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
+                >
+                  <option value="all">All Severity</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+              {/* Source Type Filter */}
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider">Source Type</label>
+                <select
+                  value={filterSource}
+                  onChange={e => setFilterSource(e.target.value)}
+                  className="w-full h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
+                >
+                  <option value="all">All Sources</option>
+                  {Object.entries(SOURCE_CONFIG).map(([key, cfg]) => (
+                    <option key={key} value={key}>{cfg.label}</option>
+                  ))}
+                </select>
+              </div>
+              {/* Date From */}
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  From
+                </label>
+                <input
+                  type="date"
+                  value={filterDateFrom}
+                  onChange={e => setFilterDateFrom(e.target.value)}
+                  className="w-full h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
+                />
+              </div>
+              {/* Date To */}
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block uppercase tracking-wider flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  To
+                </label>
+                <input
+                  type="date"
+                  value={filterDateTo}
+                  onChange={e => setFilterDateTo(e.target.value)}
+                  className="w-full h-8 px-2 rounded-md bg-white/5 border border-white/10 text-xs text-foreground"
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ═══ Submit Form ═══ */}
         {showSubmitForm && (
@@ -311,18 +460,26 @@ export default function ErrorLogViewer() {
         ) : errors.length === 0 ? (
           <div className="text-center py-20 space-y-4">
             <Bug className="w-16 h-16 mx-auto text-muted-foreground/30" />
-            <h3 className="text-xl font-display font-bold text-muted-foreground">No Errors Logged</h3>
+            <h3 className="text-xl font-display font-bold text-muted-foreground">
+              {activeFilterCount > 0 ? "No Errors Match Filters" : "No Errors Logged"}
+            </h3>
             <p className="text-sm text-muted-foreground/70 max-w-md mx-auto">
-              Click <strong className="text-red-400">Submit Error</strong> to log an error for AI analysis.
-              AEGIS-1 will analyze the root cause, suggest fixes, and map it to the relevant sprint and task.
+              {activeFilterCount > 0 ? (
+                <>Adjust your filters or <button onClick={clearAllFilters} className="text-primary underline">clear all filters</button> to see all errors.</>
+              ) : (
+                <>Click <strong className="text-red-400">Submit Error</strong> to log an error for AI analysis.
+                AEGIS-1 will analyze the root cause, suggest fixes, and map it to the relevant sprint and task.</>
+              )}
             </p>
-            <Button
-              onClick={() => setShowSubmitForm(true)}
-              className="bg-gradient-to-r from-red-600 to-orange-600 text-white gap-2 mt-4"
-            >
-              <Plus className="w-4 h-4" />
-              Submit First Error
-            </Button>
+            {activeFilterCount === 0 && (
+              <Button
+                onClick={() => setShowSubmitForm(true)}
+                className="bg-gradient-to-r from-red-600 to-orange-600 text-white gap-2 mt-4"
+              >
+                <Plus className="w-4 h-4" />
+                Submit First Error
+              </Button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -395,7 +552,10 @@ export default function ErrorLogViewer() {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Original Error</h4>
-                          <CopyButton text={err.errorText} label="Error" />
+                          <div className="flex items-center gap-1">
+                            <CopyButton text={err.errorText} label="Error" />
+                            <ShareButton text={formatErrorForShare(err)} title={`SONA Error #${err.id}`} />
+                          </div>
                         </div>
                         <pre className="p-3 rounded-lg bg-black/60 border border-white/5 text-xs font-mono text-red-300 whitespace-pre-wrap overflow-x-auto max-h-60 overflow-y-auto">
                           {err.errorText}
@@ -473,7 +633,13 @@ export default function ErrorLogViewer() {
                                 </Badge>
                               )}
                             </h4>
-                            <CopyButton text={`${err.aiAnalysis}\n\n## Suggested Fix\n${err.aiSuggestedFix || ""}`} label="AI Analysis" />
+                            <div className="flex items-center gap-1">
+                              <CopyButton text={`${err.aiAnalysis}\n\n## Suggested Fix\n${err.aiSuggestedFix || ""}`} label="AI Analysis" />
+                              <ShareButton
+                                text={`AEGIS-1 Analysis for Error #${err.id}\n\n${err.aiAnalysis}\n\n## Suggested Fix\n${err.aiSuggestedFix || "N/A"}`}
+                                title={`AEGIS-1 Analysis #${err.id}`}
+                              />
+                            </div>
                           </div>
                           <div className="p-4 rounded-lg bg-purple-500/5 border border-purple-500/10 prose prose-invert prose-sm max-w-none">
                             <Streamdown>{err.aiAnalysis}</Streamdown>
@@ -486,7 +652,10 @@ export default function ErrorLogViewer() {
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   Suggested Fix
                                 </h4>
-                                <CopyButton text={err.aiSuggestedFix} label="Fix" />
+                                <div className="flex items-center gap-1">
+                                  <CopyButton text={err.aiSuggestedFix} label="Fix" />
+                                  <ShareButton text={`Suggested Fix for Error #${err.id}\n\n${err.aiSuggestedFix}`} title={`Fix for Error #${err.id}`} />
+                                </div>
                               </div>
                               <div className="p-4 rounded-lg bg-green-500/5 border border-green-500/10 prose prose-invert prose-sm max-w-none">
                                 <Streamdown>{err.aiSuggestedFix}</Streamdown>

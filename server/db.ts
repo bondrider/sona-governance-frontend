@@ -1,4 +1,4 @@
-import { desc, eq, and, or, sql } from "drizzle-orm";
+import { desc, eq, and, or, sql, gte, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users,
@@ -801,13 +801,16 @@ export async function createErrorLog(data: InsertErrorLog) {
  * Get all error logs, ordered by most recent first.
  * Supports optional filters by status and severity.
  */
-export async function getErrorLogs(filters?: { status?: string; severity?: string; sprintId?: string }) {
+export async function getErrorLogs(filters?: { status?: string; severity?: string; sprintId?: string; source?: string; dateFrom?: Date; dateTo?: Date }) {
   const db = await getDb();
   if (!db) return [];
   const conditions: ReturnType<typeof eq>[] = [];
   if (filters?.status) conditions.push(eq(errorLogs.status, filters.status as any));
   if (filters?.severity) conditions.push(eq(errorLogs.severity, filters.severity as any));
   if (filters?.sprintId) conditions.push(eq(errorLogs.sprintId, filters.sprintId));
+  if (filters?.source) conditions.push(eq(errorLogs.source, filters.source as any));
+  if (filters?.dateFrom) conditions.push(gte(errorLogs.createdAt, filters.dateFrom));
+  if (filters?.dateTo) conditions.push(lte(errorLogs.createdAt, filters.dateTo));
   if (conditions.length > 0) {
     return db.select().from(errorLogs).where(and(...conditions)).orderBy(desc(errorLogs.createdAt));
   }

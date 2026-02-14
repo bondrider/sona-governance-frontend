@@ -806,5 +806,42 @@
 - [x] All 19 test files passing (370+ tests, 0 failures)
 - [x] 0 TypeScript errors
 - [x] Updated sprint data with 11 new tasks (S10, ST1, ST2)
-- [ ] Save checkpoint V0.2.6 ALPHA
+- [x] Save checkpoint V0.2.6 ALPHA (9c241fd9)
+- [ ] Publish to production
+
+## V0.2.7 — Version Badge, Tests, Error Filters, Share Buttons
+
+### TASK 1: Update Version Badge to V0.2.6-α
+- [x] Updated AppLayout.tsx version badge from V0.2.5-α to V0.2.6-α
+- [x] Added V0.2.5 and V0.2.6 entries to VersionChangelog with commit hashes
+- [x] Added Error Log and Gap Analysis to navigation menu
+- [x] Sprint mapping: ST1 (SONA Tracker — Core Dashboard)
+
+### TASK 2: Vitest Tests for New Endpoints
+- [x] Write tests for errorLogs.submit endpoint (32 tests in v026Features.test.ts)
+- [x] Write tests for errorLogs.list endpoint
+- [x] Write tests for gapAnalysis.analyzeVersion endpoint (real LLM calls, no mocks)
+- [x] Sprint mapping: S10 (Quality, Observability & Hardening)
+
+### TASK 3: Error Log Viewer — Filters by Source Type and Date
+- [x] Added source type filter dropdown (8 source types)
+- [x] Added date range filter (from/to date pickers)
+- [x] Added share button per error (Web Share API + clipboard fallback)
+- [x] Added copy buttons for error text, AI analysis, and suggested fix
+- [x] Updated backend: getErrorLogs() accepts source, dateFrom, dateTo filters (gte/lte)
+- [x] Added filter panel with active filter count badge and clear all button
+- [x] Sprint mapping: S10 (Quality, Observability & Hardening)
+
+### TASK 4: Version Gap Analysis — Share/Copy Button per Prompt
+- [x] Added ShareButton component (Web Share API + clipboard fallback with formatted context)
+- [x] Share button per gap prompt (includes dimension, title, severity, description + prompt)
+- [x] Share All Prompts button in overview bar
+- [x] Copy button per prompt + Copy All Prompts button (existing)
+- [x] Sprint mapping: ST2 (Governance RFC & Document Intelligence)
+
+### Testing & Delivery V0.2.7
+- [x] All 20 test files passing (400+ tests, 0 failures)
+- [x] 0 TypeScript errors
+- [x] Updated sprint data: 133 tasks / 20 sprints (+3 from V0.2.6)
+- [ ] Save checkpoint V0.2.7 ALPHA
 - [ ] Publish to production

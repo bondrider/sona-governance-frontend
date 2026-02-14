@@ -5,7 +5,7 @@
  * - Sticky header with SONA branding, hamburger menu, WS indicator, NotificationBell, UserMenu
  * - Fallback banner when data is served from static sprints.ts (DB empty)
  * - Consistent footer across all pages
- * - Version badge (V0.2.5-α)
+ * - Version badge (V0.2.6-α)
  * 
  * Sprint: ST4 (Collaboration & Notifications) — persistent header requirement
  */
@@ -45,6 +45,8 @@ const NAV_ITEMS = [
   { href: "/github", label: "Repository", icon: Github, color: "hover:text-foreground" },
   { href: "/agents", label: "Agents", icon: Activity, color: "hover:text-green-400" },
   { href: "/activity", label: "Activity", icon: Zap, color: "hover:text-purple-400" },
+  { href: "/errors", label: "Error Log", icon: AlertTriangle, color: "hover:text-red-400" },
+  { href: "/gap-analysis", label: "Gap Analysis", icon: Gauge, color: "hover:text-cyan-400" },
 ];
 
 interface AppLayoutProps {
@@ -77,8 +79,8 @@ export function AppLayout({ children }: AppLayoutProps) {
                 SONA <span className="text-primary">TRACKER</span>
               </span>
               <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-                V0.2.5-α
-              </Badge>
+V0.2.6-α
+               </Badge>
             </div>
           </Link>
 
