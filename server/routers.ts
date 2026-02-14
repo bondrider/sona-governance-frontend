@@ -2,6 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import {
@@ -18,6 +19,7 @@ import {
   getDynamicTasks, getDynamicTaskById, createDynamicTask, updateDynamicTask, deleteDynamicTask,
   saveDailyProgress, getDailyProgressHistory, getLatestDailyProgress,
   getFullSprintData,
+  getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { seedSprintsToDatabase } from "./seedSprints";
@@ -2756,6 +2758,54 @@ Analyze and return JSON:
       const allSprints = await getFullSprintData();
       return allSprints.find(s => s.id === input.sprintId) ?? null;
     }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // TASK COMMENTS — Team collaboration on individual tasks
+  // Sprint: ST2 — Tracker Collaboration Features
+  // ═══════════════════════════════════════════════════════
+  comments: router({
+    getByTask: publicProcedure
+      .input(z.object({ taskId: z.string(), sprintId: z.string() }))
+      .query(async ({ input }) => getCommentsByTask(input.taskId, input.sprintId)),
+
+    getCountsBySprint: publicProcedure
+      .input(z.object({ sprintId: z.string() }))
+      .query(async ({ input }) => getCommentCountsBySprint(input.sprintId)),
+
+    getRecent: publicProcedure
+      .input(z.object({ limit: z.number().default(20) }).optional())
+      .query(async ({ input }) => getRecentComments(input?.limit)),
+
+    create: protectedProcedure
+      .input(z.object({
+        taskId: z.string(),
+        sprintId: z.string(),
+        content: z.string().min(1).max(2000),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return createComment({
+          taskId: input.taskId,
+          sprintId: input.sprintId,
+          userId: ctx.user.id,
+          userName: ctx.user.name || 'Anonymous',
+          userRole: ctx.user.role || 'user',
+          content: input.content,
+        });
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ commentId: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const comment = await getCommentById(input.commentId);
+        if (!comment) throw new TRPCError({ code: 'NOT_FOUND', message: 'Comment not found' });
+        // Only author or admin can delete
+        if (comment.userId !== ctx.user.id && ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'You can only delete your own comments' });
+        }
+        await deleteComment(input.commentId);
+        return { success: true };
+      }),
   }),
 
   // ═══════════════════════════════════════════════════════

@@ -21,6 +21,7 @@ import {
 
 import { gapDescriptions } from "@/lib/gapDescriptions";
 import { Link, useParams } from "wouter";
+import { TaskComments, CommentCountBadge } from "@/components/TaskComments";
 import { useState, useCallback, useMemo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -1034,7 +1035,13 @@ export default function SprintDetail() {
                           "font-medium",
                           task.status === 'completed' && "line-through text-muted-foreground"
                         )}>
-                          {task.title}
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span>{task.title}</span>
+                              <CommentCountBadge taskId={task.id} sprintId={sprint.id} />
+                            </div>
+                            <TaskComments taskId={task.id} sprintId={sprint.id} taskTitle={task.title} />
+                          </div>
                         </TableCell>
                         <TableCell>
                           <DropdownMenu>

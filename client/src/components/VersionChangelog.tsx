@@ -18,9 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.0-α",
+    version: "V0.2.1-α",
     date: "2026-02-14",
     commitHash: "pending",
+    changes: [
+      "WebSocket real-time updates for /agents (replaces polling)",
+      "User authentication with role-based access control",
+      "UserMenu component in header (avatar, role badge, logout)",
+      "RequireAuth guard for protected routes",
+      "Task comments system with expandable panels",
+      "CommentCountBadge on task rows in SprintDetail",
+    ],
+  },
+  {
+    version: "V0.2.0-α",
+    date: "2026-02-14",
+    commitHash: "f4247263",
     changes: [
       "100% database-driven: eliminated sprints.ts dependency",
       "22 components migrated to useSprintData() hook",
@@ -32,7 +45,7 @@ const CHANGELOG: VersionEntry[] = [
   {
     version: "V0.1.9-α",
     date: "2026-02-14",
-    commitHash: "pending",
+    commitHash: "c8a1803e",
     changes: [
       "Agents nav link added to main navigation",
       "Seed 20 sprints + 113 tasks to sprints_dynamic DB",

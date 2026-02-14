@@ -13,6 +13,7 @@ import {
   sprintsDynamic, InsertSprintDynamic,
   tasksDynamic, InsertTaskDynamic,
   dailyProgressLog, InsertDailyProgressLog,
+  taskComments, InsertTaskComment,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -568,4 +569,77 @@ export async function getFullSprintData() {
       productLine: (sprint.productLine ?? 'sona-music') as 'sona-music' | 'sona-tracker',
     };
   });
+}
+
+// ─── Task Comments CRUD ─────────────────────────────────────────────────────
+
+/**
+ * Get all comments for a specific task within a sprint.
+ * Returns comments ordered by creation date (newest first).
+ */
+export async function getCommentsByTask(taskId: string, sprintId: string) {
+  const db = await getDb();
+  return db!
+    .select()
+    .from(taskComments)
+    .where(and(eq(taskComments.taskId, taskId), eq(taskComments.sprintId, sprintId)))
+    .orderBy(desc(taskComments.createdAt));
+}
+
+/**
+ * Get comment count per task for a sprint (for badge display).
+ */
+export async function getCommentCountsBySprint(sprintId: string) {
+  const db = await getDb();
+  const rows = await db!
+    .select({
+      taskId: taskComments.taskId,
+      count: sql<number>`COUNT(*)`.as("count"),
+    })
+    .from(taskComments)
+    .where(eq(taskComments.sprintId, sprintId))
+    .groupBy(taskComments.taskId);
+  return rows;
+}
+
+/**
+ * Create a new comment on a task.
+ */
+export async function createComment(data: InsertTaskComment) {
+  const db = await getDb();
+  const [result] = await db!.insert(taskComments).values(data);
+  return { id: result.insertId };
+}
+
+/**
+ * Delete a comment (only by the author or admin).
+ */
+export async function deleteComment(commentId: number) {
+  const db = await getDb();
+  await db!.delete(taskComments).where(eq(taskComments.id, commentId));
+}
+
+/**
+ * Get a single comment by ID (for ownership verification).
+ */
+export async function getCommentById(commentId: number) {
+  const db = await getDb();
+  const [comment] = await db!
+    .select()
+    .from(taskComments)
+    .where(eq(taskComments.id, commentId))
+    .limit(1);
+  return comment ?? null;
+}
+
+/**
+ * Get recent comments across all tasks (for activity feed).
+ */
+export async function getRecentComments(limit: number = 20) {
+  const db = await getDb();
+  return db!
+    .select()
+    .from(taskComments)
+    .orderBy(desc(taskComments.createdAt))
+    .limit(limit);
 }

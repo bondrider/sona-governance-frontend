@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VersionChangelog } from "@/components/VersionChangelog";
-import { trpc } from "@/lib/trpc";
+import { useAgentWebSocket, type ConnectionMode } from "@/hooks/useAgentWebSocket";
 import { cn } from "@/lib/utils";
 import {
   Activity,
@@ -16,6 +16,7 @@ import {
   Github,
   HardDrive,
   LayoutDashboard,
+  Radio,
   RefreshCw,
   Server,
   Shield,
@@ -24,14 +25,13 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 
 /**
  * Agents Monitoring Page — /agents
  *
- * Polls the Railway deployment health endpoint every 30 seconds
- * and displays the status of all 38 SONA agents in a grid.
+ * Uses WebSocket for real-time health updates from Railway deployment.
+ * Falls back to tRPC polling if WebSocket connection fails after 3 retries.
  *
  * Design principles:
  * - Neuroscience: Green/red colour coding triggers instant threat/safety assessment (amygdala response)
@@ -110,30 +110,42 @@ const categoryLabels: Record<string, string> = {
   analytics: "Analytics",
 };
 
+/** Connection mode indicator badge */
+function ConnectionBadge({ mode }: { mode: ConnectionMode }) {
+  if (mode === "websocket") {
+    return (
+      <Badge variant="outline" className="font-mono text-[10px] gap-1 border-green-500/30 text-green-400">
+        <Radio className="w-3 h-3" />
+        WS: Live
+      </Badge>
+    );
+  }
+  if (mode === "polling") {
+    return (
+      <Badge variant="outline" className="font-mono text-[10px] gap-1 border-amber-500/30 text-amber-400">
+        <RefreshCw className="w-3 h-3" />
+        Polling Fallback
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" className="font-mono text-[10px] gap-1 border-yellow-500/30 text-yellow-400">
+      <RefreshCw className="w-3 h-3 animate-spin" />
+      Connecting...
+    </Badge>
+  );
+}
+
+import { useState } from "react";
+
 export default function Agents() {
   const { user } = useAuth();
-  const { data: healthData, refetch, isLoading, isFetching } = trpc.agents.health.useQuery(undefined, {
-    refetchInterval: 30000, // Poll every 30 seconds
-    staleTime: 10000,
-  });
-
-  const [lastRefresh, setLastRefresh] = useState(new Date());
+  const { healthData, connectionMode, isLoading, lastRefresh, manualRefresh } = useAgentWebSocket();
   const [selectedCategory, setSelectedCategory] = useState<string | "all">("all");
-
-  useEffect(() => {
-    if (healthData?.timestamp) {
-      setLastRefresh(new Date(healthData.timestamp));
-    }
-  }, [healthData?.timestamp]);
-
-  const handleManualRefresh = useCallback(() => {
-    refetch();
-  }, [refetch]);
 
   // Parse health data to determine agent statuses
   const agentStatuses = AGENT_ROSTER.map(agent => {
     const isOnline = healthData?.status === "ok";
-    // Check if the health response includes specific agent data
     const agentData = (healthData as any)?.components?.[agent.name.toLowerCase()];
     const status: "online" | "degraded" | "offline" | "unknown" = isOnline
       ? agentData?.status === "degraded"
@@ -187,6 +199,9 @@ export default function Agents() {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Connection Mode Indicator */}
+            <ConnectionBadge mode={connectionMode} />
+
             <Badge
               variant="outline"
               className={cn(
@@ -212,11 +227,14 @@ export default function Agents() {
               variant="outline"
               size="sm"
               className="border-white/10 hover:bg-white/5 gap-1"
-              onClick={handleManualRefresh}
-              disabled={isFetching}
-              title="Refresh agent statuses — polls Railway /api/health endpoint"
+              onClick={manualRefresh}
+              disabled={isLoading}
+              title={connectionMode === "websocket"
+                ? "Data is streamed live via WebSocket"
+                : "Refresh agent statuses — polls Railway /api/health endpoint"
+              }
             >
-              <RefreshCw className={cn("w-4 h-4", isFetching && "animate-spin")} />
+              <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
               Refresh
             </Button>
           </div>
@@ -346,16 +364,28 @@ export default function Agents() {
           </div>
         )}
 
-        {/* Last Refresh */}
-        <div className="text-center text-xs text-muted-foreground/50 font-mono">
-          Last refresh: {lastRefresh.toLocaleTimeString()} · Auto-refresh: 30s · Polling Railway /api/health
+        {/* Last Refresh + Connection Info */}
+        <div className="text-center text-xs text-muted-foreground/50 font-mono space-y-1">
+          <p>Last refresh: {lastRefresh.toLocaleTimeString()} · Mode: {
+            connectionMode === "websocket" ? "WebSocket (real-time)" :
+            connectionMode === "polling" ? "tRPC Polling (30s)" :
+            "Connecting..."
+          }</p>
+          <p className="opacity-50">
+            {connectionMode === "websocket"
+              ? "Server pushes health data to all clients via WebSocket — zero client-side polling"
+              : connectionMode === "polling"
+              ? "WebSocket unavailable — using tRPC polling as fallback (30s interval)"
+              : "Establishing WebSocket connection to /ws..."
+            }
+          </p>
         </div>
       </main>
 
       {/* Footer */}
       <footer className="border-t border-white/5 py-6 bg-black/20">
         <div className="container text-center text-sm text-muted-foreground">
-          <p>SONA Collective © 2026. Agent Monitor powered by AEGIS-1.</p>
+          <p>SONA Collective &copy; 2026. Agent Monitor powered by AEGIS-1.</p>
         </div>
       </footer>
 

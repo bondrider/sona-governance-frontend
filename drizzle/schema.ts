@@ -326,3 +326,28 @@ export const dailyProgressLog = mysqlTable("daily_progress_log", {
 
 export type DailyProgressLog = typeof dailyProgressLog.$inferSelect;
 export type InsertDailyProgressLog = typeof dailyProgressLog.$inferInsert;
+
+/**
+ * Task Comments — enables team discussion on individual tasks.
+ * Each comment is linked to a specific task within a sprint.
+ *
+ * Sprint: ST2 — Tracker Collaboration Features
+ *
+ * Design principles:
+ * - Game Theory: Visible authorship encourages thoughtful contributions (reputation effect)
+ * - Neuroscience: Threaded discussion reduces cognitive load vs. flat chat
+ * - PNL: "Comment" framing (not "feedback") encourages collaborative tone
+ */
+export const taskComments = mysqlTable("task_comments", {
+  id: int("id").autoincrement().primaryKey(),
+  taskId: varchar("taskId", { length: 64 }).notNull(),
+  sprintId: varchar("sprintId", { length: 64 }).notNull(),
+  userId: int("userId").notNull(),
+  userName: varchar("userName", { length: 255 }).notNull(),
+  userRole: varchar("userRole", { length: 32 }).default("user"),
+  content: text("content").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TaskComment = typeof taskComments.$inferSelect;
+export type InsertTaskComment = typeof taskComments.$inferInsert;

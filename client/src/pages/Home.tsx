@@ -10,6 +10,7 @@ import { DashboardKPI } from "@/components/DashboardKPI";
 import { PromptMetrics } from "@/components/PromptMetrics";
 import { VersionChangelog } from "@/components/VersionChangelog";
 import { DynamicHeroText } from "@/components/DynamicHeroText";
+import { UserMenu } from "@/components/UserMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSprintData, type Sprint } from "@/hooks/useSprintData";
@@ -89,7 +90,7 @@ export default function Home() {
               SONA <span className="text-primary">TRACKER</span>
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-              V0.2.0-α
+              V0.2.1-α
             </Badge>
           </div>
 
@@ -103,19 +104,7 @@ export default function Home() {
                 </Button>
               </Link>
             ))}
-            {isAuthenticated ? (
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive text-xs px-2" onClick={() => logout()}>
-                <LogOut className="w-3.5 h-3.5 mr-1" />
-                {user?.name || 'Logout'}
-              </Button>
-            ) : (
-              <Button variant="default" size="sm" asChild>
-                <a href={getLoginUrl()}>
-                  <LogIn className="w-3.5 h-3.5 mr-1" />
-                  Login
-                </a>
-              </Button>
-            )}
+            <UserMenu />
           </nav>
 
           {/* Mobile Hamburger */}

@@ -521,6 +521,44 @@
 - [x] Verify all pages work with DB-only data (0 TypeScript errors, 0 sprints.ts imports)
 - [x] Write vitest tests for V0.2.0 (12 tests, all passing)
 - [x] Update VersionChangelog with V0.2.0 entry
-- [ ] Save checkpoint V0.2.0 ALPHA (pending)
+- [x] Save checkpoint V0.2.0 ALPHA (f4247263)
 - [ ] Update CONTEXT_INSTRUCTION.md v2.3 (pending)
 - [ ] Guide user to click Publish button (pending)
+
+## V0.2.1 ALPHA — WebSocket Real-time + Auth Access Control + Task Comments
+
+### Sprint Mapping
+- Feature 1 (WebSocket): S10 — Quality, Observability & Hardening (real-time monitoring)
+- Feature 2 (Auth Access Control): ST1 — Tracker Core Infrastructure (security layer)
+- Feature 3 (Task Comments): ST2 — Tracker Collaboration Features (team communication)
+
+### Feature 1: WebSocket Real-time Updates for /agents (S10)
+- [x] Install ws package for WebSocket server support
+- [x] Create WebSocket server attached to existing HTTP server in _core/index.ts
+- [x] Broadcast agent health data to all connected clients on 30s server-side interval
+- [x] Update Agents.tsx to use WebSocket connection instead of tRPC polling
+- [x] Fallback to tRPC polling if WebSocket connection fails after 3 retries
+- [x] Show WebSocket connection status indicator (WS: Live / Polling Fallback / Connecting...)
+
+### Feature 2: User Authentication with Role-Based Access Control (ST1)
+- [x] Create RequireAuth guard component (full-page + inline modes, admin role support)
+- [x] Protect write operations behind protectedProcedure (already done in V0.1.8)
+- [x] Create UserMenu component (avatar, role badge, dropdown with sign out)
+- [x] Add UserMenu to desktop nav header (replaces inline login/logout buttons)
+- [x] Show user avatar/name/role in header when authenticated
+- [x] RequireAuth available for any route — requireAdmin prop for admin-only sections
+
+### Feature 3: Task Comments System (ST2 — Tracker Collaboration)
+- [x] DB Schema: task_comments table (9 columns, migration 0008_neat_wraith.sql)
+- [x] tRPC endpoints: comments.create (protected), comments.getByTask, comments.getCountsBySprint, comments.getRecent, comments.delete (protected + ownership)
+- [x] UI: TaskComments expandable panel per task in SprintDetail
+- [x] UI: Comment input with user avatar, timestamp, role badges, relative time
+- [x] UI: CommentCountBadge on task rows in SprintDetail
+- [x] Protect comment creation behind protectedProcedure (must be logged in)
+- [x] Ownership check: only author or admin can delete (TRPCError FORBIDDEN)
+
+### Testing & Delivery
+- [x] Write vitest tests for WebSocket, auth guards, and comments CRUD (17 tests, all passing)
+- [x] Update VersionChangelog with V0.2.1 entry + fix V0.2.0/V0.1.9 commit hashes
+- [ ] Save checkpoint V0.2.1 ALPHA
+- [ ] Update CONTEXT_INSTRUCTION.md v2.4
