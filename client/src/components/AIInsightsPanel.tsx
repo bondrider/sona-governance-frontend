@@ -22,7 +22,7 @@ interface AIInsight {
   recommendation: string;
   affectedSprints: string[];
   scientificBasis: string;
-  newTask: { sprintId: string; taskTitle: string; rationale: string };
+  newTask?: { sprintId: string; taskTitle: string; rationale: string };
 }
 
 interface AIInsightsResult {

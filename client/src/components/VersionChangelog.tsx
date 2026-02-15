@@ -18,6 +18,19 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.13",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "CRITICAL FIX: Eliminated in-memory async job queue that lost jobs on deploy restart",
+      "Reverted all 6 LLM mutations to synchronous with resilient error handling",
+      "4-layer proxy defense: resilientFetch + body detection + retry backoff + graceful degradation",
+      "Frontend shows progress messages during long LLM calls instead of hanging",
+      "SSE reconnection: progressive backoff 3s→5s→10s→20s→30s (was fixed 10s)",
+      "Version badge now correctly reflects deployed version",
+    ],
+  },
+  {
     version: "V0.2.10-α",
     date: "2026-02-15",
     commitHash: "pending",

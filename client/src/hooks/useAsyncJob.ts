@@ -1,45 +1,44 @@
 /**
- * useAsyncJob — React hook for the async job polling pattern.
+ * useAsyncJob — Resilient mutation wrapper for long-running LLM calls.
  *
- * Solves the Manus.space proxy 30s timeout by:
- * 1. Submitting a mutation that returns a jobId instantly (<2s)
- * 2. Polling the jobs.poll query every 3s until completed/failed
- * 3. Listening for SSE "job-completed" events for instant notification
+ * V0.2.13: SIMPLIFIED — eliminated async job queue + polling pattern.
+ * Root cause: in-memory job queue lost jobs on deploy restart → "Job not found"
+ *
+ * New approach (Linus Torvalds: "Keep it simple"):
+ * 1. Calls the mutation directly (synchronous on server)
+ * 2. The resilientFetch wrapper in main.tsx handles proxy 502/503/504 retries
+ * 3. Shows progress messages during the wait
+ * 4. If it fails, shows a clear error with retry button
  *
  * Usage:
- *   const { submit, data, isLoading, error, progress, reset } = useAsyncJob<ResultType>();
- *   submit(() => trpc.aiInsights.analyze.mutate({ focusArea: 'all' }));
- *
- * Sprint: S10 — Quality, Observability & Hardening
- * V0.2.11: Async job pattern for proxy timeout resilience
+ *   const job = useAsyncJob<ResultType>();
+ *   job.submit(() => trpc.aiInsights.analyze.mutateAsync({ focusArea: 'all' }));
  */
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { trpc } from "@/lib/trpc";
-
-const POLL_INTERVAL_MS = 3000; // Poll every 3 seconds
 
 interface AsyncJobState<T> {
-  /** The final result data (null until job completes) */
   data: T | null;
-  /** True while job is pending/processing */
   isLoading: boolean;
-  /** Error message if job failed */
   error: string | null;
-  /** Progress message from the server */
   progress: string | null;
-  /** Current job ID */
   jobId: string | null;
-  /** Current job status */
-  status: "idle" | "submitting" | "pending" | "processing" | "completed" | "failed";
+  status: "idle" | "submitting" | "processing" | "completed" | "failed";
 }
 
 interface UseAsyncJobReturn<T> extends AsyncJobState<T> {
-  /** Submit a mutation that returns { jobId, status: 'submitted' } */
-  submit: (mutationFn: () => Promise<{ jobId: string; status: string }>) => void;
-  /** Reset state to idle */
+  submit: (mutationFn: () => Promise<T>) => void;
   reset: () => void;
 }
+
+const PROGRESS_MESSAGES = [
+  "Submitting to AEGIS-1...",
+  "LLM is processing your request...",
+  "Applying neuroscience, CAS theory, cybernetics...",
+  "Analyzing sprint data across 8 scientific disciplines...",
+  "Almost there — synthesizing insights...",
+  "Finalizing analysis — this can take up to 60 seconds...",
+];
 
 export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
   const [state, setState] = useState<AsyncJobState<T>>({
@@ -51,184 +50,118 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
     status: "idle",
   });
 
-  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const jobIdRef = useRef<string | null>(null);
-  const trpcUtils = trpc.useUtils();
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const progressIndexRef = useRef(0);
+  const abortRef = useRef(false);
 
-  // Cleanup polling on unmount
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-        pollIntervalRef.current = null;
+      if (progressTimerRef.current) {
+        clearInterval(progressTimerRef.current);
+        progressTimerRef.current = null;
       }
     };
   }, []);
 
-  // Listen for SSE job-completed events for instant notification
-  useEffect(() => {
-    const handleSSE = (event: MessageEvent) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.jobId && data.jobId === jobIdRef.current) {
-          // Job completed via SSE — trigger immediate poll
-          pollJobResult(data.jobId);
-        }
-      } catch {
-        // Ignore parse errors
-      }
-    };
+  const startProgressMessages = useCallback(() => {
+    progressIndexRef.current = 0;
+    if (progressTimerRef.current) clearInterval(progressTimerRef.current);
 
-    // Try to listen on the existing SSE connection
-    // The SSE EventSource is managed globally; we listen for custom events
-    if (typeof window !== "undefined") {
-      window.addEventListener("sona-job-completed", handleSSE as any);
+    progressTimerRef.current = setInterval(() => {
+      progressIndexRef.current = Math.min(
+        progressIndexRef.current + 1,
+        PROGRESS_MESSAGES.length - 1
+      );
+      setState((prev) => ({
+        ...prev,
+        progress: PROGRESS_MESSAGES[progressIndexRef.current],
+      }));
+    }, 8000); // Update message every 8 seconds
+  }, []);
+
+  const stopProgressMessages = useCallback(() => {
+    if (progressTimerRef.current) {
+      clearInterval(progressTimerRef.current);
+      progressTimerRef.current = null;
     }
-
-    return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener("sona-job-completed", handleSSE as any);
-      }
-    };
   }, []);
-
-  const pollJobResult = useCallback(
-    async (jobId: string) => {
-      try {
-        const result = await trpcUtils.jobs.poll.fetch({ jobId });
-
-        if (!result || result.status === "not_found") {
-          setState((prev) => ({
-            ...prev,
-            isLoading: false,
-            error: "Job not found or expired. Please try again.",
-            status: "failed",
-          }));
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-          return;
-        }
-
-        if (result.status === "completed") {
-          setState((prev) => ({
-            ...prev,
-            data: result.result as T,
-            isLoading: false,
-            error: null,
-            progress: "Completed",
-            status: "completed",
-          }));
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-          return;
-        }
-
-        if (result.status === "failed") {
-          setState((prev) => ({
-            ...prev,
-            isLoading: false,
-            error: result.error || "Job failed. Please try again.",
-            progress: null,
-            status: "failed",
-          }));
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-          return;
-        }
-
-        // Still processing — update progress
-        setState((prev) => ({
-          ...prev,
-          progress: result.progress || "Processing...",
-          status: result.status as any,
-        }));
-      } catch (err: any) {
-        console.warn("[useAsyncJob] Poll error:", err.message);
-        // Don't stop polling on transient errors — the proxy might have hiccupped
-      }
-    },
-    [trpcUtils]
-  );
-
-  const startPolling = useCallback(
-    (jobId: string) => {
-      // Clear any existing poll
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-      }
-
-      // Start polling
-      pollIntervalRef.current = setInterval(() => {
-        pollJobResult(jobId);
-      }, POLL_INTERVAL_MS);
-
-      // Also do an immediate first poll after a short delay
-      setTimeout(() => pollJobResult(jobId), 1000);
-    },
-    [pollJobResult]
-  );
 
   const submit = useCallback(
-    async (mutationFn: () => Promise<{ jobId: string; status: string }>) => {
-      // Clear previous state
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-        pollIntervalRef.current = null;
-      }
+    async (mutationFn: () => Promise<T>) => {
+      abortRef.current = false;
+      stopProgressMessages();
 
       setState({
         data: null,
         isLoading: true,
         error: null,
-        progress: "Submitting request...",
+        progress: PROGRESS_MESSAGES[0],
         jobId: null,
         status: "submitting",
       });
 
-      try {
-        const response = await mutationFn();
+      startProgressMessages();
 
-        if (!response?.jobId) {
-          throw new Error("Server did not return a job ID");
+      try {
+        // Direct synchronous call — resilientFetch handles proxy retries
+        const result = await mutationFn();
+
+        if (abortRef.current) return;
+
+        stopProgressMessages();
+        setState({
+          data: result,
+          isLoading: false,
+          error: null,
+          progress: "Completed",
+          jobId: null,
+          status: "completed",
+        });
+      } catch (err: any) {
+        if (abortRef.current) return;
+
+        stopProgressMessages();
+
+        // Parse error message for user-friendly display
+        let errorMessage = err.message || "Analysis failed. Please try again.";
+
+        // Detect proxy timeout errors
+        if (
+          errorMessage.includes("Service Unavailable") ||
+          errorMessage.includes("502") ||
+          errorMessage.includes("503") ||
+          errorMessage.includes("504")
+        ) {
+          errorMessage =
+            "The analysis server is temporarily busy. The proxy timed out. Please try again in 30 seconds.";
+        } else if (errorMessage.includes("Rate exceeded")) {
+          errorMessage =
+            "Rate limit reached. Please wait 30 seconds and try again.";
+        } else if (
+          errorMessage.includes("Unexpected token") ||
+          errorMessage.includes("Unexpected end of JSON")
+        ) {
+          errorMessage =
+            "Connection interrupted during analysis. Please try again.";
         }
 
-        jobIdRef.current = response.jobId;
-
-        setState((prev) => ({
-          ...prev,
-          jobId: response.jobId,
-          progress: "Request submitted. Processing...",
-          status: "pending",
-        }));
-
-        // Start polling for result
-        startPolling(response.jobId);
-      } catch (err: any) {
         setState({
           data: null,
           isLoading: false,
-          error: err.message || "Failed to submit request",
+          error: errorMessage,
           progress: null,
           jobId: null,
           status: "failed",
         });
       }
     },
-    [startPolling]
+    [startProgressMessages, stopProgressMessages]
   );
 
   const reset = useCallback(() => {
-    if (pollIntervalRef.current) {
-      clearInterval(pollIntervalRef.current);
-      pollIntervalRef.current = null;
-    }
-    jobIdRef.current = null;
+    abortRef.current = true;
+    stopProgressMessages();
     setState({
       data: null,
       isLoading: false,
@@ -237,7 +170,7 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
       jobId: null,
       status: "idle",
     });
-  }, []);
+  }, [stopProgressMessages]);
 
   return {
     ...state,

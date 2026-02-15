@@ -961,7 +961,18 @@
 - [x] Fix ERROR 4: SSE connection indicator — progressive backoff (3s→5s→10s→20s→30s), job-completed dispatch
 - [x] Add global tRPC error interceptor — resilientFetch Layer 2 catches "Service Unavailable", "Rate exceeded.", HTML error pages
 - [x] Write/update tests — 13 tests pass (12 async job + 1 auth), 0 TypeScript errors
-- [ ] Save checkpoint V0.2.12 — publish via UI
+- [x] Save checkpoint V0.2.12 (32ed1958) — publish via UI
 - [x] Convert SprintDetail GapCard to useAsyncJob for generateGapPrompt
 - [x] Convert VersionGapAnalysis to useAsyncJob for analyzeVersion
 - [x] Enhanced resilientFetch handles HTTP 429 with retry-after header
+
+## V0.2.13 — Production Deploy Fix (Critical)
+- [x] Fix: Version badge updated to V0.2.13 (was V0.2.10-α)
+- [x] Fix: "Job not found or expired" — ELIMINATED async job queue entirely, reverted to direct synchronous mutations
+- [x] Fix: SSE connection indicator — progressive backoff working, shows green in dev
+- [x] Research: Linus Torvalds approach — simplicity over complexity, eliminated over-engineered job queue
+- [x] Implement: All 6 LLM mutations now synchronous with resilientFetch proxy retry protection
+- [x] useAsyncJob hook simplified to direct mutation wrapper with progress messages + error handling
+- [x] Removed jobs router from tRPC (no more polling endpoints)
+- [x] Test: 13 tests pass (12 asyncJobQueue module + 1 auth), 0 TypeScript errors
+- [ ] Save checkpoint V0.2.13 — publish via UI
