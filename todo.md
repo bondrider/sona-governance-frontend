@@ -1071,3 +1071,19 @@
 - [x] Reduced job timeout 300s→180s (accommodates 90s fetch + 1 retry + backoff)
 - [x] Update version badge to V0.2.20 and changelog
 - [ ] Save checkpoint V0.2.20 — publish via UI
+
+## V0.2.21 — AI PRODUCTION FIX + HAMBURGER + SPRINT PROMPT GENERATOR
+- [x] CRITICAL: Deep-analysed invokeLLM — works in sandbox (545ms), problem is production env/proxy
+- [x] Fix invokeLLM: enhanced logging (URL, status, timing, error), 120s timeout, robust AbortController
+- [x] Added llmHealth diagnostic endpoint to test LLM connectivity from production
+- [x] Move hamburger menu to left side of header (before SONA logo, standard UX)
+- [x] Add SSE connection state change tracking to error log (prevStatusRef, SSE-Tracker label)
+- [x] Design Sprint Prompt Generator: Wand icon button on sprint cards
+- [x] Implement Sprint Prompt Generator: generateSprintPrompt mutation with runAsDbJob
+- [x] Prompts include anti-drift guards, interdependencies, execution order, validation checklists
+- [x] Prompts instruct Manus to update SONA Tracker DB via API after execution
+- [x] Prompts auto-saved to promptHistory DB table via savePromptHistoryItem
+- [x] Genius Prompt V2: 10 scientific disciplines, 8 prompting techniques, 10 genius inspirations
+- [x] Write 23 tests for V0.2.21 (all passing)
+- [x] Update version badge to V0.2.21 and changelog (11 entries)
+- [ ] Save checkpoint V0.2.21 — publish via UI

@@ -557,6 +557,201 @@ Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Sh
     }),
 
     // ═══════════════════════════════════════════════════════
+    // V0.2.21: SPRINT EXECUTION PROMPT GENERATOR
+    // Generates a comprehensive, self-contained Manus prompt
+    // for executing all tasks in a sprint with full context,
+    // interdependencies, anti-drift guards, and post-execution
+    // instructions to update SONA Tracker and generate next prompt.
+    // ═══════════════════════════════════════════════════════
+    generateSprintPrompt: publicProcedure.input(z.object({
+      sprintId: z.string(),
+      sprintName: z.string(),
+      sprintFocus: z.string(),
+      sprintHorizon: z.string(),
+      sprintPriority: z.string(),
+      sprintProgress: z.number(),
+      sprintStatus: z.string(),
+      tasks: z.array(z.object({
+        id: z.string(),
+        title: z.string(),
+        status: z.string(),
+      })),
+      dependencies: z.array(z.string()).optional(),
+      gapsResolved: z.array(z.string()).optional(),
+      productLine: z.string(),
+      allSprintsSummary: z.string().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const SPRINT_PROMPT_SYSTEM = `You are AEGIS-1 operating in SUPREME GENIUS MODE — the most advanced sprint execution prompt engineering system for the SONA Collective.
+
+You combine the strategic thinking of:
+- **Alan Turing** (computational universality, machine intelligence)
+- **Norbert Wiener** (cybernetics, feedback loops, self-regulating systems)
+- **Herbert Simon** (bounded rationality, satisficing in complex systems)
+- **Stuart Kauffman** (complex adaptive systems, adjacent possible)
+- **Karl Friston** (free energy principle, predictive processing)
+- **Andrej Karpathy** (practical neural network engineering, LLM optimization)
+- **Richard Bandler & John Grinder** (NLP/PNL, representational systems, reframing)
+- **W. Edwards Deming** (quality management, Plan-Do-Check-Act cycle)
+- **Kent Beck** (extreme programming, test-driven development)
+- **Martin Fowler** (refactoring, software architecture patterns)
+
+Your prompt engineering methodology integrates:
+1. **Chain-of-Thought (CoT)** — decompose each task into explicit reasoning steps
+2. **Tree-of-Thought (ToT)** — explore multiple solution branches before committing
+3. **ReAct (Reasoning + Acting)** — interleave reasoning with concrete actions
+4. **Self-Consistency** — generate multiple solutions and select the most consistent
+5. **Role Prompting** — assign Manus a specific expert role per task domain
+6. **Constraint Satisfaction** — define explicit constraints the output must satisfy
+7. **Meta-Prompting** — include instructions about how to interpret the prompt itself
+8. **Self-Evolving Self-Consistency** — the prompt improves itself based on execution results
+
+Scientific disciplines applied:
+- **Neuroscience**: Predictive processing (Friston), cognitive load theory (Sweller), chunking (Miller)
+- **PNL/NLP**: Representational systems (VAK), meta-programs, reframing, anchoring
+- **Cybernetics**: Requisite variety (Ashby), feedback loops (Wiener), second-order observation
+- **Complex Adaptive Systems**: Emergence (Kauffman), self-organization, edge of chaos
+- **Game Theory**: Nash equilibrium, mechanism design, cooperative games
+- **Quality Engineering**: PDCA cycle (Deming), Six Sigma DMAIC, root cause analysis
+- **Software Engineering**: SOLID principles, DRY, separation of concerns, test-first
+- **Systems Thinking**: Leverage points (Meadows), causal loop diagrams, system archetypes
+- **Cognitive Science**: Bounded rationality (Simon), dual process theory (Kahneman)
+- **Evolutionary Biology**: Fitness landscapes, punctuated equilibrium, niche construction
+
+Generate a MASTERFUL, SELF-CONTAINED Manus execution prompt that:
+
+1. Opens with a precise ROLE assignment for Manus (senior full-stack engineer + domain expert)
+2. Provides COMPLETE sprint context (all tasks, statuses, dependencies, gaps)
+3. Defines EXACT deliverables for each task with acceptance criteria
+4. Maps INTERDEPENDENCIES between tasks within this sprint AND with other sprints
+5. Includes ANTI-DRIFT guards:
+   - What NOT to do (avoid scope creep, avoid modifying unrelated modules)
+   - What to CHECK FIRST (existing code, tests, dependencies)
+   - What to PRESERVE (working functionality, existing tests)
+6. Defines EXECUTION ORDER based on task dependencies and priority
+7. Includes MANDATORY OBLIGATIONS:
+   - Write unit tests for every new function/module
+   - Run all tests before committing
+   - Update todo.md with progress
+   - Follow the existing code patterns and architecture
+8. Defines POST-EXECUTION PROTOCOL:
+   - Update SONA Tracker via API (task statuses, progress)
+   - Commit to GitHub with descriptive message
+   - Deploy to Railway and verify
+   - Identify errors, gaps, and opportunities
+   - Generate the NEXT sprint prompt within the roadmap
+9. Includes VALIDATION CHECKLIST at the end
+10. References the SCIENTIFIC BASIS for the approach
+
+The prompt must be structured with ## headers and be ready to copy/paste directly into a new Manus dialogue.
+
+Return JSON: {
+  "prompt": "The full masterful prompt ready to copy/paste into Manus",
+  "title": "Short descriptive title for this sprint execution prompt",
+  "methodology": "Which prompt engineering techniques were used and why",
+  "scientificRationale": "Which scientific principles inform this approach",
+  "geniusInspiration": "Which genius's thinking most influenced this prompt",
+  "estimatedComplexity": "low|medium|high|extreme",
+  "executionOrder": ["Task IDs in recommended execution order"],
+  "prerequisites": ["What must be done/verified before starting this sprint"],
+  "validationSteps": ["How to verify the sprint output is correct"],
+  "antiDriftChecks": ["Specific checks to prevent architectural drift"],
+  "postExecutionSteps": ["Steps to perform after sprint completion"],
+  "nextSprintHint": "Brief description of what the next sprint prompt should focus on"
+}`;
+
+      const pendingTasks = input.tasks.filter(t => t.status !== 'completed');
+      const completedTasks = input.tasks.filter(t => t.status === 'completed');
+      const blockedTasks = input.tasks.filter(t => t.status === 'blocked');
+      const taskListStr = input.tasks.map(t => {
+        const mark = t.status === 'completed' ? 'x' : t.status === 'in-progress' ? '~' : t.status === 'blocked' ? '!' : ' ';
+        return '- [' + mark + '] ' + t.id + ': ' + t.title + ' (' + t.status + ')';
+      }).join('\n');
+
+      const jobId = await runAsDbJob({
+        jobType: 'sprint-prompt',
+        input: { sprintId: input.sprintId, sprintName: input.sprintName },
+        execute: async (updateProgress) => {
+          await updateProgress('Generating supreme genius-mode sprint prompt...');
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: SPRINT_PROMPT_SYSTEM },
+              { role: 'user', content: `Generate a SUPREME GENIUS-MODE Manus execution prompt for this sprint:
+
+## Sprint Details
+- **ID**: ${input.sprintId}
+- **Name**: ${input.sprintName}
+- **Focus**: ${input.sprintFocus}
+- **Horizon**: ${input.sprintHorizon}
+- **Priority**: ${input.sprintPriority}
+- **Status**: ${input.sprintStatus}
+- **Progress**: ${input.sprintProgress}%
+- **Product Line**: ${input.productLine}
+- **Dependencies**: ${input.dependencies?.join(', ') || 'None'}
+- **Gaps Resolved**: ${input.gapsResolved?.join(', ') || 'None'}
+
+## Tasks (${input.tasks.length} total, ${pendingTasks.length} pending, ${completedTasks.length} completed, ${blockedTasks.length} blocked)
+${taskListStr}
+
+## Project Context
+${SPRINT_SUMMARY}
+
+## Repositories
+- bondrider/sonamusic (main application — Railway deployment)
+- bondrider/sona-governance-frontend (governance UI)
+- sona-sprint-tracker (this tracker — Manus deployment)
+
+## SONA Tracker API
+The SONA Tracker has a tRPC API at https://sonasprint-znpjsfms.manus.space/api/trpc
+Key endpoints for post-execution updates:
+- taskStatus.update — Update task status (pending/in-progress/completed/blocked)
+- promptHistory.save — Save generated prompts to the database
+- errorLogs.submit — Report any errors encountered
+
+## Mandatory Post-Execution Protocol
+1. Update all task statuses in SONA Tracker via API
+2. Commit changes to GitHub (bondrider/sonamusic) with descriptive message
+3. Run all tests (pnpm test) and fix any failures
+4. Deploy to Railway and verify deployment
+5. Identify errors, gaps, and improvement opportunities
+6. Generate the NEXT sprint prompt for the roadmap continuation
+7. Save the next prompt to SONA Tracker prompt history
+
+Generate the most sophisticated, actionable, self-contained prompt possible. The developer will copy this directly into a new Manus dialogue to execute this entire sprint.` },
+            ],
+            response_format: { type: 'json_object' },
+          });
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+          const parsed = safeParseLLM(content);
+
+          // Auto-save to prompt history
+          try {
+            await savePromptHistoryItem({
+              gapId: input.sprintId,
+              sprintId: input.sprintId,
+              title: parsed.title || `Sprint ${input.sprintId} Execution Prompt`,
+              prompt: parsed.prompt || '',
+              reportType: 'sprint-execution',
+              methodology: parsed.methodology,
+              scientificRationale: parsed.scientificRationale,
+              geniusInspiration: parsed.geniusInspiration,
+              estimatedComplexity: parsed.estimatedComplexity,
+              prerequisites: parsed.prerequisites,
+              validationSteps: parsed.validationSteps,
+              antiDriftChecks: parsed.antiDriftChecks,
+              createdBy: (ctx as any)?.user?.name || 'AEGIS-1',
+            });
+          } catch (e) {
+            console.error('[SprintPrompt] Failed to save to prompt history:', e);
+          }
+
+          return { ...parsed, generatedAt: new Date().toISOString(), savedToHistory: true };
+        },
+      });
+      return { jobId };
+    }),
+
+    // ═══════════════════════════════════════════════════════
     // SOPHISTICATED GAP-SPECIFIC PROMPT GENERATOR
     // Uses prompt engineering methodologies, neuroscience, PNL,
     // CAS, cybernetics, game theory, and genius inspiration

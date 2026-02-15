@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SprintAIPopup } from "@/components/SprintAIPopup";
+import { SprintPromptGenerator } from "@/components/SprintPromptGenerator";
 import type { Sprint } from "@/hooks/useSprintData";
 import { CheckCircle2, Circle, Clock, Lock, Zap, Layers, Rocket, AlertTriangle, ExternalLink, Music, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -88,6 +89,7 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
               {sprint.progress}%
             </span>
             <SprintAIPopup sprint={sprint} />
+            <SprintPromptGenerator sprint={sprint} />
           </div>
         </div>
       </CardHeader>

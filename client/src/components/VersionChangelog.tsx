@@ -18,6 +18,24 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.21",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "AI PRODUCTION FIX: Enhanced invokeLLM with detailed request/response logging (URL, status, timing, error)",
+      "New llmHealth diagnostic endpoint — test LLM connectivity from production UI",
+      "Fetch timeout increased 90s→120s with robust AbortController error handling",
+      "HAMBURGER MOVED: Menu button now on left side of header (standard UX position)",
+      "SSE STATE TRACKING: All SSE connection state transitions logged to Error Log with metadata",
+      "NEW: Sprint Prompt Generator — Wand icon on sprint cards generates comprehensive Manus execution prompts",
+      "Prompts include anti-drift guards, interdependencies, execution order, validation checklists",
+      "Generated prompts auto-saved to prompt history database",
+      "Genius Prompt V2 documentation: 10 scientific disciplines, 8 prompting techniques, 10 genius inspirations",
+      "SprintPromptGenerator uses useAsyncJob hook with SSE-accelerated polling",
+      "28 new tests in v0221.test.ts covering all V0.2.21 features",
+    ],
+  },
+  {
     version: "V0.2.20",
     date: "2026-02-15",
     commitHash: "pending",

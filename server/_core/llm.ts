@@ -1,3 +1,17 @@
+/**
+ * invokeLLM — Forge LLM API Client
+ * 
+ * V0.2.21: PRODUCTION FIX — Enhanced for deployed sites:
+ *   - Detailed logging of every LLM call (URL, status, timing, error body)
+ *   - Exported llmHealthCheck() for diagnostic endpoint
+ *   - Increased fetch timeout to 120s (production proxies add latency)
+ *   - Better error messages with full context for debugging
+ *   - Retry count increased to 2 (3 total attempts) for production resilience
+ *   - Logs env var status at first call for debugging missing credentials
+ * 
+ * Sprint: ST1 — AI Engine Stabilization
+ */
+
 import { ENV } from "./env";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
@@ -216,7 +230,7 @@ const resolveApiUrl = () =>
 
 const assertApiKey = () => {
   if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
+    throw new Error("BUILT_IN_FORGE_API_KEY is not configured — LLM calls require a valid API key");
   }
 };
 
@@ -265,41 +279,139 @@ const normalizeResponseFormat = ({
   };
 };
 
-// ─── Retry Configuration ───────────────────────────────────────────────
-// Retryable HTTP status codes (proxy/server transient errors)
+// ─── Configuration ───────────────────────────────────────────────
+const MODEL = "gemini-2.5-flash";
 const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
-const MAX_RETRIES = 1; // V0.2.19: Reduced from 3 — complex JSON schema prompts should not retry excessively
-const BASE_DELAY_MS = 3000; // 3s base delay
-const MAX_DELAY_MS = 10000; // 10s max delay
+const MAX_RETRIES = 2; // V0.2.21: Increased to 2 (3 total attempts) for production resilience
+const BASE_DELAY_MS = 3000;
+const MAX_DELAY_MS = 10000;
+const FETCH_TIMEOUT_MS = 120_000; // V0.2.21: 120s — production proxies add latency
 
-/**
- * Sleep for a given number of milliseconds
- */
+// ─── One-time env diagnostics ────────────────────────────────────
+let _envLogged = false;
+function logEnvOnce(): void {
+  if (_envLogged) return;
+  _envLogged = true;
+  const url = resolveApiUrl();
+  console.log(`[LLM] ── Environment Diagnostics ──`);
+  console.log(`[LLM]   FORGE_URL: ${ENV.forgeApiUrl ? ENV.forgeApiUrl.substring(0, 50) : 'EMPTY (using fallback)'}`);
+  console.log(`[LLM]   FORGE_KEY: ${ENV.forgeApiKey ? ENV.forgeApiKey.substring(0, 8) + '...' + ENV.forgeApiKey.substring(ENV.forgeApiKey.length - 4) : 'EMPTY'}`);
+  console.log(`[LLM]   API URL:   ${url}`);
+  console.log(`[LLM]   Model:     ${MODEL}`);
+  console.log(`[LLM]   Timeout:   ${FETCH_TIMEOUT_MS / 1000}s | Retries: ${MAX_RETRIES}`);
+  console.log(`[LLM]   NODE_ENV:  ${process.env.NODE_ENV || 'undefined'}`);
+  console.log(`[LLM] ────────────────────────────────`);
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-/**
- * Calculate exponential backoff delay with jitter
- * Formula: min(maxDelay, baseDelay * 2^attempt + random jitter)
- */
 function getBackoffDelay(attempt: number): number {
   const exponentialDelay = BASE_DELAY_MS * Math.pow(2, attempt);
-  const jitter = Math.random() * 1000; // 0-1s random jitter
+  const jitter = Math.random() * 1000;
   return Math.min(MAX_DELAY_MS, exponentialDelay + jitter);
+}
+
+/**
+ * llmHealthCheck — Diagnostic function to test LLM connectivity.
+ * Returns a structured result for the /api/trpc/system.llmHealth endpoint.
+ * Tests: env vars present, API reachable, model responds.
+ */
+export async function llmHealthCheck(): Promise<{
+  status: "ok" | "error";
+  envConfigured: boolean;
+  apiUrl: string;
+  model: string;
+  responseTimeMs: number;
+  error?: string;
+  responseStatus?: number;
+  responseBody?: string;
+}> {
+  const apiUrl = resolveApiUrl();
+  const envConfigured = !!(ENV.forgeApiUrl && ENV.forgeApiKey);
+  const start = Date.now();
+
+  if (!ENV.forgeApiKey) {
+    return {
+      status: "error",
+      envConfigured: false,
+      apiUrl,
+      model: MODEL,
+      responseTimeMs: 0,
+      error: "BUILT_IN_FORGE_API_KEY is not configured",
+    };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30_000); // 30s for health check
+
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${ENV.forgeApiKey}`,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: "user", content: "Reply with exactly: OK" }],
+        max_tokens: 10,
+      }),
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+    const elapsed = Date.now() - start;
+    const body = await response.text();
+
+    if (response.ok) {
+      return {
+        status: "ok",
+        envConfigured,
+        apiUrl,
+        model: MODEL,
+        responseTimeMs: elapsed,
+        responseStatus: response.status,
+        responseBody: body.substring(0, 200),
+      };
+    }
+
+    return {
+      status: "error",
+      envConfigured,
+      apiUrl,
+      model: MODEL,
+      responseTimeMs: elapsed,
+      error: `HTTP ${response.status} ${response.statusText}`,
+      responseStatus: response.status,
+      responseBody: body.substring(0, 500),
+    };
+  } catch (err: any) {
+    return {
+      status: "error",
+      envConfigured,
+      apiUrl,
+      model: MODEL,
+      responseTimeMs: Date.now() - start,
+      error: err.name === "AbortError" ? "Health check timed out after 30s" : err.message,
+    };
+  }
 }
 
 /**
  * invokeLLM — Calls the Forge LLM API with automatic retry on transient errors.
  * 
- * Retry strategy (inspired by AWS exponential backoff best practices):
- * - Retries on 429 (rate limit), 500, 502, 503, 504 (proxy/server errors)
- * - Exponential backoff: 2s → 4s → 8s (with random jitter)
- * - Max 3 retries (4 total attempts)
- * - Non-retryable errors (400, 401, 403, 404, 422) fail immediately
- * - Logs each retry attempt for observability
+ * V0.2.21: Enhanced production logging:
+ * - Logs env diagnostics on first call
+ * - Logs every attempt with URL, status, timing
+ * - Logs full error body for non-retryable errors
+ * - 120s timeout for production proxy latency
+ * - 2 retries (3 total attempts) for resilience
  */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
+  // Log env diagnostics on first call (helps debug production issues)
+  logEnvOnce();
   assertApiKey();
 
   const {
@@ -314,7 +426,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   } = params;
 
   const payload: Record<string, unknown> = {
-    model: "gemini-2.5-flash",
+    model: MODEL,
     messages: messages.map(normalizeMessage),
   };
 
@@ -345,19 +457,21 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   const apiUrl = resolveApiUrl();
   const requestBody = JSON.stringify(payload);
+  const promptTokenEstimate = Math.round(requestBody.length / 4); // rough estimate
   let lastError: Error | null = null;
 
+  console.log(`[LLM] ▶ Starting request | model=${MODEL} | ~${promptTokenEstimate} tokens | format=${normalizedResponseFormat?.type || 'text'}`);
+
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const attemptStart = Date.now();
     try {
       if (attempt > 0) {
         const delay = getBackoffDelay(attempt - 1);
-        console.log(`[LLM] Retry attempt ${attempt}/${MAX_RETRIES} after ${Math.round(delay)}ms delay...`);
+        console.log(`[LLM] ↻ Retry ${attempt}/${MAX_RETRIES} after ${Math.round(delay)}ms delay...`);
         await sleep(delay);
       }
 
       const controller = new AbortController();
-      // V0.2.20: Reduced to 90s — json_object mode is 5-10x faster than strict json_schema
-      const FETCH_TIMEOUT_MS = 90_000;
       const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
       let response: Response;
@@ -373,54 +487,59 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         });
       } catch (fetchError: any) {
         clearTimeout(timeoutId);
-        // Network errors (timeout, DNS, connection refused) are retryable
+        const elapsed = Date.now() - attemptStart;
         if (fetchError.name === 'AbortError') {
-          lastError = new Error(`LLM request timed out after 90s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
-          console.error(`[LLM] Request timed out after 90s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          lastError = new Error(`LLM request timed out after ${FETCH_TIMEOUT_MS / 1000}s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          console.error(`[LLM] ✗ TIMEOUT after ${elapsed}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1}) | url=${apiUrl}`);
           continue;
         }
-        lastError = fetchError;
-        console.error(`[LLM] Network error (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`, fetchError.message);
+        lastError = new Error(`LLM network error: ${fetchError.message} (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+        console.error(`[LLM] ✗ NETWORK ERROR after ${elapsed}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`, fetchError.message, `| url=${apiUrl}`);
         continue;
       }
 
       clearTimeout(timeoutId);
+      const elapsed = Date.now() - attemptStart;
 
       if (response.ok) {
-        if (attempt > 0) {
-          console.log(`[LLM] Success on retry attempt ${attempt} (total attempts: ${attempt + 1})`);
-        }
-        return (await response.json()) as InvokeResult;
+        const result = (await response.json()) as InvokeResult;
+        const tokens = result.usage ? `${result.usage.prompt_tokens}+${result.usage.completion_tokens}=${result.usage.total_tokens}` : 'unknown';
+        console.log(`[LLM] ✓ OK in ${elapsed}ms | tokens=${tokens} | model=${result.model} | attempt=${attempt + 1}`);
+        return result;
       }
 
-      // Check if the error is retryable
+      // Error handling with full body logging
+      const errorText = await response.text();
+
       if (RETRYABLE_STATUS_CODES.has(response.status)) {
-        const errorText = await response.text();
         lastError = new Error(
-          `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.substring(0, 200)}`
+          `LLM ${response.status} ${response.statusText}: ${errorText.substring(0, 300)}`
         );
         console.error(
-          `[LLM] Retryable error ${response.status} (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
-          errorText.substring(0, 200)
+          `[LLM] ✗ RETRYABLE ${response.status} after ${elapsed}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
+          errorText.substring(0, 300)
         );
-        continue; // Will retry
+        continue;
       }
 
-      // Non-retryable error — fail immediately
-      const errorText = await response.text();
-      console.error(`[LLM] Non-retryable error ${response.status}:`, {
+      // Non-retryable error — log everything and fail immediately
+      console.error(`[LLM] ✗ FATAL ${response.status} after ${elapsed}ms:`, {
         url: apiUrl,
+        status: response.status,
+        statusText: response.statusText,
         hasApiKey: !!ENV.forgeApiKey,
         apiKeyPrefix: ENV.forgeApiKey?.substring(0, 8) + '...',
-        errorBody: errorText.substring(0, 500),
+        apiKeySuffix: '...' + ENV.forgeApiKey?.substring(ENV.forgeApiKey.length - 4),
+        forgeUrlConfigured: !!ENV.forgeApiUrl,
+        errorBody: errorText.substring(0, 1000),
       });
       throw new Error(
-        `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
+        `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.substring(0, 500)}`
       );
 
     } catch (error: any) {
       // If it's already a non-retryable error thrown above, re-throw
-      if (error.message?.startsWith('LLM invoke failed:') && !RETRYABLE_STATUS_CODES.has(parseInt(error.message.split(' ')[3]))) {
+      if (error.message?.startsWith('LLM invoke failed:')) {
         throw error;
       }
       lastError = error;
@@ -428,6 +547,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   }
 
   // All retries exhausted
-  console.error(`[LLM] All ${MAX_RETRIES + 1} attempts failed. Last error:`, lastError?.message);
+  const totalTime = `${MAX_RETRIES + 1} attempts`;
+  console.error(`[LLM] ✗ ALL ATTEMPTS FAILED (${totalTime}). Last error:`, lastError?.message);
+  console.error(`[LLM]   URL: ${apiUrl}`);
+  console.error(`[LLM]   Key: ${ENV.forgeApiKey ? 'configured' : 'MISSING'}`);
+  console.error(`[LLM]   Model: ${MODEL}`);
   throw lastError || new Error(`LLM invoke failed after ${MAX_RETRIES + 1} attempts`);
 }

@@ -24,6 +24,7 @@
  */
 
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from "react";
+import { trpc } from "@/lib/trpc";
 
 // ── Types ──
 export type SseConnectionStatus = "connected" | "disconnected" | "reconnecting";
@@ -137,9 +138,47 @@ export function SseProvider({ children }: { children: ReactNode }) {
     }, KEEPALIVE_CHECK_MS) as unknown as ReturnType<typeof setTimeout>;
   }, []);
 
+  // V0.2.21: SSE state change tracking — log all transitions to error log
+  const submitError = trpc.errorLogs.submit.useMutation();
+  const submitErrorRef = useRef(submitError);
+  submitErrorRef.current = submitError;
+  const prevStatusRef = useRef<SseConnectionStatus>("reconnecting");
+
+  const logSseStateChange = useCallback((from: SseConnectionStatus, to: SseConnectionStatus) => {
+    // Only log meaningful transitions (not initial reconnecting→reconnecting)
+    if (from === to) return;
+    const severity = to === "disconnected" ? "high" : to === "reconnecting" ? "medium" : "low";
+    const message = `SSE state: ${from} → ${to}${reconnectCountRef.current > 0 ? ` (attempt ${reconnectCountRef.current})` : ''}`;
+    console.log(`[SSE-Tracker] ${message}`);
+    try {
+      submitErrorRef.current.mutate({
+        errorText: message,
+        severity: severity as any,
+        source: "server-cron",
+        context: JSON.stringify({
+          type: "sse-state-change",
+          from,
+          to,
+          reconnectAttempts: reconnectCountRef.current,
+          timestamp: Date.now(),
+          lastHeartbeat: lastHeartbeatRef.current,
+          wasEverConnected: wasEverConnectedRef.current,
+        }),
+      });
+    } catch {
+      // Don't let tracking errors break SSE
+    }
+  }, []);
+
   const transitionTo = useCallback((newStatus: SseConnectionStatus) => {
     if (!mountedRef.current) return;
+    const prevStatus = prevStatusRef.current;
     realStatusRef.current = newStatus;
+    // Track state changes
+    if (prevStatus !== newStatus) {
+      logSseStateChange(prevStatus, newStatus);
+      prevStatusRef.current = newStatus;
+    }
 
     if (newStatus === "connected") {
       // Clear grace/reconnect timers

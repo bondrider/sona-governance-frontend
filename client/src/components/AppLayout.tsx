@@ -5,7 +5,7 @@
  * - Sticky header with SONA branding, hamburger menu, WS indicator, NotificationBell, UserMenu
  * - Fallback banner when data is served from static sprints.ts (DB empty)
  * - Consistent footer across all pages
- * - Version badge (V0.2.20)
+ * - Version badge (V0.2.21)
  * 
  * Sprint: ST4 (Collaboration & Notifications) — persistent header requirement
  */
@@ -70,35 +70,38 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Sticky Header */}
       <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
         <div className="container flex h-14 sm:h-16 items-center justify-between">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-[0_0_15px_var(--primary)]">
-                <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+          {/* Left side: Hamburger + SONA branding */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-primary mr-1"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+            <Link href="/">
+              <div className="flex items-center gap-2 cursor-pointer">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-[0_0_15px_var(--primary)]">
+                  <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                </div>
+                <span className="font-display font-bold text-lg sm:text-xl tracking-tight">
+                  SONA <span className="text-primary">TRACKER</span>
+                </span>
+                <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
+V0.2.21</Badge>
               </div>
-              <span className="font-display font-bold text-lg sm:text-xl tracking-tight">
-                SONA <span className="text-primary">TRACKER</span>
-              </span>
-              <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-V0.2.20</Badge>
-            </div>
-          </Link>
+            </Link>
+          </div>
 
-          {/* Right side: WS Status + Notification + User + Hamburger */}
+          {/* Right side: WS Status + Notification + User */}
           <div className="flex items-center gap-1">
             <TooltipProvider delayDuration={300}>
               <WsStatusIndicator />
             </TooltipProvider>
             <NotificationBell />
             <UserMenu />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-primary"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
           </div>
         </div>
 

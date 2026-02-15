@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
+import { llmHealthCheck } from "./llm";
 
 export const systemRouter = router({
   health: publicProcedure
@@ -12,6 +13,16 @@ export const systemRouter = router({
     .query(() => ({
       ok: true,
     })),
+
+  /**
+   * V0.2.21: LLM Health Check — Diagnostic endpoint for production debugging.
+   * Tests: env vars configured, API reachable, model responds.
+   * Protected: admin only (exposes env info).
+   */
+  llmHealth: adminProcedure
+    .query(async () => {
+      return await llmHealthCheck();
+    }),
 
   notifyOwner: adminProcedure
     .input(
