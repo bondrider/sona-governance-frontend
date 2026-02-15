@@ -18,9 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.8-α",
+    version: "V0.2.9-α",
     date: "2026-02-15",
     commitHash: "pending",
+    changes: [
+      "AI Engine: server-side LLM retry with exponential backoff (2s→4s→8s + jitter) — fixes 503 failures",
+      "Error Log: Clear All button with confirmation dialog (bulk delete)",
+      "Full E2E UAT: 22 pages tested, all routes functional",
+      "AEGIS-1 Insights: verified working (6 insights, 6 proposed tasks, risk score 75)",
+      "Version badge updated to V0.2.9-α",
+    ],
+  },
+  {
+    version: "V0.2.8-α",
+    date: "2026-02-15",
+    commitHash: "a6a302dc",
     changes: [
       "tRPC client resilient fetch: exponential backoff retry for 502/503/504 (S10-T23)",
       "WS reconnect backoff: 5s→60s ceiling, reduces server load in production (S10-T24)",

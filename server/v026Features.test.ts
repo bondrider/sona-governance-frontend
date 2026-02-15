@@ -341,10 +341,10 @@ describe("WebSocket configuration", () => {
 
 // ─── AppLayout Tests ───────────────────────────────────────────────────
 describe("AppLayout V0.2.6 features", () => {
-  it("displays V0.2.8-α version badge", () => {
+  it("displays V0.2.9-α version badge", () => {
     const layoutPath = path.join(__dirname, "../client/src/components/AppLayout.tsx");
     const content = fs.readFileSync(layoutPath, "utf-8");
-    expect(content).toContain("V0.2.8-α");
+    expect(content).toContain("V0.2.9-α");
   });
 
   it("includes Error Log in navigation", () => {
@@ -436,7 +436,7 @@ describe("VersionChangelog V0.2.6", () => {
     const changelogPath = path.join(__dirname, "../client/src/components/VersionChangelog.tsx");
     const content = fs.readFileSync(changelogPath, "utf-8");
     expect(content).toContain("V0.2.5-α");
-    expect(content).toContain("V0.2.8-α");
+    expect(content).toContain("V0.2.9-α");
     expect(content).toContain("22d82141"); // V0.2.5 commit
     expect(content).toContain("9c241fd9"); // V0.2.6 commit
   });
