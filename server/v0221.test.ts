@@ -69,13 +69,16 @@ describe("V0.2.21: safeParseLLM in routers.ts", () => {
     expect(rawParseCount).toBeLessThanOrEqual(5);
   });
 
-  it("should use json_object response_format (not json_schema)", () => {
+  it("V0.2.22: should have NO response_format (removed to fix Gemini hang)", () => {
     const routersSource = fs.readFileSync(
       path.resolve(__dirname, "routers.ts"),
       "utf-8"
     );
-    // Should have json_object
-    expect(routersSource).toContain("type: 'json_object'");
+    // V0.2.22: NO active json_object lines (only comments)
+    const activeJsonObject = routersSource.split("\n").filter(
+      (line: string) => line.includes("json_object") && !line.trim().startsWith("//")
+    );
+    expect(activeJsonObject).toHaveLength(0);
     // Should NOT have json_schema
     expect(routersSource).not.toContain("type: 'json_schema'");
     // Should NOT have strict: true

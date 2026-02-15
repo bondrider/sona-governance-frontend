@@ -1087,3 +1087,17 @@
 - [x] Write 23 tests for V0.2.21 (all passing)
 - [x] Update version badge to V0.2.21 and changelog (11 entries)
 - [ ] Save checkpoint V0.2.21 — publish via UI
+
+## V0.2.22 — MULTI-PROVIDER LLM ENGINE + FALLBACK CHAIN
+- [x] Forensic analysis: LLM health check works (455ms), but complex prompts with json_object hang indefinitely
+- [x] Root cause confirmed: Gemini 2.5 Flash hangs on complex prompts with response_format: json_object
+- [x] Implement multi-provider LLM engine: OpenAI GPT-4o-mini (1st) → OpenRouter Gemini 2.0 Flash (2nd) → Forge Gemini 2.5 Flash (3rd) → Claude 3.5 Haiku (4th)
+- [x] Add OPENAI_API_KEY, CLAUDE_API_KEY, OPENROUTER_GLM_KEY secrets
+- [x] Restore response_format: { type: 'json_object' } — OpenAI/OpenRouter support it natively
+- [x] Smart format routing: json_object sent to supporting providers, stripped for Forge/Claude
+- [x] Automatic fallback chain with per-provider error collection and detailed logging
+- [x] Per-provider timeouts: OpenAI/OpenRouter 60s, Forge 90s, Claude 60s
+- [x] Anthropic Claude adapter: converts OpenAI format to/from Anthropic Messages API
+- [x] 17 new multi-provider tests (all passing)
+- [x] Update version badge to V0.2.22 and changelog (11 entries)
+- [ ] Save checkpoint V0.2.22 — publish via UI

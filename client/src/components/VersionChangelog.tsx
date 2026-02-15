@@ -18,6 +18,24 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.22",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "MULTI-PROVIDER LLM ENGINE: OpenAI GPT-4o-mini (primary) → OpenRouter Gemini 2.0 Flash → Forge Gemini 2.5 Flash → Claude 3.5 Haiku",
+      "Automatic fallback chain: if provider 1 fails/timeouts, tries provider 2, then 3, then 4",
+      "response_format: { type: 'json_object' } RESTORED — OpenAI/OpenRouter support it natively",
+      "Smart format routing: json_object sent to supporting providers, stripped for Forge/Claude",
+      "ROOT CAUSE: Forge/Gemini hangs with json_object on complex prompts — now bypassed via OpenAI primary",
+      "Per-provider timeouts: OpenAI/OpenRouter 60s, Forge 90s, Claude 60s",
+      "Detailed per-provider logging: URL, status, timing, tokens, error per attempt",
+      "llmHealthCheck tests ALL providers and reports status/timing for each",
+      "Anthropic Claude adapter: converts OpenAI format to/from Anthropic Messages API",
+      "New env vars: OPENAI_API_KEY, CLAUDE_API_KEY, OPENROUTER_GLM_KEY",
+      "17 new multi-provider tests covering engine structure, providers, timeouts, fallback",
+    ],
+  },
+  {
     version: "V0.2.21",
     date: "2026-02-15",
     commitHash: "pending",

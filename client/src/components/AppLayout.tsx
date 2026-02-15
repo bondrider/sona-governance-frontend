@@ -5,7 +5,7 @@
  * - Sticky header with SONA branding, hamburger menu, WS indicator, NotificationBell, UserMenu
  * - Fallback banner when data is served from static sprints.ts (DB empty)
  * - Consistent footer across all pages
- * - Version badge (V0.2.21)
+ * - Version badge (V0.2.22)
  * 
  * Sprint: ST4 (Collaboration & Notifications) — persistent header requirement
  */
@@ -90,7 +90,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                   SONA <span className="text-primary">TRACKER</span>
                 </span>
                 <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-V0.2.21</Badge>
+V0.2.22</Badge>
               </div>
             </Link>
           </div>

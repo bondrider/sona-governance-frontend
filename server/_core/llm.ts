@@ -1,13 +1,16 @@
 /**
- * invokeLLM — Forge LLM API Client
+ * invokeLLM — Multi-Provider LLM Engine with Automatic Fallback
  * 
- * V0.2.21: PRODUCTION FIX — Enhanced for deployed sites:
- *   - Detailed logging of every LLM call (URL, status, timing, error body)
- *   - Exported llmHealthCheck() for diagnostic endpoint
- *   - Increased fetch timeout to 120s (production proxies add latency)
- *   - Better error messages with full context for debugging
- *   - Retry count increased to 2 (3 total attempts) for production resilience
- *   - Logs env var status at first call for debugging missing credentials
+ * V0.2.22: MULTI-PROVIDER FALLBACK CHAIN
+ *   Provider 1: OpenAI GPT-4o-mini (fastest, native json_object support)
+ *   Provider 2: OpenRouter (Gemini 2.0 Flash via OpenRouter — avoids Forge proxy issues)
+ *   Provider 3: Manus Forge (Gemini 2.5 Flash — original, last resort)
+ *   Provider 4: Claude 3.5 Haiku (when key is valid — different API format)
+ * 
+ *   - Each provider gets 1 attempt with 60s timeout
+ *   - If provider fails → automatic fallback to next provider
+ *   - response_format: { type: 'json_object' } is KEPT for structured output
+ *   - Detailed logging per provider attempt
  * 
  * Sprint: ST1 — AI Engine Stabilization
  */
@@ -124,6 +127,8 @@ export type ResponseFormat =
   | { type: "json_object" }
   | { type: "json_schema"; json_schema: JsonSchema };
 
+// ─── Message normalization ──────────────────────────────────────
+
 const ensureArray = (
   value: MessageContent | MessageContent[]
 ): MessageContent[] => (Array.isArray(value) ? value : [value]);
@@ -134,19 +139,9 @@ const normalizeContentPart = (
   if (typeof part === "string") {
     return { type: "text", text: part };
   }
-
-  if (part.type === "text") {
-    return part;
-  }
-
-  if (part.type === "image_url") {
-    return part;
-  }
-
-  if (part.type === "file_url") {
-    return part;
-  }
-
+  if (part.type === "text") return part;
+  if (part.type === "image_url") return part;
+  if (part.type === "file_url") return part;
   throw new Error("Unsupported message content part");
 };
 
@@ -157,31 +152,14 @@ const normalizeMessage = (message: Message) => {
     const content = ensureArray(message.content)
       .map(part => (typeof part === "string" ? part : JSON.stringify(part)))
       .join("\n");
-
-    return {
-      role,
-      name,
-      tool_call_id,
-      content,
-    };
+    return { role, name, tool_call_id, content };
   }
 
   const contentParts = ensureArray(message.content).map(normalizeContentPart);
-
-  // If there's only text content, collapse to a single string for compatibility
   if (contentParts.length === 1 && contentParts[0].type === "text") {
-    return {
-      role,
-      name,
-      content: contentParts[0].text,
-    };
+    return { role, name, content: contentParts[0].text };
   }
-
-  return {
-    role,
-    name,
-    content: contentParts,
-  };
+  return { role, name, content: contentParts };
 };
 
 const normalizeToolChoice = (
@@ -189,49 +167,20 @@ const normalizeToolChoice = (
   tools: Tool[] | undefined
 ): "none" | "auto" | ToolChoiceExplicit | undefined => {
   if (!toolChoice) return undefined;
-
-  if (toolChoice === "none" || toolChoice === "auto") {
-    return toolChoice;
-  }
-
+  if (toolChoice === "none" || toolChoice === "auto") return toolChoice;
   if (toolChoice === "required") {
     if (!tools || tools.length === 0) {
-      throw new Error(
-        "tool_choice 'required' was provided but no tools were configured"
-      );
+      throw new Error("tool_choice 'required' was provided but no tools were configured");
     }
-
     if (tools.length > 1) {
-      throw new Error(
-        "tool_choice 'required' needs a single tool or specify the tool name explicitly"
-      );
+      throw new Error("tool_choice 'required' needs a single tool or specify the tool name explicitly");
     }
-
-    return {
-      type: "function",
-      function: { name: tools[0].function.name },
-    };
+    return { type: "function", function: { name: tools[0].function.name } };
   }
-
   if ("name" in toolChoice) {
-    return {
-      type: "function",
-      function: { name: toolChoice.name },
-    };
+    return { type: "function", function: { name: toolChoice.name } };
   }
-
   return toolChoice;
-};
-
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
-
-const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("BUILT_IN_FORGE_API_KEY is not configured — LLM calls require a valid API key");
-  }
 };
 
 const normalizeResponseFormat = ({
@@ -251,24 +200,16 @@ const normalizeResponseFormat = ({
   | undefined => {
   const explicitFormat = responseFormat || response_format;
   if (explicitFormat) {
-    if (
-      explicitFormat.type === "json_schema" &&
-      !explicitFormat.json_schema?.schema
-    ) {
-      throw new Error(
-        "responseFormat json_schema requires a defined schema object"
-      );
+    if (explicitFormat.type === "json_schema" && !explicitFormat.json_schema?.schema) {
+      throw new Error("responseFormat json_schema requires a defined schema object");
     }
     return explicitFormat;
   }
-
   const schema = outputSchema || output_schema;
   if (!schema) return undefined;
-
   if (!schema.name || !schema.schema) {
     throw new Error("outputSchema requires both name and schema");
   }
-
   return {
     type: "json_schema",
     json_schema: {
@@ -279,140 +220,322 @@ const normalizeResponseFormat = ({
   };
 };
 
-// ─── Configuration ───────────────────────────────────────────────
-const MODEL = "gemini-2.5-flash";
-const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
-const MAX_RETRIES = 2; // V0.2.21: Increased to 2 (3 total attempts) for production resilience
-const BASE_DELAY_MS = 3000;
-const MAX_DELAY_MS = 10000;
-const FETCH_TIMEOUT_MS = 120_000; // V0.2.21: 120s — production proxies add latency
+// ═══════════════════════════════════════════════════════════════════
+// ─── MULTI-PROVIDER ENGINE (V0.2.22) ─────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+
+interface LLMProvider {
+  name: string;
+  apiUrl: string;
+  apiKey: string;
+  model: string;
+  timeout: number;
+  headers: Record<string, string>;
+  /** If true, uses Anthropic Messages API format instead of OpenAI-compatible */
+  isAnthropic?: boolean;
+  /** If true, this provider supports response_format: json_object */
+  supportsJsonObject: boolean;
+}
+
+function getAvailableProviders(): LLMProvider[] {
+  const providers: LLMProvider[] = [];
+
+  // Provider 1: OpenAI GPT-4o-mini — fastest, native json_object
+  if (ENV.openaiApiKey) {
+    providers.push({
+      name: "OpenAI/GPT-4o-mini",
+      apiUrl: "https://api.openai.com/v1/chat/completions",
+      apiKey: ENV.openaiApiKey,
+      model: "gpt-4o-mini",
+      timeout: 60_000,
+      headers: {
+        "content-type": "application/json",
+        "authorization": `Bearer ${ENV.openaiApiKey}`,
+      },
+      supportsJsonObject: true,
+    });
+  }
+
+  // Provider 2: OpenRouter — Gemini 2.0 Flash (avoids Forge proxy issues)
+  if (ENV.openrouterApiKey) {
+    providers.push({
+      name: "OpenRouter/Gemini-2.0-Flash",
+      apiUrl: "https://openrouter.ai/api/v1/chat/completions",
+      apiKey: ENV.openrouterApiKey,
+      model: "google/gemini-2.0-flash-001",
+      timeout: 60_000,
+      headers: {
+        "content-type": "application/json",
+        "authorization": `Bearer ${ENV.openrouterApiKey}`,
+      },
+      supportsJsonObject: true,
+    });
+  }
+
+  // Provider 3: Manus Forge — Gemini 2.5 Flash (original, last resort)
+  if (ENV.forgeApiKey) {
+    const forgeUrl = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
+      ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
+      : "https://forge.manus.im/v1/chat/completions";
+    providers.push({
+      name: "Forge/Gemini-2.5-Flash",
+      apiUrl: forgeUrl,
+      apiKey: ENV.forgeApiKey,
+      model: "gemini-2.5-flash",
+      timeout: 90_000, // Forge is slower, give more time
+      headers: {
+        "content-type": "application/json",
+        "authorization": `Bearer ${ENV.forgeApiKey}`,
+      },
+      // Forge Gemini hangs with json_object on complex prompts — DISABLE it
+      supportsJsonObject: false,
+    });
+  }
+
+  // Provider 4: Claude (when key is valid) — different API format
+  if (ENV.claudeApiKey) {
+    providers.push({
+      name: "Claude/3.5-Haiku",
+      apiUrl: "https://api.anthropic.com/v1/messages",
+      apiKey: ENV.claudeApiKey,
+      model: "claude-3-5-haiku-20241022",
+      timeout: 60_000,
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": ENV.claudeApiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      isAnthropic: true,
+      supportsJsonObject: false, // Anthropic doesn't use response_format
+    });
+  }
+
+  return providers;
+}
 
 // ─── One-time env diagnostics ────────────────────────────────────
 let _envLogged = false;
 function logEnvOnce(): void {
   if (_envLogged) return;
   _envLogged = true;
-  const url = resolveApiUrl();
-  console.log(`[LLM] ── Environment Diagnostics ──`);
-  console.log(`[LLM]   FORGE_URL: ${ENV.forgeApiUrl ? ENV.forgeApiUrl.substring(0, 50) : 'EMPTY (using fallback)'}`);
-  console.log(`[LLM]   FORGE_KEY: ${ENV.forgeApiKey ? ENV.forgeApiKey.substring(0, 8) + '...' + ENV.forgeApiKey.substring(ENV.forgeApiKey.length - 4) : 'EMPTY'}`);
-  console.log(`[LLM]   API URL:   ${url}`);
-  console.log(`[LLM]   Model:     ${MODEL}`);
-  console.log(`[LLM]   Timeout:   ${FETCH_TIMEOUT_MS / 1000}s | Retries: ${MAX_RETRIES}`);
-  console.log(`[LLM]   NODE_ENV:  ${process.env.NODE_ENV || 'undefined'}`);
-  console.log(`[LLM] ────────────────────────────────`);
+  const providers = getAvailableProviders();
+  console.log(`[LLM] ══ Multi-Provider Engine V0.2.22 ══`);
+  console.log(`[LLM]   Available providers: ${providers.length}`);
+  providers.forEach((p, i) => {
+    console.log(`[LLM]   ${i + 1}. ${p.name} | model=${p.model} | timeout=${p.timeout / 1000}s | json_object=${p.supportsJsonObject}`);
+  });
+  console.log(`[LLM]   NODE_ENV: ${process.env.NODE_ENV || 'undefined'}`);
+  console.log(`[LLM] ══════════════════════════════════════`);
 }
 
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function getBackoffDelay(attempt: number): number {
-  const exponentialDelay = BASE_DELAY_MS * Math.pow(2, attempt);
-  const jitter = Math.random() * 1000;
-  return Math.min(MAX_DELAY_MS, exponentialDelay + jitter);
+/**
+ * Call a single OpenAI-compatible provider
+ */
+async function callOpenAICompatible(
+  provider: LLMProvider,
+  payload: Record<string, unknown>,
+): Promise<InvokeResult> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), provider.timeout);
+
+  const start = Date.now();
+  let response: Response;
+
+  try {
+    response = await fetch(provider.apiUrl, {
+      method: "POST",
+      headers: provider.headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (fetchError: any) {
+    clearTimeout(timeoutId);
+    const elapsed = Date.now() - start;
+    if (fetchError.name === 'AbortError') {
+      throw new Error(`[${provider.name}] Timed out after ${elapsed}ms (limit: ${provider.timeout / 1000}s)`);
+    }
+    throw new Error(`[${provider.name}] Network error after ${elapsed}ms: ${fetchError.message}`);
+  }
+
+  clearTimeout(timeoutId);
+  const elapsed = Date.now() - start;
+
+  if (response.ok) {
+    const result = (await response.json()) as InvokeResult;
+    const tokens = result.usage
+      ? `${result.usage.prompt_tokens}+${result.usage.completion_tokens}=${result.usage.total_tokens}`
+      : 'unknown';
+    console.log(`[LLM] ✓ ${provider.name} OK in ${elapsed}ms | tokens=${tokens} | model=${result.model}`);
+    return result;
+  }
+
+  const errorText = await response.text();
+  throw new Error(`[${provider.name}] HTTP ${response.status} after ${elapsed}ms: ${errorText.substring(0, 300)}`);
 }
 
 /**
- * llmHealthCheck — Diagnostic function to test LLM connectivity.
- * Returns a structured result for the /api/trpc/system.llmHealth endpoint.
- * Tests: env vars present, API reachable, model responds.
+ * Call Anthropic Claude API (different format) and convert to OpenAI-compatible result
+ */
+async function callAnthropic(
+  provider: LLMProvider,
+  messages: any[],
+  maxTokens: number,
+): Promise<InvokeResult> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), provider.timeout);
+
+  // Convert OpenAI messages to Anthropic format
+  let systemPrompt = "";
+  const anthropicMessages: Array<{ role: string; content: string }> = [];
+  for (const msg of messages) {
+    if (msg.role === "system") {
+      systemPrompt += (typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content)) + "\n";
+    } else {
+      anthropicMessages.push({
+        role: msg.role === "assistant" ? "assistant" : "user",
+        content: typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content),
+      });
+    }
+  }
+
+  const body: Record<string, unknown> = {
+    model: provider.model,
+    max_tokens: maxTokens,
+    messages: anthropicMessages,
+  };
+  if (systemPrompt.trim()) {
+    body.system = systemPrompt.trim();
+  }
+
+  const start = Date.now();
+  let response: Response;
+
+  try {
+    response = await fetch(provider.apiUrl, {
+      method: "POST",
+      headers: provider.headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (fetchError: any) {
+    clearTimeout(timeoutId);
+    const elapsed = Date.now() - start;
+    if (fetchError.name === 'AbortError') {
+      throw new Error(`[${provider.name}] Timed out after ${elapsed}ms (limit: ${provider.timeout / 1000}s)`);
+    }
+    throw new Error(`[${provider.name}] Network error after ${elapsed}ms: ${fetchError.message}`);
+  }
+
+  clearTimeout(timeoutId);
+  const elapsed = Date.now() - start;
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`[${provider.name}] HTTP ${response.status} after ${elapsed}ms: ${errorText.substring(0, 300)}`);
+  }
+
+  const data = await response.json();
+  const content = data.content?.[0]?.text || "";
+  console.log(`[LLM] ✓ ${provider.name} OK in ${elapsed}ms | tokens=${data.usage?.input_tokens}+${data.usage?.output_tokens}`);
+
+  // Convert Anthropic response to OpenAI-compatible format
+  return {
+    id: data.id || `claude-${Date.now()}`,
+    created: Math.floor(Date.now() / 1000),
+    model: data.model || provider.model,
+    choices: [{
+      index: 0,
+      message: {
+        role: "assistant" as Role,
+        content: content,
+      },
+      finish_reason: data.stop_reason || "stop",
+    }],
+    usage: data.usage ? {
+      prompt_tokens: data.usage.input_tokens || 0,
+      completion_tokens: data.usage.output_tokens || 0,
+      total_tokens: (data.usage.input_tokens || 0) + (data.usage.output_tokens || 0),
+    } : undefined,
+  };
+}
+
+/**
+ * llmHealthCheck — Diagnostic function to test ALL providers.
  */
 export async function llmHealthCheck(): Promise<{
   status: "ok" | "error";
-  envConfigured: boolean;
-  apiUrl: string;
-  model: string;
-  responseTimeMs: number;
-  error?: string;
-  responseStatus?: number;
-  responseBody?: string;
+  providers: Array<{
+    name: string;
+    status: "ok" | "error" | "skipped";
+    responseTimeMs: number;
+    error?: string;
+    model?: string;
+  }>;
+  activeProvider?: string;
+  totalProviders: number;
 }> {
-  const apiUrl = resolveApiUrl();
-  const envConfigured = !!(ENV.forgeApiUrl && ENV.forgeApiKey);
-  const start = Date.now();
+  const providers = getAvailableProviders();
+  const results: Array<{
+    name: string;
+    status: "ok" | "error" | "skipped";
+    responseTimeMs: number;
+    error?: string;
+    model?: string;
+  }> = [];
 
-  if (!ENV.forgeApiKey) {
-    return {
-      status: "error",
-      envConfigured: false,
-      apiUrl,
-      model: MODEL,
-      responseTimeMs: 0,
-      error: "BUILT_IN_FORGE_API_KEY is not configured",
-    };
-  }
+  let activeProvider: string | undefined;
 
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30_000); // 30s for health check
-
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${ENV.forgeApiKey}`,
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: "user", content: "Reply with exactly: OK" }],
-        max_tokens: 10,
-      }),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-    const elapsed = Date.now() - start;
-    const body = await response.text();
-
-    if (response.ok) {
-      return {
+  for (const provider of providers) {
+    const start = Date.now();
+    try {
+      if (provider.isAnthropic) {
+        await callAnthropic(provider, [{ role: "user", content: "Reply OK" }], 5);
+      } else {
+        await callOpenAICompatible(provider, {
+          model: provider.model,
+          messages: [{ role: "user", content: "Reply OK" }],
+          max_tokens: 5,
+        });
+      }
+      results.push({
+        name: provider.name,
         status: "ok",
-        envConfigured,
-        apiUrl,
-        model: MODEL,
-        responseTimeMs: elapsed,
-        responseStatus: response.status,
-        responseBody: body.substring(0, 200),
-      };
+        responseTimeMs: Date.now() - start,
+        model: provider.model,
+      });
+      if (!activeProvider) activeProvider = provider.name;
+    } catch (err: any) {
+      results.push({
+        name: provider.name,
+        status: "error",
+        responseTimeMs: Date.now() - start,
+        error: err.message,
+        model: provider.model,
+      });
     }
-
-    return {
-      status: "error",
-      envConfigured,
-      apiUrl,
-      model: MODEL,
-      responseTimeMs: elapsed,
-      error: `HTTP ${response.status} ${response.statusText}`,
-      responseStatus: response.status,
-      responseBody: body.substring(0, 500),
-    };
-  } catch (err: any) {
-    return {
-      status: "error",
-      envConfigured,
-      apiUrl,
-      model: MODEL,
-      responseTimeMs: Date.now() - start,
-      error: err.name === "AbortError" ? "Health check timed out after 30s" : err.message,
-    };
   }
+
+  return {
+    status: results.some(r => r.status === "ok") ? "ok" : "error",
+    providers: results,
+    activeProvider,
+    totalProviders: providers.length,
+  };
 }
 
 /**
- * invokeLLM — Calls the Forge LLM API with automatic retry on transient errors.
+ * invokeLLM — Multi-Provider LLM with Automatic Fallback Chain.
  * 
- * V0.2.21: Enhanced production logging:
- * - Logs env diagnostics on first call
- * - Logs every attempt with URL, status, timing
- * - Logs full error body for non-retryable errors
- * - 120s timeout for production proxy latency
- * - 2 retries (3 total attempts) for resilience
+ * Tries each available provider in order. If one fails (timeout, error, etc.),
+ * automatically falls back to the next provider. Keeps response_format for
+ * providers that support it.
  */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  // Log env diagnostics on first call (helps debug production issues)
   logEnvOnce();
-  assertApiKey();
 
   const {
     messages,
@@ -425,132 +548,68 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     response_format,
   } = params;
 
-  const payload: Record<string, unknown> = {
-    model: MODEL,
-    messages: messages.map(normalizeMessage),
-  };
-
-  if (tools && tools.length > 0) {
-    payload.tools = tools;
-  }
-
-  const normalizedToolChoice = normalizeToolChoice(
-    toolChoice || tool_choice,
-    tools
-  );
-  if (normalizedToolChoice) {
-    payload.tool_choice = normalizedToolChoice;
-  }
-
-  payload.max_tokens = 32768;
-
+  const normalizedMessages = messages.map(normalizeMessage);
+  const normalizedToolChoice = normalizeToolChoice(toolChoice || tool_choice, tools);
   const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
+    responseFormat, response_format, outputSchema, output_schema,
   });
 
-  if (normalizedResponseFormat) {
-    payload.response_format = normalizedResponseFormat;
+  const maxTokens = params.maxTokens || params.max_tokens || 32768;
+
+  const providers = getAvailableProviders();
+  if (providers.length === 0) {
+    throw new Error("No LLM providers configured — set at least one of: OPENAI_API_KEY, OPENROUTER_GLM_KEY, BUILT_IN_FORGE_API_KEY, CLAUDE_API_KEY");
   }
 
-  const apiUrl = resolveApiUrl();
-  const requestBody = JSON.stringify(payload);
-  const promptTokenEstimate = Math.round(requestBody.length / 4); // rough estimate
-  let lastError: Error | null = null;
+  const formatType = normalizedResponseFormat?.type || 'text';
+  console.log(`[LLM] ▶ Starting multi-provider request | format=${formatType} | providers=${providers.map(p => p.name).join(' → ')}`);
 
-  console.log(`[LLM] ▶ Starting request | model=${MODEL} | ~${promptTokenEstimate} tokens | format=${normalizedResponseFormat?.type || 'text'}`);
+  const errors: string[] = [];
 
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const attemptStart = Date.now();
+  for (const provider of providers) {
     try {
-      if (attempt > 0) {
-        const delay = getBackoffDelay(attempt - 1);
-        console.log(`[LLM] ↻ Retry ${attempt}/${MAX_RETRIES} after ${Math.round(delay)}ms delay...`);
-        await sleep(delay);
-      }
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-      let response: Response;
-      try {
-        response = await fetch(apiUrl, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${ENV.forgeApiKey}`,
-          },
-          body: requestBody,
-          signal: controller.signal,
-        });
-      } catch (fetchError: any) {
-        clearTimeout(timeoutId);
-        const elapsed = Date.now() - attemptStart;
-        if (fetchError.name === 'AbortError') {
-          lastError = new Error(`LLM request timed out after ${FETCH_TIMEOUT_MS / 1000}s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
-          console.error(`[LLM] ✗ TIMEOUT after ${elapsed}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1}) | url=${apiUrl}`);
-          continue;
-        }
-        lastError = new Error(`LLM network error: ${fetchError.message} (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
-        console.error(`[LLM] ✗ NETWORK ERROR after ${elapsed}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`, fetchError.message, `| url=${apiUrl}`);
-        continue;
-      }
-
-      clearTimeout(timeoutId);
-      const elapsed = Date.now() - attemptStart;
-
-      if (response.ok) {
-        const result = (await response.json()) as InvokeResult;
-        const tokens = result.usage ? `${result.usage.prompt_tokens}+${result.usage.completion_tokens}=${result.usage.total_tokens}` : 'unknown';
-        console.log(`[LLM] ✓ OK in ${elapsed}ms | tokens=${tokens} | model=${result.model} | attempt=${attempt + 1}`);
+      if (provider.isAnthropic) {
+        // Claude uses different API format
+        const result = await callAnthropic(provider, normalizedMessages, maxTokens);
         return result;
       }
 
-      // Error handling with full body logging
-      const errorText = await response.text();
+      // Build OpenAI-compatible payload
+      const payload: Record<string, unknown> = {
+        model: provider.model,
+        messages: normalizedMessages,
+        max_tokens: maxTokens,
+      };
 
-      if (RETRYABLE_STATUS_CODES.has(response.status)) {
-        lastError = new Error(
-          `LLM ${response.status} ${response.statusText}: ${errorText.substring(0, 300)}`
-        );
-        console.error(
-          `[LLM] ✗ RETRYABLE ${response.status} after ${elapsed}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
-          errorText.substring(0, 300)
-        );
-        continue;
+      if (tools && tools.length > 0) {
+        payload.tools = tools;
+      }
+      if (normalizedToolChoice) {
+        payload.tool_choice = normalizedToolChoice;
       }
 
-      // Non-retryable error — log everything and fail immediately
-      console.error(`[LLM] ✗ FATAL ${response.status} after ${elapsed}ms:`, {
-        url: apiUrl,
-        status: response.status,
-        statusText: response.statusText,
-        hasApiKey: !!ENV.forgeApiKey,
-        apiKeyPrefix: ENV.forgeApiKey?.substring(0, 8) + '...',
-        apiKeySuffix: '...' + ENV.forgeApiKey?.substring(ENV.forgeApiKey.length - 4),
-        forgeUrlConfigured: !!ENV.forgeApiUrl,
-        errorBody: errorText.substring(0, 1000),
-      });
-      throw new Error(
-        `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.substring(0, 500)}`
-      );
-
-    } catch (error: any) {
-      // If it's already a non-retryable error thrown above, re-throw
-      if (error.message?.startsWith('LLM invoke failed:')) {
-        throw error;
+      // Only add response_format if the provider supports it
+      if (normalizedResponseFormat && provider.supportsJsonObject) {
+        payload.response_format = normalizedResponseFormat;
       }
-      lastError = error;
+
+      const result = await callOpenAICompatible(provider, payload);
+      return result;
+
+    } catch (err: any) {
+      const errMsg = err.message || String(err);
+      errors.push(errMsg);
+      console.error(`[LLM] ✗ ${provider.name} FAILED: ${errMsg}`);
+      console.log(`[LLM] ↻ Falling back to next provider...`);
+      // Small delay before trying next provider
+      await sleep(500);
     }
   }
 
-  // All retries exhausted
-  const totalTime = `${MAX_RETRIES + 1} attempts`;
-  console.error(`[LLM] ✗ ALL ATTEMPTS FAILED (${totalTime}). Last error:`, lastError?.message);
-  console.error(`[LLM]   URL: ${apiUrl}`);
-  console.error(`[LLM]   Key: ${ENV.forgeApiKey ? 'configured' : 'MISSING'}`);
-  console.error(`[LLM]   Model: ${MODEL}`);
-  throw lastError || new Error(`LLM invoke failed after ${MAX_RETRIES + 1} attempts`);
+  // All providers failed
+  const errorSummary = errors.map((e, i) => `  ${i + 1}. ${e}`).join("\n");
+  console.error(`[LLM] ✗ ALL ${providers.length} PROVIDERS FAILED:\n${errorSummary}`);
+  throw new Error(
+    `All ${providers.length} LLM providers failed:\n${errorSummary}`
+  );
 }

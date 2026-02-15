@@ -1522,6 +1522,7 @@ Return JSON with this exact structure:
 }` },
             { role: 'user', content: 'Perform a comprehensive architectural review of all Intent and Socratic engines. Identify consolidation paths, dependencies, risks, and generate a phased migration plan.' }
           ],
+          response_format: { type: 'json_object' },
         });
         return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
@@ -1623,6 +1624,7 @@ Return JSON:
 }` },
             { role: 'user', content: 'Perform a comprehensive audit of the 22 Intelligence Cell name variants and generate a canonical taxonomy migration plan.' }
           ],
+          response_format: { type: 'json_object' },
         });
         return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
@@ -1727,6 +1729,7 @@ Return JSON:
 }` },
             { role: 'user', content: 'Design a comprehensive unified Emotional Processing Framework that consolidates all 5 fragmented files into a single module.' }
           ],
+          response_format: { type: 'json_object' },
         });
         return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
@@ -1824,6 +1827,7 @@ Return JSON:
 }` },
             { role: 'user', content: 'Perform a comprehensive audit of UI components across both SONA repositories and generate a shared library extraction plan.' }
           ],
+          response_format: { type: 'json_object' },
         });
         return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
@@ -1889,6 +1893,7 @@ Return JSON:
 }` },
             { role: 'user', content: 'Re-evaluate the Autopoietic Self-Governance roadmap, focusing on whether foundational stability (observability, fitness functions) must come first.' }
           ],
+          response_format: { type: 'json_object' },
         });
         return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
@@ -2049,6 +2054,7 @@ Return as JSON:
               { role: 'system', content: 'You are a senior software architect. Return ONLY valid JSON, no markdown.' },
               { role: 'user', content: rfcPrompt },
             ],
+            response_format: { type: 'json_object' },
           });
 
           let rfcContent;
@@ -2169,6 +2175,7 @@ Return as JSON:
               { role: 'system', content: 'You are a senior software architect. Return ONLY valid JSON, no markdown.' },
               { role: 'user', content: rfcPrompt },
             ],
+            response_format: { type: 'json_object' },
           });
 
           let rfcContent;
@@ -2268,6 +2275,7 @@ Analyze and return JSON:
               { role: 'system', content: 'You are a senior systems architect. Return ONLY valid JSON, no markdown.' },
               { role: 'user', content: prompt },
             ],
+            response_format: { type: 'json_object' },
           });
 
           let analysis;
