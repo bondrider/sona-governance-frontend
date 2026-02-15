@@ -1003,4 +1003,16 @@
 - [x] Create 136 issues (96 sonamusic + 40 sona-governance-frontend) — 0 errors
 - [x] Close 43 completed task issues — 0 errors
 - [x] Update SONA Tracker documentation
-- [ ] Save checkpoint V0.2.15
+- [x] Save checkpoint V0.2.15 (cb990391)
+
+## V0.2.16 — GitHub Webhook Integration
+- [x] Analyze current sprint data model and DB schema for task status updates
+- [x] Create webhook secret and store via webdev_request_secrets (GITHUB_WEBHOOK_SECRET)
+- [x] Create Express webhook endpoint with GitHub signature verification (HMAC SHA-256)
+- [x] Implement task status mapping: issue closed → task completed, issue reopened → task in-progress
+- [x] Handle issue label changes to sync priority/status labels back to tracker
+- [x] Register webhooks on bondrider/sonamusic (ping OK)
+- [x] Register webhooks on bondrider/sona-governance-frontend (ping OK)
+- [x] Write vitest tests for webhook handler (16 tests pass)
+- [x] Update sprint data: 6 new tasks added to ST1 and ST4
+- [ ] Save checkpoint V0.2.16 — publish via UI

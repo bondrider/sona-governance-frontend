@@ -373,7 +373,7 @@ export const sprints: Sprint[] = [
     gapsResolved: ['TRACKER-1'],
     status: 'active',
     startDate: '2026-02-13',
-    progress: 75,
+    progress: 80,
     horizon: 'stabilization',
     priority: 'critical',
     tasks: [
@@ -394,6 +394,9 @@ export const sprints: Sprint[] = [
       { id: 'ST1-T15', title: 'Remove duplicate headers from 17 pages + duplicate footers from 7 pages', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
       { id: 'ST1-T16', title: 'Fallback system: getFullSprintData() returns isFallback when DB empty + amber banner + Seed DB button', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
       { id: 'ST1-T17', title: 'Fix Rebalancing page: useMemo dependency, task counts, Analyze & Rebalance button', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'ST1-T18', title: 'AI Engine proxy timeout fix — resilientFetch with retry + exponential backoff for 502/503/504', status: 'completed', assignee: 'Manus', source: 'V0.2.12' },
+      { id: 'ST1-T19', title: 'DB-backed async job queue for LLM operations — persistent MySQL jobs table, survives server restarts', status: 'completed', assignee: 'Manus', source: 'V0.2.14' },
+      { id: 'ST1-T20', title: 'Version badge and changelog auto-update system — VersionChangelog component with release history', status: 'completed', assignee: 'Manus', source: 'V0.2.13' },
     ]
   },
   {
@@ -446,7 +449,7 @@ export const sprints: Sprint[] = [
     gapsResolved: ['TRACKER-4'],
     status: 'active',
     startDate: '2026-02-14',
-    progress: 70,
+    progress: 77,
     horizon: 'evolution',
     priority: 'medium',
     dependencies: ['ST2', 'ST3'],
@@ -461,6 +464,9 @@ export const sprints: Sprint[] = [
       { id: 'ST4-T8', title: 'Notification persistence in DB (survive page reloads)', status: 'completed', assignee: 'Manus', source: 'V0.2.4' },
       { id: 'ST4-T9', title: 'Export roadmap state to Markdown/PDF for stakeholder sharing', status: 'pending', assignee: 'Manus' },
       { id: 'ST4-T10', title: 'Deployment History section — Railway commits, build status, and deploy timeline via API', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
+      { id: 'ST4-T11', title: 'GitHub Sprint Sync — export 20 sprints as milestones + 136 tasks as issues to bondrider/sonamusic and sona-governance-frontend', status: 'completed', assignee: 'Manus', source: 'V0.2.15' },
+      { id: 'ST4-T12', title: 'GitHub Webhook — auto-update task status from issue close/reopen events with HMAC SHA-256 verification', status: 'in-progress', assignee: 'Manus', source: 'V0.2.16' },
+      { id: 'ST4-T13', title: 'SSE connection resilience — progressive backoff (3s→30s), job-completed event dispatch', status: 'completed', assignee: 'Manus', source: 'V0.2.12' },
     ]
   },
 ];
