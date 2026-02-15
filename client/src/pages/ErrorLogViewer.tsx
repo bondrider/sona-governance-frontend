@@ -155,6 +155,7 @@ export default function ErrorLogViewer() {
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   // Form state
   const [errorText, setErrorText] = useState("");
@@ -237,6 +238,17 @@ export default function ErrorLogViewer() {
       utils.errorLogs.stats.invalidate();
     },
     onError: () => toast.error("Failed to archive error"),
+  });
+
+  const clearAllMut = trpc.errorLogs.clearAll.useMutation({
+    onSuccess: () => {
+      toast.success("All errors cleared");
+      setConfirmClearAll(false);
+      setExpandedError(null);
+      utils.errorLogs.list.invalidate();
+      utils.errorLogs.stats.invalidate();
+    },
+    onError: () => toast.error("Failed to clear errors"),
   });
 
   const selectedSprintObj = useMemo(
@@ -411,6 +423,22 @@ export default function ErrorLogViewer() {
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Export all visible errors to JSON for Manus dev environment</TooltipContent>
+            </Tooltip>
+            {/* Clear All */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmClearAll(true)}
+                  disabled={errors.length === 0}
+                  className="gap-1.5 text-xs border-red-500/30 text-red-400 hover:bg-red-500/10"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Clear All
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Delete all error log entries permanently</TooltipContent>
             </Tooltip>
             <Button
               variant="outline"
@@ -979,6 +1007,41 @@ export default function ErrorLogViewer() {
           </div>
         )}
       </main>
+
+      {/* ═══ Clear All Confirmation Overlay ═══ */}
+      {confirmClearAll && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="glass-panel rounded-xl p-6 max-w-md w-full mx-4 border border-red-500/30 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                <Trash2 className="w-5 h-5 text-red-400" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">Clear All Errors</h3>
+                <p className="text-sm text-muted-foreground">This action cannot be undone.</p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              This will permanently delete <span className="text-red-400 font-mono font-bold">{errors.length}</span> error log entries.
+              Consider exporting to JSON first if you need to preserve the data.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <Button variant="ghost" onClick={() => setConfirmClearAll(false)} disabled={clearAllMut.isPending}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => clearAllMut.mutate()}
+                disabled={clearAllMut.isPending}
+                className="gap-2"
+              >
+                {clearAllMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {clearAllMut.isPending ? "Clearing..." : "Delete All Errors"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -58,11 +58,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
 
     it("comments.delete mutation broadcasts notification", () => {
       const content = fs.readFileSync(path.join(ROOT, "server/routers.ts"), "utf-8");
-      const deleteSection = content.lastIndexOf("delete: protectedProcedure");
-      const endSection = content.indexOf("notifications: router", deleteSection);
-      const deleteCode = content.slice(deleteSection, endSection);
-      expect(deleteCode).toContain("broadcastNotification");
-      expect(deleteCode).toContain("comment-deleted");
+      // Find the comments router section specifically
+      const commentsSection = content.indexOf("comments: router");
+      const notificationsSection = content.indexOf("notifications: router", commentsSection);
+      const commentsCode = content.slice(commentsSection, notificationsSection);
+      expect(commentsCode).toContain("broadcastNotification");
+      expect(commentsCode).toContain("comment-deleted");
     });
 
     it("taskStatus.update mutation broadcasts notification", () => {
@@ -303,12 +304,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("AppLayout shows V0.2.6-α badge", () => {
+    it("AppLayout shows V0.2.8-α badge", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.6-α");
+      expect(content).toContain("V0.2.8-α");
     });
   });
 });

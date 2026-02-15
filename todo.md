@@ -916,3 +916,9 @@
 ### Post-UAT
 - [ ] Update sprint tracker with fix tasks
 - [ ] Run tests, save checkpoint V0.2.9
+
+## V0.2.9 — Clear All Errors + LLM Retry + Publication
+- [x] Add "Clear All" button to Error Log (delete all errors at once)
+- [x] Add clearAll backend procedure (server/routers.ts + server/db.ts)
+- [x] Add confirmation dialog before clearing all errors
+- [ ] Save checkpoint and publish

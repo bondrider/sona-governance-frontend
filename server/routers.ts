@@ -21,7 +21,7 @@ import {
   getFullSprintData,
   getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
   createBroadcastNotification, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead,
-  createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, deleteErrorLog, getErrorLogStats,
+  createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, deleteErrorLog, clearAllErrorLogs, getErrorLogStats,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./wsServer";
@@ -3071,6 +3071,11 @@ Respond in JSON format:
 
     stats: protectedProcedure.query(async () => {
       return getErrorLogStats();
+    }),
+
+    clearAll: protectedProcedure.mutation(async () => {
+      await clearAllErrorLogs();
+      return { success: true };
     }),
   }),
 

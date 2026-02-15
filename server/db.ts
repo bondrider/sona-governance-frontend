@@ -845,6 +845,13 @@ export async function deleteErrorLog(id: number) {
   await db.delete(errorLogs).where(eq(errorLogs.id, id));
 }
 
+export async function clearAllErrorLogs() {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+  await db.delete(errorLogs);
+  return { cleared: true };
+}
+
 /**
  * Get error log counts by status (for dashboard stats).
  */
