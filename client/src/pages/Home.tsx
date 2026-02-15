@@ -21,7 +21,6 @@ export default function Home() {
   const { sprints, isLoading, getTotalMetrics } = useSprintData();
 
   const activeSprints = sprints.filter(s => s.status === 'active');
-  const activeSprint = activeSprints[0];
   const metrics = getTotalMetrics();
   const musicMetrics = getTotalMetrics('sona-music');
   const trackerMetrics = getTotalMetrics('sona-tracker');
@@ -150,7 +149,7 @@ export default function Home() {
         <RoadmapTimeline sprints={displaySprints} />
       </section>
 
-      {/* Analytics Section — Sprint Overview, Velocity & Drift (ABOVE sprint cards) */}
+      {/* Analytics Section — Sprint Overview, Velocity & Drift */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <SprintProgressRadial />
         <VelocityChart />
@@ -160,89 +159,96 @@ export default function Home() {
       {/* Anti-Drift Methodology */}
       <AntiDriftPanel />
 
-      {/* Main Content Grid — Sprint Cards by Horizon */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
-        {/* Left Column: Active Sprint (Current Focus) */}
-        <div className="lg:col-span-4 space-y-4 sm:space-y-6 lg:space-y-8">
-          <div className="space-y-3 sm:space-y-4">
-            <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              Current Focus
-            </h2>
+      {/* ═══ Sprint Cards — Full Width Responsive Grid ═══ */}
+
+      {/* Current Focus — Active Sprints */}
+      {activeSprints.length > 0 && (
+        <div className="space-y-3 sm:space-y-4">
+          <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            Current Focus
+          </h2>
+          <div
+            className="grid gap-3 sm:gap-4"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
+          >
             {activeSprints.map(sprint => (
               <SprintCard key={sprint.id} sprint={sprint} isActive={true} />
             ))}
           </div>
         </div>
+      )}
 
-        {/* Right Column: Sprints by Horizon */}
-        <div className="lg:col-span-8 space-y-6 sm:space-y-8">
-
-          {/* Horizon 1: Stabilization */}
-          {stabilizationSprints.length > 0 && (
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2 text-red-400">
-                <Zap className="w-5 h-5" />
-                Stabilization
-                <Badge variant="outline" className="text-[10px] border-red-500/30 text-red-400 ml-2">
-                  S1–S3
-                </Badge>
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                {stabilizationSprints.map(sprint => (
-                  <SprintCard key={sprint.id} sprint={sprint} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Horizon 2: Consolidation */}
-          {consolidationSprints.length > 0 && (
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2 text-amber-400">
-                <Layers className="w-5 h-5" />
-                Consolidation
-                <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400 ml-2">
-                  S4–S8
-                </Badge>
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                {consolidationSprints.map(sprint => (
-                  <SprintCard key={sprint.id} sprint={sprint} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Horizon 3: Evolution */}
-          {evolutionSprints.length > 0 && (
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2 text-emerald-400">
-                <Rocket className="w-5 h-5" />
-                Evolution
-                <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 ml-2">
-                  S9–S16
-                </Badge>
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                {evolutionSprints.map(sprint => (
-                  <SprintCard key={sprint.id} sprint={sprint} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* No results */}
-          {isFiltered && stabilizationSprints.length === 0 && consolidationSprints.length === 0 && evolutionSprints.length === 0 && (
-            <div className="text-center py-12 sm:py-16 text-muted-foreground">
-              <p className="text-base sm:text-lg">No sprints match the current filters.</p>
-              <p className="text-sm mt-2">Try adjusting the filter criteria above.</p>
-            </div>
-          )}
-
+      {/* Horizon 1: Stabilization */}
+      {stabilizationSprints.length > 0 && (
+        <div className="space-y-3 sm:space-y-4">
+          <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2 text-red-400">
+            <Zap className="w-5 h-5" />
+            Stabilization
+            <Badge variant="outline" className="text-[10px] border-red-500/30 text-red-400 ml-2">
+              S1–S3
+            </Badge>
+          </h2>
+          <div
+            className="grid gap-3 sm:gap-4"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
+          >
+            {stabilizationSprints.map(sprint => (
+              <SprintCard key={sprint.id} sprint={sprint} />
+            ))}
+          </div>
         </div>
+      )}
 
-      </div>
+      {/* Horizon 2: Consolidation */}
+      {consolidationSprints.length > 0 && (
+        <div className="space-y-3 sm:space-y-4">
+          <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2 text-amber-400">
+            <Layers className="w-5 h-5" />
+            Consolidation
+            <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400 ml-2">
+              S4–S8
+            </Badge>
+          </h2>
+          <div
+            className="grid gap-3 sm:gap-4"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
+          >
+            {consolidationSprints.map(sprint => (
+              <SprintCard key={sprint.id} sprint={sprint} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Horizon 3: Evolution */}
+      {evolutionSprints.length > 0 && (
+        <div className="space-y-3 sm:space-y-4">
+          <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2 text-emerald-400">
+            <Rocket className="w-5 h-5" />
+            Evolution
+            <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 ml-2">
+              S9–S16
+            </Badge>
+          </h2>
+          <div
+            className="grid gap-3 sm:gap-4"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
+          >
+            {evolutionSprints.map(sprint => (
+              <SprintCard key={sprint.id} sprint={sprint} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* No results */}
+      {isFiltered && stabilizationSprints.length === 0 && consolidationSprints.length === 0 && evolutionSprints.length === 0 && (
+        <div className="text-center py-12 sm:py-16 text-muted-foreground">
+          <p className="text-base sm:text-lg">No sprints match the current filters.</p>
+          <p className="text-sm mt-2">Try adjusting the filter criteria above.</p>
+        </div>
+      )}
     </div>
   );
 }

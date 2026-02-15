@@ -18,6 +18,39 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.29",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "FIX: Version badge now shows V0.2.29 (was stuck at V0.2.26)",
+      "FIX: Sprint cards responsive grid — auto-fill with minmax, no white space gaps",
+      "Sprint card layout fills available horizontal space across all screen sizes",
+    ],
+  },
+  {
+    version: "V0.2.28",
+    date: "2026-02-15",
+    commitHash: "fbcc5046",
+    changes: [
+      "FIX: Brain/Wand buttons no longer overlap 100% progress indicator",
+      "FIX: KPI macro panels moved to dedicated analytics row above sprint cards",
+      "FEATURE: Mermaid diagram rendering in Sprint Prompt Generator (Wand)",
+      "FEATURE: GitHub Push-to-Task webhook — Closes/Fixes/Resolves [S1-T1] in commits auto-complete tasks",
+      "DOC: V0.2.28 execution report with 4 Mermaid architecture diagrams",
+      "Tasks added: ST1-T26, ST1-T27, ST1-T28, ST4-T14",
+    ],
+  },
+  {
+    version: "V0.2.27",
+    date: "2026-02-15",
+    commitHash: "4d14a37a",
+    changes: [
+      "FIX: S1 sprint now shows 100% and 8/8 tasks (DB task_status_overrides corrected)",
+      "FIX: Brain/Wand buttons horizontal layout (flex-row instead of flex-col)",
+      "SONA Music v0.2.28-alpha: Occasion picker isLast fix, funeral mapping, anti-contradiction rules",
+    ],
+  },
+  {
     version: "V0.2.26",
     date: "2026-02-15",
     commitHash: "d1ddcd37",

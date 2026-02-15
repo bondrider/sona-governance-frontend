@@ -405,6 +405,8 @@ export const sprints: Sprint[] = [
       { id: 'ST1-T26', title: 'Brain/Wand button z-index overlap fix — buttons repositioned above percentage indicator with spacer', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
       { id: 'ST1-T27', title: 'Mermaid diagram rendering in Sprint Prompt Generator (Wand) — MermaidDiagram component + LLM instructions', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
       { id: 'ST1-T28', title: 'KPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
+      { id: 'ST1-T29', title: 'Version badge auto-update V0.2.29 + changelog entries for V0.2.27/28/29', status: 'completed', assignee: 'Manus', source: 'V0.2.29' },
+      { id: 'ST1-T30', title: 'Responsive grid layout — auto-fit eliminates white space gaps between sprint cards', status: 'completed', assignee: 'Manus', source: 'V0.2.29' },
     ]
   },
   {

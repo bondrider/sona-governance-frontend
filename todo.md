@@ -1155,3 +1155,7 @@
 - [x] FEATURE: Implement webhook push-to-task — parse commit messages for Closes/Fixes/Resolves/Completes [S1-T1] patterns (DONE: handlePushEvent in githubWebhook.ts)
 - [x] DOC: Update sprint documentation with Mermaid diagrams for all implemented features (DONE: V0.2.28-execution-report.md with 4 Mermaid diagrams)
 - [x] DOC: Map new tasks to appropriate sprints in SONA Tracker (DONE: ST1-T26/27/28 + ST4-T14 in sprints.ts + DB)
+
+## V0.2.29 — Version Badge Fix + Sprint Card Responsiveness
+- [x] BUG: Version badge stuck at V0.2.26 — FIXED: updated to V0.2.29 in AppLayout.tsx + added V0.2.27/28/29 changelog entries
+- [x] BUG: Sprint cards not responsive — FIXED: replaced 4+8 column grid with auto-fit minmax(340px, 1fr) responsive grid, all cards fill available space

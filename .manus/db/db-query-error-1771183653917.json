@@ -1,0 +1,8 @@
+{
+  "query": "\nINSERT INTO tasks_dynamic (sprintId, taskId, title, status, assignee, source, isNew) VALUES\n('ST1', 'ST1-T29', 'Version badge auto-update V0.2.29 + changelog entries for V0.2.27/28/29', 'completed', 'Manus', 'V0.2.29', 1),\n('ST1', 'ST1-T30', 'Responsive grid layout — auto-fit eliminates white space gaps between sprint cards', 'completed', 'Manus', 'V0.2.29', 1);\n\nINSERT INTO task_status_overrides (sprintId, taskId, status, updatedAt) VALUES\n('ST1', 'ST1-T29', 'completed', NOW()),\n('ST1', 'ST1-T30', 'completed', NOW());\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute \nINSERT INTO tasks_dynamic (sprintId, taskId, title, status, assignee, source, isNew) VALUES\n('ST1', 'ST1-T29', 'Version badge auto-update V0.2.29 + changelog entries for V0.2.27/28/29', 'completed', 'Manus', 'V0.2.29', 1),\n('ST1', 'ST1-T30', 'Responsive grid layout — auto-fit eliminates white space gaps between sprint cards', 'completed', 'Manus', 'V0.2.29', 1);\n\nINSERT INTO task_status_overrides (sprintId, taskId, status, updatedAt) VALUES\n('ST1', 'ST1-T29', 'completed', NOW()),\n('ST1', 'ST1-T30', 'completed', NOW());\n",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 2: Unknown column 'isNew' in 'field list'"
+  ]
+}
