@@ -992,4 +992,15 @@
 - [x] Updated version badge to V0.2.14
 - [x] Added V0.2.14 changelog entry
 - [x] 0 TypeScript errors, 12 tests pass
-- [ ] Save checkpoint V0.2.14 — publish via UI
+- [x] Save checkpoint V0.2.14 (0ed6d817) — publish via UI
+
+## V0.2.15 — GitHub Sprint Sync
+- [x] Extract all sprint and task data from SONA Tracker (20 sprints, 137 tasks)
+- [x] Analyze existing milestones/issues in bondrider/sonamusic
+- [x] Analyze existing milestones/issues in bondrider/sona-governance-frontend
+- [x] Create 20 milestones (16 sonamusic + 4 sona-governance-frontend)
+- [x] Create 18 labels per repo (priority, status, horizon, product, agent, source)
+- [x] Create 136 issues (96 sonamusic + 40 sona-governance-frontend) — 0 errors
+- [x] Close 43 completed task issues — 0 errors
+- [x] Update SONA Tracker documentation
+- [ ] Save checkpoint V0.2.15
