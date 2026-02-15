@@ -205,3 +205,71 @@ describe("V0.2.31: Document Creation", () => {
     expect(doc?.versionTag).toBe("V0.2.31");
   });
 });
+
+// ═══════════════════════════════════════════════════════
+// 9. SPRINT APPROVAL GATES
+// ═══════════════════════════════════════════════════════
+
+import { sprints } from "../client/src/lib/sprints";
+
+describe("V0.2.31: Sprint Approval Gates", () => {
+  it("every sprint has an APPROVAL gate task as the last task", () => {
+    for (const sprint of sprints) {
+      const approvalTask = sprint.tasks.find(t => t.id === `${sprint.id}-APPROVAL`);
+      expect(approvalTask, `Sprint ${sprint.id} missing APPROVAL gate`).toBeDefined();
+      expect(approvalTask?.title).toContain("Sprint Approval Gate");
+      // Approval gate should be the last task
+      const lastTask = sprint.tasks[sprint.tasks.length - 1];
+      expect(lastTask.id).toBe(`${sprint.id}-APPROVAL`);
+    }
+  });
+
+  it("all 20 sprints have approval gates", () => {
+    const approvalTasks = sprints.flatMap(s => s.tasks).filter(t => t.id.endsWith("-APPROVAL"));
+    expect(approvalTasks.length).toBe(20);
+  });
+
+  it("S1 approval gate is completed (retroactive)", () => {
+    const s1 = sprints.find(s => s.id === "S1");
+    const approval = s1?.tasks.find(t => t.id === "S1-APPROVAL");
+    expect(approval?.status).toBe("completed");
+  });
+
+  it("active sprint approval gates are pending (user must approve)", () => {
+    const activeSprints = sprints.filter(s => s.status === "active");
+    for (const sprint of activeSprints) {
+      const approval = sprint.tasks.find(t => t.id === `${sprint.id}-APPROVAL`);
+      expect(approval?.status).toBe("pending");
+    }
+  });
+
+  it("approval gates are assigned to User (José Moura)", () => {
+    for (const sprint of sprints) {
+      const approval = sprint.tasks.find(t => t.id === `${sprint.id}-APPROVAL`);
+      expect(approval?.assignee).toContain("User");
+    }
+  });
+
+  it("total tasks is 174 (154 original + 20 approval gates)", () => {
+    const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
+    expect(totalTasks).toBe(174);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// 10. SCOPE FREEZE PROTOCOL
+// ═══════════════════════════════════════════════════════
+
+describe("V0.2.31: Anti-Drift Work Plan Document", () => {
+  const ctx = createPublicContext();
+  const caller = appRouter.createCaller(ctx);
+
+  it("DOC-WORKPLAN-V0231 exists in documents", async () => {
+    const docs = await caller.documents.list({});
+    const doc = docs.find((d: any) => d.externalId === "DOC-WORKPLAN-V0231");
+    expect(doc).toBeDefined();
+    expect(doc?.title).toContain("Anti-Drift Work Plan");
+    expect(doc?.documentType).toBe("specification");
+    expect(doc?.status).toBe("current");
+  });
+});

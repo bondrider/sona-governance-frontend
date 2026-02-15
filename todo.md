@@ -1180,3 +1180,7 @@
 - [x] FIX: Error log captures REAL backend errors — already wired via tRPC onError middleware (SSE noise was masking them)
 - [x] FIX: SSE noise filtered from error logs — DONE: removed SSE state change error logging entirely
 - [x] DOC: V0.2.31 execution report — DONE: DOC-V0231 inserted in DB with Mermaid diagrams
+- [x] FEATURE: Sprint Approval Gates — 20 approval gate tasks added (one per sprint), user must approve before sprint closes
+- [x] DOC: Anti-Drift Work Plan document — DOC-WORKPLAN-V0231 seeded in DB with governance model, critical path, horizon gates
+- [x] TEST: 25 V0.2.31 tests passing (KPI separation, grid layout, button positioning, SSE noise, drift alerts, approval gates, work plan doc)
+- [x] TEST: 232 total tests passing across 8 test suites, 0 TypeScript errors

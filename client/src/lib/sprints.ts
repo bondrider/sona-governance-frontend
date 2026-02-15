@@ -53,6 +53,7 @@ export const sprints: Sprint[] = [
       { id: 'S1-T6', title: 'Create IIntentEngine unified interface (603-line TypeScript contract)', status: 'completed', assignee: 'Manus', source: 'R3' },
       { id: 'S1-T7', title: 'Migrate all prismaUnifiedIntentEngine callers to unified interface', status: 'completed', assignee: 'Manus', source: 'R3' },
       { id: 'S1-T8', title: 'Deprecate intentEngineDKIBridge — merge logic into unified engine', status: 'completed', assignee: 'Manus', source: 'R3' },
+      { id: 'S1-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'completed', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -70,6 +71,7 @@ export const sprints: Sprint[] = [
       { id: 'S2-T1', title: 'Create VoraAgentRealtime', status: 'pending' },
       { id: 'S2-T2', title: 'Create UnifiedVoraService', status: 'pending' },
       { id: 'S2-T3', title: 'Define 5 VORA-specific AgentEventBus topics', status: 'pending' },
+      { id: 'S2-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -88,6 +90,7 @@ export const sprints: Sprint[] = [
       { id: 'S3-T2', title: 'Bridge EmotionArchitectAgent output to VoraAgentRealtime', status: 'pending' },
       { id: 'S3-T3', title: 'Implement voraCompatibility logic', status: 'pending' },
       { id: 'S3-T4', title: 'Implement VORA customization persistence', status: 'pending' },
+      { id: 'S3-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
 
@@ -111,6 +114,7 @@ export const sprints: Sprint[] = [
       { id: 'S4-T3', title: 'Implement User Vora\'s (custom voice personas)', status: 'pending' },
       { id: 'S4-T4', title: 'Integrate pnlModalityDetector output into dynamicPromptAssembler', status: 'pending', source: 'R6' },
       { id: 'S4-T5', title: 'Adapt Socratic prompts per user modality (visual/auditory/kinesthetic)', status: 'pending', source: 'R6' },
+      { id: 'S4-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -131,6 +135,7 @@ export const sprints: Sprint[] = [
       { id: 'S5-T4', title: 'Create EmotionalArcPlugin for prismaCHAT', status: 'pending' },
       { id: 'S5-T5', title: 'Enhance EmotionArchitectAgentRealtime to publish arc updates', status: 'pending' },
       { id: 'S5-T6', title: 'Integrate with Socratic flow as a non-linear principle', status: 'pending' },
+      { id: 'S5-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -151,6 +156,7 @@ export const sprints: Sprint[] = [
       { id: 'S6-T4', title: 'Create ProactiveCreativeSquad template', status: 'pending' },
       { id: 'S6-T5', title: 'Implement vector-based episodic memory store using QdrantService', status: 'pending', source: 'Insight-1' },
       { id: 'S6-T6', title: 'Connect UserProfileAgent to episodic memory for warm-start personalization', status: 'pending', source: 'Insight-1' },
+      { id: 'S6-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -167,6 +173,7 @@ export const sprints: Sprint[] = [
     tasks: [
       { id: 'S7-T1', title: 'Design Pro Musician Dashboard', status: 'pending' },
       { id: 'S7-T2', title: 'Implement BPM, Key, and Chord controls', status: 'pending' },
+      { id: 'S7-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -185,6 +192,7 @@ export const sprints: Sprint[] = [
       { id: 'S8-T2', title: 'Implement Authentication', status: 'pending' },
       { id: 'S8-T3', title: 'Create @sona/types shared Zod schema package', status: 'pending', source: 'Insight-2' },
       { id: 'S8-T4', title: 'Implement compile-time + runtime API contract validation', status: 'pending', source: 'Insight-2' },
+      { id: 'S8-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
 
@@ -205,6 +213,7 @@ export const sprints: Sprint[] = [
     tasks: [
       { id: 'S9-T1', title: 'Build Developer Portal', status: 'pending' },
       { id: 'S9-T2', title: 'Release SDK v1', status: 'pending' },
+      { id: 'S9-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -245,6 +254,7 @@ export const sprints: Sprint[] = [
       { id: 'S10-T24', title: 'WS reconnect backoff increased (5s→60s ceiling) — reduces server load when proxy unavailable', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling frequency for production stability', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T26', title: 'Replace WebSocket with SSE (Server-Sent Events) for production proxy compatibility — /api/sse endpoint, EventSource client, heartbeat keepalive', status: 'completed', assignee: 'Manus', source: 'V0.2.10' },
+      { id: 'S10-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -263,6 +273,7 @@ export const sprints: Sprint[] = [
       { id: 'S11-T2', title: 'File Patent', status: 'pending' },
       { id: 'S11-T3', title: 'Document VORA 8-Dimensional Profiling as prior art', status: 'pending', source: 'Patent-§6.2' },
       { id: 'S11-T4', title: 'Document Multi-Paradigm LLM Routing (NexusAgent) as prior art', status: 'pending', source: 'Patent-§6.2' },
+      { id: 'S11-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -285,6 +296,7 @@ export const sprints: Sprint[] = [
       { id: 'S12-T6', title: 'Deprecate socraticDialog.ts legacy engine with migration path', status: 'pending', source: 'R2' },
       { id: 'S12-T7', title: 'Implement capability changelog (time-series evolution tracking)', status: 'pending', source: 'Insight-5' },
       { id: 'S12-T8', title: 'Fix heartbeat bridge disconnect — connect agentMailbox.agentHeartbeat tRPC endpoint to HealthCheckManager.recordHeartbeat() + port mismatch fix (localhost:5000→PORT) + agent name normalization (resolveAgentName)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
+      { id: 'S12-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -303,6 +315,7 @@ export const sprints: Sprint[] = [
       { id: 'S13-T2', title: 'Setup monorepo structure (Turborepo/Nx) for cross-repo dependencies', status: 'pending', source: 'R4' },
       { id: 'S13-T3', title: 'Migrate sona-governance-frontend to consume shared package', status: 'pending', source: 'R4' },
       { id: 'S13-T4', title: 'Migrate sona-sprint-tracker to consume shared package', status: 'pending', source: 'R4' },
+      { id: 'S13-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -322,6 +335,7 @@ export const sprints: Sprint[] = [
       { id: 'S14-T3', title: 'Create PatternDetector service for emergent squad detection', status: 'pending', source: 'R8' },
       { id: 'S14-T4', title: 'Implement entropy-weighted event routing in AgentEventBus', status: 'pending', source: 'R10' },
       { id: 'S14-T5', title: 'Add topic-based filtering with Shannon relevance scoring', status: 'pending', source: 'R10' },
+      { id: 'S14-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -341,6 +355,7 @@ export const sprints: Sprint[] = [
       { id: 'S15-T3', title: 'Implement VCG mechanism for truthful agent confidence reporting', status: 'pending', source: '§4.8' },
       { id: 'S15-T4', title: 'Add quorum rules to ConflictResolution schema (min 50% cell participation)', status: 'pending', source: 'Insight-4' },
       { id: 'S15-T5', title: 'Create fitness dashboard in governance frontend', status: 'pending', source: 'R9' },
+      { id: 'S15-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -359,6 +374,7 @@ export const sprints: Sprint[] = [
       { id: 'S16-T2', title: 'Create SharedOntology update protocol (formal CRUD for collective vocabulary)', status: 'pending', source: '§4.6' },
       { id: 'S16-T3', title: 'Implement health-triggered governance proposals (degradation → restructure)', status: 'pending', source: '§4.3' },
       { id: 'S16-T4', title: 'Build second-order observation dashboard (health metrics → autonomous action loop)', status: 'pending', source: '§4.3' },
+      { id: 'S16-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
 
@@ -407,6 +423,7 @@ export const sprints: Sprint[] = [
       { id: 'ST1-T28', title: 'KPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
       { id: 'ST1-T29', title: 'Version badge auto-update V0.2.29 + changelog entries for V0.2.27/28/29', status: 'completed', assignee: 'Manus', source: 'V0.2.29' },
       { id: 'ST1-T30', title: 'Responsive grid layout — auto-fit eliminates white space gaps between sprint cards', status: 'completed', assignee: 'Manus', source: 'V0.2.29' },
+      { id: 'ST1-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -429,6 +446,7 @@ export const sprints: Sprint[] = [
       { id: 'ST2-T6', title: 'Export to RFC button on action items — generate formal documents from bucket list and objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
       { id: 'ST2-T7', title: 'Version Gap Analysis (/gap-analysis) — 5-dimension AI analysis with score rings and Manus prompts', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
       { id: 'ST2-T8', title: 'Share/Copy buttons per prompt in Gap Analysis — Web Share API + clipboard fallback', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
+      { id: 'ST2-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -449,6 +467,7 @@ export const sprints: Sprint[] = [
       { id: 'ST3-T4', title: 'Cross-sprint dependency impact analysis visualization', status: 'pending', assignee: 'Manus' },
       { id: 'ST3-T5', title: 'AI-generated weekly progress report with insights', status: 'pending', assignee: 'Manus' },
       { id: 'ST3-T6', title: 'Enhanced Dependency Analysis module — identify conflicts between planned objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
+      { id: 'ST3-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
@@ -478,6 +497,7 @@ export const sprints: Sprint[] = [
       { id: 'ST4-T12', title: 'GitHub Webhook — auto-update task status from issue close/reopen events with HMAC SHA-256 verification', status: 'completed', assignee: 'Manus', source: 'V0.2.16' },
       { id: 'ST4-T14', title: 'GitHub Push-to-Task — parse commit messages for Closes/Fixes/Resolves [S1-T1] patterns to auto-complete tasks', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
       { id: 'ST4-T13', title: 'SSE connection resilience — progressive backoff (3s→30s), job-completed event dispatch', status: 'completed', assignee: 'Manus', source: 'V0.2.12' },
+      { id: 'ST4-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
 ];

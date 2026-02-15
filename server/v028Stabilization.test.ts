@@ -210,9 +210,9 @@ describe("V0.2.30: Version Badge", () => {
 
 // ── 9. Sprint Data Integrity ──
 describe("V0.2.18: Sprint Data Integrity", () => {
-  it("should have 154 total tasks across all sprints", () => {
+  it("should have 174 total tasks across all sprints (154 original + 20 approval gates)", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(154);
+    expect(totalTasks).toBe(174);
   });
 
   it("should have 20 sprints", () => {
