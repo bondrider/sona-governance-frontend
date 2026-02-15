@@ -18,6 +18,49 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.26",
+    date: "2026-02-15",
+    commitHash: "d1ddcd37",
+    changes: [
+      "SPRINT S1 COMPLETED: Intent Engine v2 unified architecture — all 8 tasks done",
+      "DOC-011: S1 Execution Report created in /documents with full technical documentation",
+      "S1 sprint data updated to 100% complete in SONA Tracker",
+      "Version badge updated to V0.2.26",
+    ],
+  },
+  {
+    version: "V0.2.25",
+    date: "2026-02-15",
+    commitHash: "d1ddcd37",
+    changes: [
+      "SONA Tracker: Sprint S1 marked as 100% complete with all 8 tasks completed",
+      "Sprint data updated: S1 status → completed, progress → 100%",
+      "All S1 tasks marked as completed with execution notes",
+    ],
+  },
+  {
+    version: "V0.2.24",
+    date: "2026-02-15",
+    commitHash: "383d379d",
+    changes: [
+      "FIX: JSON parsing error 'Bad control character in string literal' in Sprint Prompt Generator",
+      "Rewrote safeParseLLM with character-by-character walker to escape raw \\n, \\t, \\r inside JSON strings",
+      "12 new unit tests for safeParseLLM covering edge cases (nested strings, unicode, escaped chars)",
+      "128 total tests passing (12 safeParseLLM + 115 sprints + 1 auth)",
+    ],
+  },
+  {
+    version: "V0.2.23",
+    date: "2026-02-15",
+    commitHash: "5bc5ec15",
+    changes: [
+      "FIX: AI button click propagation — Brain/Wand buttons on sprint cards no longer navigate away",
+      "SprintCard restructured: AI buttons positioned outside Link wrapper with absolute positioning + z-10",
+      "SprintPromptGenerator: replaced nested DialogTrigger>Tooltip>TooltipTrigger>Button chain with controlled Dialog pattern",
+      "All 3 AI features verified end-to-end: SprintAIPopup, SprintPromptGenerator, AI Insights",
+    ],
+  },
+  {
     version: "V0.2.22",
     date: "2026-02-15",
     commitHash: "pending",
