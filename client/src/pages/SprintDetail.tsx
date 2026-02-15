@@ -23,7 +23,8 @@ import {
 import { gapDescriptions } from "@/lib/gapDescriptions";
 import { Link, useParams } from "wouter";
 import { TaskComments, CommentCountBadge } from "@/components/TaskComments";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { useAsyncJob } from "@/hooks/useAsyncJob";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
@@ -153,7 +154,6 @@ function DependencyGraph({ sprint }: { sprint: Sprint }) {
 
 function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
   const [expanded, setExpanded] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [generatedPrompt, setGeneratedPrompt] = useState<{
     prompt: string; title: string; methodology: string; scientificRationale: string;
     geniusInspiration: string; estimatedComplexity: string; prerequisites: string[];
@@ -170,42 +170,47 @@ function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
   const updateStatusMut = trpc.promptHistory.updateStatus.useMutation();
   const [savedPromptId, setSavedPromptId] = useState<number | null>(null);
 
-  const generateMut = trpc.context.generateGapPrompt.useMutation({
-    onSuccess: (data) => {
-      const promptData = data as typeof generatedPrompt;
-      setGeneratedPrompt(promptData);
-      setGenerating(false);
+  // ASYNC JOB PATTERN: Use useAsyncJob for proxy-timeout-resilient LLM calls
+  const asyncJob = useAsyncJob<{
+    prompt: string; title: string; methodology: string; scientificRationale: string;
+    geniusInspiration: string; estimatedComplexity: string; prerequisites: string[];
+    validationSteps: string[]; antiDriftChecks: string[];
+    generatedAt: string;
+  }>();
+
+  const generateMut = trpc.context.generateGapPrompt.useMutation();
+
+  // When async job completes, update the prompt state and auto-save
+  useEffect(() => {
+    if (asyncJob.status === 'completed' && asyncJob.data) {
+      setGeneratedPrompt(asyncJob.data);
       toast.success('Genius-mode prompt generated');
       // Auto-save to prompt history
-      if (promptData) {
-        savePromptMut.mutate({
-          gapId: gap.id,
-          sprintId: sprint.id,
-          title: promptData.title,
-          prompt: promptData.prompt,
-          methodology: promptData.methodology,
-          scientificRationale: promptData.scientificRationale,
-          geniusInspiration: promptData.geniusInspiration,
-          estimatedComplexity: promptData.estimatedComplexity,
-          prerequisites: promptData.prerequisites,
-          validationSteps: promptData.validationSteps,
-          antiDriftChecks: promptData.antiDriftChecks,
-        }, {
-          onSuccess: (result: any) => {
-            if (result?.insertId) setSavedPromptId(Number(result.insertId));
-          },
-        });
-      }
-    },
-    onError: () => {
-      setGenerating(false);
+      savePromptMut.mutate({
+        gapId: gap.id,
+        sprintId: sprint.id,
+        title: asyncJob.data.title,
+        prompt: asyncJob.data.prompt,
+        methodology: asyncJob.data.methodology,
+        scientificRationale: asyncJob.data.scientificRationale,
+        geniusInspiration: asyncJob.data.geniusInspiration,
+        estimatedComplexity: asyncJob.data.estimatedComplexity,
+        prerequisites: asyncJob.data.prerequisites,
+        validationSteps: asyncJob.data.validationSteps,
+        antiDriftChecks: asyncJob.data.antiDriftChecks,
+      }, {
+        onSuccess: (result: any) => {
+          if (result?.insertId) setSavedPromptId(Number(result.insertId));
+        },
+      });
+    }
+    if (asyncJob.status === 'failed') {
       toast.error('Failed to generate prompt');
-    },
-  });
+    }
+  }, [asyncJob.status, asyncJob.data]);
 
   const handleGeneratePrompt = () => {
-    setGenerating(true);
-    generateMut.mutate({
+    asyncJob.submit(() => generateMut.mutateAsync({
       gapId: gap.id,
       gapTitle: gap.title,
       gapDescription: gap.description,
@@ -217,7 +222,7 @@ function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
       sprintId: sprint.id,
       sprintName: sprint.name,
       sprintFocus: sprint.focus,
-    });
+    }));
   };
 
   const copyToClipboard = useCallback((text: string) => {
@@ -340,16 +345,16 @@ function GapCard({ gapId, sprint }: { gapId: string; sprint: Sprint }) {
           <div className="pt-2 border-t border-white/5">
             <Button
               onClick={handleGeneratePrompt}
-              disabled={generating}
+              disabled={asyncJob.isLoading}
               size="sm"
               className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white border-0"
             >
-              {generating ? (
+              {asyncJob.isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
               ) : (
                 <Sparkles className="w-4 h-4 mr-2" />
               )}
-              {generating ? 'Generating Genius-Mode Prompt...' : 'Generate Realignment Prompt for Manus'}
+              {asyncJob.isLoading ? (asyncJob.progress || 'Generating Genius-Mode Prompt...') : 'Generate Realignment Prompt for Manus'}
             </Button>
             <p className="text-[10px] text-muted-foreground mt-1">
               Uses CoT + ToT + ReAct methodologies, 8 scientific disciplines, and genius-inspired prompt engineering

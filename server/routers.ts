@@ -667,7 +667,8 @@ Return JSON: {
   "antiDriftChecks": ["Specific checks to prevent architectural drift"]
 }`;
 
-      try {
+      // ASYNC JOB PATTERN: Return jobId immediately, process LLM in background
+      const jobId = createJob('context.generateGapPrompt', async () => {
         const response = await invokeLLM({
           messages: [
             { role: 'system', content: GENIUS_SYSTEM_PROMPT },
@@ -715,22 +716,10 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
           } } },
         });
         const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error('Empty');
+        if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
         return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
-      } catch {
-        return {
-          prompt: `## Resolve ${input.gapId}: ${input.gapTitle}\n\nContext: Sprint ${input.sprintId} — ${input.sprintName}\n\n### Problem\n${input.gapDescription}\n\n### Impact\n${input.gapImpact}\n\n### Resolution Path\n${input.gapResolutionPath}\n\n### Files to Check\n${input.gapRelatedFiles.join('\n')}\n\n### Anti-Drift\n- Check existing implementations before creating new ones\n- Verify no duplications in the codebase\n- Run tests after changes`,
-          title: `Resolve ${input.gapId}`,
-          methodology: 'Fallback: structured template',
-          scientificRationale: input.gapScientificBasis,
-          geniusInspiration: 'N/A — using fallback template',
-          estimatedComplexity: 'medium',
-          prerequisites: ['Review current codebase state'],
-          validationSteps: ['Run existing tests', 'Verify no regressions'],
-          antiDriftChecks: ['Check for existing implementations'],
-          generatedAt: new Date().toISOString(),
-        };
-      }
+      });
+      return { jobId, status: 'submitted' as const };
     }),
   }),
 
@@ -3080,16 +3069,14 @@ Respond in JSON format:
         versionTag: z.string(),
       }))
       .mutation(async ({ input }) => {
-        // Get version data
+        // Get version data (fast DB call, done before job submission)
         const version = await getVersionByTag(input.versionTag);
         if (!version) throw new TRPCError({ code: "NOT_FOUND", message: "Version not found" });
 
-        // Get sprint data for context
+        // Pre-fetch all data needed for the LLM call (fast, <2s)
         const { sprints } = await getFullSprintData();
         const versionSprintIds = (version.sprintIds as string[]) || [];
         const versionSprints = sprints.filter(s => versionSprintIds.includes(s.id));
-
-        // Get documents for this version
         const docs = await getDocuments();
 
         const sprintSummary = versionSprints.map(s => {
@@ -3101,7 +3088,9 @@ Respond in JSON format:
 
         const features = (version.features as string[]) || [];
 
-        const response = await invokeLLM({
+        // ASYNC JOB PATTERN: Return jobId immediately, process LLM in background
+        const jobId = createJob('gapAnalysis.analyzeVersion', async () => {
+          const response = await invokeLLM({
           messages: [
             {
               role: "system",
@@ -3179,8 +3168,10 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
           },
         });
 
-        const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
-        return analysis;
+          const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
+          return analysis;
+        });
+        return { jobId, status: 'submitted' as const };
       }),
   }),
 

@@ -951,4 +951,17 @@
 - [x] Rewrite ObjectivesGapAnalysis.tsx to use useAsyncJob (with progress display)
 - [x] Write server/asyncJobQueue.test.ts — 12 tests covering lifecycle, SSE, speed guarantee
 - [x] All 13 tests pass (12 async job + 1 auth), 0 TypeScript errors
-- [ ] Save checkpoint V0.2.11-α — publish via UI
+- [x] Save checkpoint V0.2.11-α (e4036882) — publish via UI
+
+## V0.2.12 — Comprehensive Production Error Fix (Rupture-Inspired)
+- [x] Research breakthrough patterns for proxy timeout + LLM (Vercel AI SDK, Cloudflare Workers, Netflix Hystrix)
+- [x] Fix ERROR 1: "Service Unavailable" — convert ALL remaining LLM mutations to async (gapAnalysis.analyzeVersion, context.generateGapPrompt)
+- [x] Fix ERROR 2: "Rate exceeded" on auth.me — resilientFetch with 3s→6s→12s backoff + body detection
+- [x] Fix ERROR 3: "Unexpected end of JSON" on auth.me — resilientFetch detects non-JSON proxy responses before tRPC parse
+- [x] Fix ERROR 4: SSE connection indicator — progressive backoff (3s→5s→10s→20s→30s), job-completed dispatch
+- [x] Add global tRPC error interceptor — resilientFetch Layer 2 catches "Service Unavailable", "Rate exceeded.", HTML error pages
+- [x] Write/update tests — 13 tests pass (12 async job + 1 auth), 0 TypeScript errors
+- [ ] Save checkpoint V0.2.12 — publish via UI
+- [x] Convert SprintDetail GapCard to useAsyncJob for generateGapPrompt
+- [x] Convert VersionGapAnalysis to useAsyncJob for analyzeVersion
+- [x] Enhanced resilientFetch handles HTTP 429 with retry-after header

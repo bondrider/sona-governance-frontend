@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { trpc } from "@/lib/trpc";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useAsyncJob } from "@/hooks/useAsyncJob";
 import { toast } from "sonner";
 import { Streamdown } from "streamdown";
 import {
@@ -177,20 +178,27 @@ export default function VersionGapAnalysis() {
   const [expandedDim, setExpandedDim] = useState<string | null>(null);
   const [expandedGap, setExpandedGap] = useState<string | null>(null);
 
-  const analyzeMut = trpc.gapAnalysis.analyzeVersion.useMutation({
-    onSuccess: (data) => {
-      setResult(data as GapAnalysisResult);
+  // ASYNC JOB PATTERN: Use useAsyncJob for proxy-timeout-resilient LLM calls
+  const asyncJob = useAsyncJob<GapAnalysisResult>();
+  const analyzeMut = trpc.gapAnalysis.analyzeVersion.useMutation();
+
+  // When async job completes, update the result state
+  useEffect(() => {
+    if (asyncJob.status === 'completed' && asyncJob.data) {
+      setResult(asyncJob.data);
       toast.success("Gap analysis complete");
-    },
-    onError: (err) => toast.error(err.message),
-  });
+    }
+    if (asyncJob.status === 'failed') {
+      toast.error(asyncJob.error || 'Gap analysis failed');
+    }
+  }, [asyncJob.status, asyncJob.data]);
 
   const handleAnalyze = () => {
     if (!selectedVersion) return;
     setResult(null);
     setExpandedDim(null);
     setExpandedGap(null);
-    analyzeMut.mutate({ versionTag: selectedVersion });
+    asyncJob.submit(() => analyzeMut.mutateAsync({ versionTag: selectedVersion }));
   };
 
   const totalGaps = result?.dimensions.reduce((acc, d) => acc + d.gaps.length, 0) || 0;
@@ -235,11 +243,11 @@ export default function VersionGapAnalysis() {
 
           <Button
             onClick={handleAnalyze}
-            disabled={!selectedVersion || analyzeMut.isPending}
+            disabled={!selectedVersion || asyncJob.isLoading}
             className="bg-gradient-to-r from-purple-600 to-pink-600 text-white gap-2 shadow-[0_0_20px_rgba(168,85,247,0.3)]"
           >
-            {analyzeMut.isPending ? (
-              <><Loader2 className="w-4 h-4 animate-spin" /> Analyzing...</>
+            {asyncJob.isLoading ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> {asyncJob.progress || 'Analyzing...'}</>
             ) : (
               <><Search className="w-4 h-4" /> Analyze Gaps</>
             )}
@@ -247,8 +255,8 @@ export default function VersionGapAnalysis() {
         </div>
 
         {/* Loading State */}
-        {analyzeMut.isPending && (
-          <div className="flex flex-col items-center justify-center py-16 gap-4">
+{asyncJob.isLoading && (
+           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="relative">
               <Brain className="w-16 h-16 text-purple-400 animate-pulse" />
               <div className="absolute -inset-4 rounded-full bg-purple-500/10 animate-ping" />
@@ -405,7 +413,7 @@ export default function VersionGapAnalysis() {
         )}
 
         {/* Empty State */}
-        {!result && !analyzeMut.isPending && (
+        {!result && !asyncJob.isLoading && (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Shield className="w-16 h-16 text-muted-foreground/30" />
             <h3 className="text-lg font-display font-bold text-muted-foreground">Version Gap Analysis</h3>
