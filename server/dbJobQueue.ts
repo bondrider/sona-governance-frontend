@@ -43,8 +43,8 @@ export interface JobRecord {
 }
 
 // ── Constants ──
-const JOB_TIMEOUT_MS = 300_000; // V0.2.19: 300s (5min) — accommodates 180s fetch + 1 retry + backoff
-const STALE_JOB_THRESHOLD_MS = 420_000; // V0.2.19: 7min — must be > JOB_TIMEOUT_MS to avoid premature cleanup
+const JOB_TIMEOUT_MS = 180_000; // V0.2.20: 180s (3min) — accommodates 90s fetch + 1 retry + backoff
+const STALE_JOB_THRESHOLD_MS = 300_000; // V0.2.20: 5min — must be > JOB_TIMEOUT_MS to avoid premature cleanup
 
 // ── SSE Broadcast Hook ──
 // Set by sseServer.ts at init time to avoid circular imports

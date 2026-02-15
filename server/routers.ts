@@ -47,6 +47,22 @@ Repositories: bondrider/sonamusic (main), bondrider/sona-governance-frontend (go
 Known issues: 3 parallel Intent Engines, 4 Socratic Engines, 22 inconsistent Intelligence Cell names, duplicated UI components, fragmented emotional processing.`;
 
 // ═══════════════════════════════════════════════════════
+// V0.2.20: Sanitize LLM JSON output (json_object mode may
+// include control characters, markdown fences, or trailing commas)
+// ═══════════════════════════════════════════════════════
+function safeParseLLM(raw: string | null | undefined): any {
+  if (!raw || typeof raw !== 'string') throw new Error('Empty LLM response');
+  // Strip markdown code fences
+  let cleaned = raw.replace(/```json\n?|```\n?/g, '').trim();
+  // Remove control characters inside string values (tabs, newlines, etc.)
+  // but preserve the JSON structure
+  cleaned = cleaned.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ');
+  // Fix common LLM JSON issues: trailing commas before } or ]
+  cleaned = cleaned.replace(/,\s*([}\]])/g, '$1');
+  return JSON.parse(cleaned);
+}
+
+// ═══════════════════════════════════════════════════════
 // GITHUB ISSUES SYNC
 // ═══════════════════════════════════════════════════════
 
@@ -219,15 +235,11 @@ export const appRouter = router({
               { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory"}` },
               { role: 'user', content: `Analyze sprint ${input.sprintId} — ${input.sprintName}:\nFocus: ${input.sprintFocus}\nHorizon: ${input.sprintHorizon}\nProgress: ${input.sprintProgress}% (${input.completedCount}/${input.taskCount} tasks, ${input.blockedCount} blocked)\n\nContext: ${SPRINT_SUMMARY}` },
             ],
-            response_format: { type: 'json_schema', json_schema: { name: 'sprint_analysis', strict: true, schema: {
-              type: 'object',
-              properties: { healthScore: { type: 'number' }, riskLevel: { type: 'string' }, summary: { type: 'string' }, strengths: { type: 'array', items: { type: 'string' } }, concerns: { type: 'array', items: { type: 'string' } }, recommendation: { type: 'string' }, scientificInsight: { type: 'string' } },
-              required: ['healthScore', 'riskLevel', 'summary', 'strengths', 'concerns', 'recommendation', 'scientificInsight'], additionalProperties: false,
-            } } },
+            response_format: { type: 'json_object' },
           });
           const content = response.choices[0]?.message?.content;
           if (!content || typeof content !== 'string') throw new Error('Empty response');
-          return JSON.parse(content);
+          return safeParseLLM(content);
         } catch (error) {
           return { healthScore: 50, riskLevel: 'medium', summary: `Sprint ${input.sprintId} analysis temporarily unavailable.`, strengths: ['Sprint is defined in the SSOT'], concerns: ['AI analysis service temporarily unavailable'], recommendation: 'Retry analysis when the AI service is available.', scientificInsight: 'Complex systems require continuous monitoring (Cybernetics — Ashby\'s Law of Requisite Variety).' };
         }
@@ -245,21 +257,11 @@ export const appRouter = router({
               { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
               { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${SPRINT_SUMMARY}` },
             ],
-            response_format: { type: 'json_schema', json_schema: { name: 'evolution_analysis', strict: true, schema: {
-              type: 'object',
-              properties: {
-                evolutionPhase: { type: 'string' }, maturityScore: { type: 'number' }, trajectoryDirection: { type: 'string' },
-                milestones: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, status: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'status', 'impact'], additionalProperties: false } },
-                technicalDebt: { type: 'object', properties: { score: { type: 'number' }, hotspots: { type: 'array', items: { type: 'string' } } }, required: ['score', 'hotspots'], additionalProperties: false },
-                architecturalHealth: { type: 'object', properties: { score: { type: 'number' }, strengths: { type: 'array', items: { type: 'string' } }, weaknesses: { type: 'array', items: { type: 'string' } } }, required: ['score', 'strengths', 'weaknesses'], additionalProperties: false },
-                teamVelocityAssessment: { type: 'string' }, sixMonthProjection: { type: 'string' }, criticalPathAnalysis: { type: 'string' }, innovationIndex: { type: 'number' },
-              },
-              required: ['evolutionPhase', 'maturityScore', 'trajectoryDirection', 'milestones', 'technicalDebt', 'architecturalHealth', 'teamVelocityAssessment', 'sixMonthProjection', 'criticalPathAnalysis', 'innovationIndex'], additionalProperties: false,
-            } } },
+            response_format: { type: 'json_object' },
           });
           const content = response.choices[0]?.message?.content;
           if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+          return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
         },
       });
       return { jobId };
@@ -280,20 +282,11 @@ export const appRouter = router({
                 { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
                 { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${SPRINT_SUMMARY}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
               ],
-              response_format: { type: 'json_schema', json_schema: { name: 'objectives_analysis', strict: true, schema: {
-                type: 'object',
-                properties: {
-                  inferredObjectives: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, priority: { type: 'string' }, alignedSprints: { type: 'array', items: { type: 'string' } }, completionEstimate: { type: 'number' }, gaps: { type: 'array', items: { type: 'object', properties: { description: { type: 'string' }, severity: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedTask: { type: 'string' } }, required: ['description', 'severity', 'suggestedSprint', 'suggestedTask'], additionalProperties: false } } }, required: ['id', 'title', 'description', 'category', 'priority', 'alignedSprints', 'completionEstimate', 'gaps'], additionalProperties: false } },
-                  overallAlignment: { type: 'number' },
-                  misalignedSprints: { type: 'array', items: { type: 'object', properties: { sprintId: { type: 'string' }, reason: { type: 'string' }, suggestedRealignment: { type: 'string' } }, required: ['sprintId', 'reason', 'suggestedRealignment'], additionalProperties: false } },
-                  missingObjectives: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, rationale: { type: 'string' }, suggestedCategory: { type: 'string' } }, required: ['title', 'rationale', 'suggestedCategory'], additionalProperties: false } },
-                },
-                required: ['inferredObjectives', 'overallAlignment', 'misalignedSprints', 'missingObjectives'], additionalProperties: false,
-              } } },
+              response_format: { type: 'json_object' },
             });
             const content = response.choices[0]?.message?.content;
             if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-            return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+            return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
           },
         });
         return { jobId };
@@ -315,20 +308,12 @@ export const appRouter = router({
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: `${SPRINT_SUMMARY}\n\n${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}\n\nFocus area: ${input.focusArea}` },
               ],
-              response_format: { type: 'json_schema', json_schema: { name: 'ai_insights_response', strict: true, schema: {
-                type: 'object',
-                properties: {
-                  overallAssessment: { type: 'string' }, riskScore: { type: 'number' }, maturityLevel: { type: 'string' },
-                  insights: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, category: { type: 'string' }, severity: { type: 'string' }, title: { type: 'string' }, analysis: { type: 'string' }, recommendation: { type: 'string' }, affectedSprints: { type: 'array', items: { type: 'string' } }, scientificBasis: { type: 'string' }, newTask: { type: 'object', properties: { sprintId: { type: 'string' }, taskTitle: { type: 'string' }, rationale: { type: 'string' } }, required: ['sprintId', 'taskTitle', 'rationale'], additionalProperties: false } }, required: ['id', 'category', 'severity', 'title', 'analysis', 'recommendation', 'affectedSprints', 'scientificBasis', 'newTask'], additionalProperties: false } },
-                  nextPriorityActions: { type: 'array', items: { type: 'string' } },
-                },
-                required: ['overallAssessment', 'riskScore', 'maturityLevel', 'insights', 'nextPriorityActions'], additionalProperties: false,
-              } } },
+              response_format: { type: 'json_object' },
             });
             await updateProgress('Parsing AEGIS-1 response...');
             const content = response.choices[0]?.message?.content;
             if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-            const parsed = JSON.parse(content) as AIInsightsResult;
+            const parsed = safeParseLLM(content) as AIInsightsResult;
             const result = { ...parsed, generatedAt: new Date().toISOString() };
             try { await saveAIInsight({ analysisType: input.focusArea || 'all', healthScore: 100 - parsed.riskScore, riskLevel: parsed.riskScore > 75 ? 'critical' : parsed.riskScore > 50 ? 'high' : parsed.riskScore > 25 ? 'medium' : 'low', insightsCount: parsed.insights.length, newTasksProposed: parsed.insights.filter((i: AIInsight) => i.newTask).length, payload: result }); } catch (e) { console.warn('[AI] Failed to persist:', e); }
             return result;
@@ -396,45 +381,12 @@ The Manus prompt MUST:
 - Be SELF-CONTAINED (no external context needed)
 - Specify whether to ADD tasks to existing sprints or CREATE new sprints` },
             ],
-            response_format: { type: 'json_schema', json_schema: { name: 'integration_impact', strict: true, schema: {
-              type: 'object',
-              properties: {
-                alignmentScore: { type: 'number', description: '-100 (pure drift) to +100 (pure alignment)' },
-                alignmentVerdict: { type: 'string', description: 'ALIGNS | PARTIAL_DRIFT | HIGH_DRIFT | CRITICAL_DRIFT' },
-                overallAssessment: { type: 'string' },
-                impactedSprints: { type: 'array', items: { type: 'object', properties: {
-                  sprintId: { type: 'string' },
-                  impact: { type: 'string', description: 'positive|neutral|negative' },
-                  explanation: { type: 'string' },
-                  suggestedAction: { type: 'string', description: 'modify_existing|add_task|no_change' },
-                  newTaskTitle: { type: 'string' },
-                }, required: ['sprintId', 'impact', 'explanation', 'suggestedAction', 'newTaskTitle'], additionalProperties: false } },
-                driftRisks: { type: 'array', items: { type: 'object', properties: {
-                  risk: { type: 'string' },
-                  severity: { type: 'string' },
-                  mitigation: { type: 'string' },
-                }, required: ['risk', 'severity', 'mitigation'], additionalProperties: false } },
-                integrationStrategy: { type: 'string', description: 'modify_existing_sprints|create_extra_sprint|hybrid' },
-                extraSprintProposal: { type: 'object', properties: {
-                  needed: { type: 'boolean' },
-                  title: { type: 'string' },
-                  rationale: { type: 'string' },
-                  tasks: { type: 'array', items: { type: 'string' } },
-                }, required: ['needed', 'title', 'rationale', 'tasks'], additionalProperties: false },
-                manusPrompt: { type: 'string', description: 'The full anti-drift Manus prompt ready to copy' },
-                promptTitle: { type: 'string' },
-                antiDriftGuards: { type: 'array', items: { type: 'string' } },
-                verificationChecklist: { type: 'array', items: { type: 'string' } },
-                scientificRationale: { type: 'string' },
-              },
-              required: ['alignmentScore', 'alignmentVerdict', 'overallAssessment', 'impactedSprints', 'driftRisks', 'integrationStrategy', 'extraSprintProposal', 'manusPrompt', 'promptTitle', 'antiDriftGuards', 'verificationChecklist', 'scientificRationale'],
-              additionalProperties: false,
-            } } },
+            response_format: { type: 'json_object' },
           });
             await updateProgress('Parsing impact analysis...');
             const content = response.choices[0]?.message?.content;
             if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-            return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+            return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
           },
         });
         return { jobId };
@@ -484,15 +436,11 @@ The Manus prompt MUST:
             { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the SONA Collective. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion"}` },
             { role: 'user', content: `Triage this suggestion:\nTitle: ${input.title}\nDescription: ${input.description}\n\nContext: ${SPRINT_SUMMARY}` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'triage_result', strict: true, schema: {
-            type: 'object',
-            properties: { priority: { type: 'string' }, category: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedObjective: { type: 'string' }, rationale: { type: 'string' }, effort: { type: 'string' }, impact: { type: 'string' }, recommendation: { type: 'string' } },
-            required: ['priority', 'category', 'suggestedSprint', 'suggestedObjective', 'rationale', 'effort', 'impact', 'recommendation'], additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return JSON.parse(content);
+        return safeParseLLM(content);
       } catch { return { priority: 'medium', category: 'general', suggestedSprint: null, suggestedObjective: null, rationale: 'AI triage unavailable', effort: 'medium', impact: 'medium', recommendation: 'needs-discussion' }; }
     }),
   }),
@@ -545,15 +493,11 @@ The Manus prompt MUST:
               { role: 'system', content: `You are AEGIS-1. Analyze a project document and provide a summary and relevance assessment. Return JSON: {"summary": "string", "relevance": "critical|high|medium|low", "relatedSprints": ["SN"], "keyInsights": ["string"], "actionItems": ["string"], "isOutdated": false, "outdatedReason": "string or null"}` },
               { role: 'user', content: `Analyze this document:\nTitle: ${input.title}\nType: ${input.documentType}\nDescription: ${input.description}\n\nContext: ${SPRINT_SUMMARY}` },
             ],
-            response_format: { type: 'json_schema', json_schema: { name: 'doc_analysis', strict: true, schema: {
-              type: 'object',
-              properties: { summary: { type: 'string' }, relevance: { type: 'string' }, relatedSprints: { type: 'array', items: { type: 'string' } }, keyInsights: { type: 'array', items: { type: 'string' } }, actionItems: { type: 'array', items: { type: 'string' } }, isOutdated: { type: 'boolean' }, outdatedReason: { type: 'string' } },
-              required: ['summary', 'relevance', 'relatedSprints', 'keyInsights', 'actionItems', 'isOutdated', 'outdatedReason'], additionalProperties: false,
-            } } },
+            response_format: { type: 'json_object' },
           });
           const content = response.choices[0]?.message?.content;
           if (!content || typeof content !== 'string') throw new Error('Empty');
-          return JSON.parse(content);
+          return safeParseLLM(content);
         } catch { return { summary: 'Analysis unavailable', relevance: 'medium', relatedSprints: [], keyInsights: [], actionItems: [], isOutdated: false, outdatedReason: null }; }
       }),
   }),
@@ -604,15 +548,11 @@ The Manus prompt MUST:
 Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Short title for this prompt", "estimatedTokens": <number>, "prerequisites": ["What must be done before this prompt"], "validationSteps": ["How to verify the output"]}` },
             { role: 'user', content: `Generate a Manus prompt for: ${input.promptType}${input.targetSprintId ? `\nTarget Sprint: ${input.targetSprintId}` : ''}${input.customContext ? `\nAdditional context: ${input.customContext}` : ''}\n\nProject context: ${SPRINT_SUMMARY}\n\nRepositories: bondrider/sonamusic (main app), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker)` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'prompt_generation', strict: true, schema: {
-            type: 'object',
-            properties: { prompt: { type: 'string' }, title: { type: 'string' }, estimatedTokens: { type: 'number' }, prerequisites: { type: 'array', items: { type: 'string' } }, validationSteps: { type: 'array', items: { type: 'string' } } },
-            required: ['prompt', 'title', 'estimatedTokens', 'prerequisites', 'validationSteps'], additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
       } catch { return { prompt: 'Prompt generation temporarily unavailable. Please try again.', title: 'Error', estimatedTokens: 0, prerequisites: [], validationSteps: [], generatedAt: new Date().toISOString() }; }
     }),
 
@@ -725,26 +665,11 @@ ${SPRINT_SUMMARY}
 
 Generate the most sophisticated, actionable prompt possible. The developer will copy this directly into a new Manus dialogue to resolve this gap.` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'genius_prompt', strict: true, schema: {
-            type: 'object',
-            properties: {
-              prompt: { type: 'string' },
-              title: { type: 'string' },
-              methodology: { type: 'string' },
-              scientificRationale: { type: 'string' },
-              geniusInspiration: { type: 'string' },
-              estimatedComplexity: { type: 'string' },
-              prerequisites: { type: 'array', items: { type: 'string' } },
-              validationSteps: { type: 'array', items: { type: 'string' } },
-              antiDriftChecks: { type: 'array', items: { type: 'string' } },
-            },
-            required: ['prompt', 'title', 'methodology', 'scientificRationale', 'geniusInspiration', 'estimatedComplexity', 'prerequisites', 'validationSteps', 'antiDriftChecks'],
-            additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
           const content = response.choices[0]?.message?.content;
           if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+          return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
         },
       });
       return { jobId };
@@ -930,22 +855,11 @@ Return JSON: {
 }` },
             { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${SPRINT_SUMMARY}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'moscow_suggestions', strict: true, schema: {
-            type: 'object',
-            properties: {
-              mustHave: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'description', 'category', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact'], additionalProperties: false } },
-              shouldHave: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'description', 'category', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact'], additionalProperties: false } },
-              niceToHave: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'description', 'category', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact'], additionalProperties: false } },
-              analysisContext: { type: 'string' },
-              roadmapGaps: { type: 'array', items: { type: 'string' } },
-            },
-            required: ['mustHave', 'shouldHave', 'niceToHave', 'analysisContext', 'roadmapGaps'],
-            additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
       } catch {
         return { mustHave: [], shouldHave: [], niceToHave: [], analysisContext: 'AI generation temporarily unavailable', roadmapGaps: [], generatedAt: new Date().toISOString() };
       }
@@ -979,22 +893,11 @@ Return JSON: {
 }` },
             { role: 'user', content: `Analyze this request and generate aligned suggestions:\n\n"${input.userPrompt}"\n\nProject context: ${SPRINT_SUMMARY}` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'prompt_analysis', strict: true, schema: {
-            type: 'object',
-            properties: {
-              interpretation: { type: 'string' },
-              alignmentAssessment: { type: 'object', properties: { score: { type: 'number' }, verdict: { type: 'string' }, explanation: { type: 'string' } }, required: ['score', 'verdict', 'explanation'], additionalProperties: false },
-              suggestions: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, moscowPriority: { type: 'string' }, targetSprint: { type: 'string' }, rationale: { type: 'string' }, alignmentScore: { type: 'number' }, effort: { type: 'string' }, impact: { type: 'string' }, driftRisk: { type: 'string' } }, required: ['title', 'description', 'category', 'moscowPriority', 'targetSprint', 'rationale', 'alignmentScore', 'effort', 'impact', 'driftRisk'], additionalProperties: false } },
-              driftWarnings: { type: 'array', items: { type: 'string' } },
-              antiDriftGuards: { type: 'array', items: { type: 'string' } },
-            },
-            required: ['interpretation', 'alignmentAssessment', 'suggestions', 'driftWarnings', 'antiDriftGuards'],
-            additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
       } catch {
         return { interpretation: 'Analysis unavailable', alignmentAssessment: { score: 0, verdict: 'PARTIAL_DRIFT', explanation: 'AI analysis temporarily unavailable' }, suggestions: [], driftWarnings: [], antiDriftGuards: [], generatedAt: new Date().toISOString() };
       }
@@ -1032,28 +935,11 @@ Return JSON: {
 }` },
             { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${SPRINT_SUMMARY}` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'refinement_result', strict: true, schema: {
-            type: 'object',
-            properties: {
-              refinedTitle: { type: 'string' },
-              refinedDescription: { type: 'string' },
-              category: { type: 'string' },
-              moscowPriority: { type: 'string' },
-              priority: { type: 'string' },
-              targetSprint: { type: 'string' },
-              tags: { type: 'array', items: { type: 'string' } },
-              alignmentScore: { type: 'number' },
-              driftRisk: { type: 'string' },
-              refinementNotes: { type: 'string' },
-              originalAnalysis: { type: 'string' },
-            },
-            required: ['refinedTitle', 'refinedDescription', 'category', 'moscowPriority', 'priority', 'targetSprint', 'tags', 'alignmentScore', 'driftRisk', 'refinementNotes', 'originalAnalysis'],
-            additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
       } catch {
         return { refinedTitle: input.title, refinedDescription: input.description || '', category: 'general', moscowPriority: 'should-have', priority: 'medium', targetSprint: '', tags: [], alignmentScore: 50, driftRisk: 'medium', refinementNotes: 'AI refinement unavailable', originalAnalysis: 'Analysis pending', generatedAt: new Date().toISOString() };
       }
@@ -1168,44 +1054,11 @@ Return JSON: {
 }` },
             { role: 'user', content: `Analyze and rebalance these sprints:\n\n${JSON.stringify(input.sprintData, null, 2)}\n\nProject context: ${SPRINT_SUMMARY}` },
           ],
-          response_format: { type: 'json_schema', json_schema: { name: 'rebalancing_result', strict: true, schema: {
-            type: 'object',
-            properties: {
-              overallAssessment: { type: 'string' },
-              entropyScore: { type: 'number' },
-              bottleneckSprints: { type: 'array', items: { type: 'string' } },
-              overloadedSprints: { type: 'array', items: { type: 'string' } },
-              underloadedSprints: { type: 'array', items: { type: 'string' } },
-              suggestions: { type: 'array', items: { type: 'object', properties: {
-                type: { type: 'string' },
-                fromSprintId: { type: 'string' },
-                toSprintId: { type: 'string' },
-                description: { type: 'string' },
-                rationale: { type: 'string' },
-                impact: { type: 'string' },
-                driftRisk: { type: 'string' },
-                scientificBasis: { type: 'string' },
-                estimatedEffort: { type: 'string' },
-              }, required: ['type', 'fromSprintId', 'toSprintId', 'description', 'rationale', 'impact', 'driftRisk', 'scientificBasis', 'estimatedEffort'], additionalProperties: false } },
-              workloadHeatmap: { type: 'array', items: { type: 'object', properties: {
-                sprintId: { type: 'string' },
-                currentLoad: { type: 'number' },
-                suggestedLoad: { type: 'number' },
-                riskLevel: { type: 'string' },
-              }, required: ['sprintId', 'currentLoad', 'suggestedLoad', 'riskLevel'], additionalProperties: false } },
-              velocityProjection: { type: 'object', properties: {
-                currentVelocity: { type: 'number' },
-                projectedVelocity: { type: 'number' },
-                improvementPercent: { type: 'number' },
-              }, required: ['currentVelocity', 'projectedVelocity', 'improvementPercent'], additionalProperties: false },
-            },
-            required: ['overallAssessment', 'entropyScore', 'bottleneckSprints', 'overloadedSprints', 'underloadedSprints', 'suggestions', 'workloadHeatmap', 'velocityProjection'],
-            additionalProperties: false,
-          } } },
+          response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
       } catch {
         return {
           overallAssessment: 'AI rebalancing temporarily unavailable',
@@ -1475,7 +1328,7 @@ Return JSON with this exact structure:
             { role: 'user', content: 'Perform a comprehensive architectural review of all Intent and Socratic engines. Identify consolidation paths, dependencies, risks, and generate a phased migration plan.' }
           ],
         });
-        return JSON.parse((response.choices[0].message.content as string) || '{}');
+        return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
         // Fallback with real data
         return {
@@ -1576,7 +1429,7 @@ Return JSON:
             { role: 'user', content: 'Perform a comprehensive audit of the 22 Intelligence Cell name variants and generate a canonical taxonomy migration plan.' }
           ],
         });
-        return JSON.parse((response.choices[0].message.content as string) || '{}');
+        return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
         return {
           currentState: {
@@ -1680,7 +1533,7 @@ Return JSON:
             { role: 'user', content: 'Design a comprehensive unified Emotional Processing Framework that consolidates all 5 fragmented files into a single module.' }
           ],
         });
-        return JSON.parse((response.choices[0].message.content as string) || '{}');
+        return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
         return {
           currentArchitecture: [
@@ -1777,7 +1630,7 @@ Return JSON:
             { role: 'user', content: 'Perform a comprehensive audit of UI components across both SONA repositories and generate a shared library extraction plan.' }
           ],
         });
-        return JSON.parse((response.choices[0].message.content as string) || '{}');
+        return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
         return {
           duplicatedComponents: [
@@ -1842,7 +1695,7 @@ Return JSON:
             { role: 'user', content: 'Re-evaluate the Autopoietic Self-Governance roadmap, focusing on whether foundational stability (observability, fitness functions) must come first.' }
           ],
         });
-        return JSON.parse((response.choices[0].message.content as string) || '{}');
+        return safeParseLLM(response.choices[0].message.content as string);
       } catch (e) {
         return {
           currentDependencyChain: [
@@ -2006,7 +1859,7 @@ Return as JSON:
           let rfcContent;
           try {
             const raw = response.choices[0].message.content as string;
-            rfcContent = JSON.parse(raw.replace(/```json\n?|```\n?/g, '').trim());
+            rfcContent = safeParseLLM(raw);
           } catch {
             rfcContent = {
               abstract: description,
@@ -2126,7 +1979,7 @@ Return as JSON:
           let rfcContent;
           try {
             const raw = response.choices[0].message.content as string;
-            rfcContent = JSON.parse(raw.replace(/```json\n?|```\n?/g, '').trim());
+            rfcContent = safeParseLLM(raw);
           } catch {
             rfcContent = {
               abstract: input.description,
@@ -2225,7 +2078,7 @@ Analyze and return JSON:
           let analysis;
           try {
             const raw = response.choices[0].message.content as string;
-            analysis = JSON.parse(raw.replace(/```json\n?|```\n?/g, '').trim());
+            analysis = safeParseLLM(raw);
           } catch {
             analysis = null;
           }
@@ -2996,30 +2849,10 @@ Respond in JSON format:
               { role: "system", content: systemPrompt },
               { role: "user", content: `Error text:\n${errorLog.errorText}\n\nContext: ${errorLog.context || "No additional context provided"}\n\nUser-selected sprint: ${errorLog.sprintId || "none"}\nUser-selected task: ${errorLog.taskId || "none"}` },
             ],
-            response_format: {
-              type: "json_schema",
-              json_schema: {
-                name: "error_analysis",
-                strict: true,
-                schema: {
-                  type: "object",
-                  properties: {
-                    rootCause: { type: "string" },
-                    impactAssessment: { type: "string" },
-                    suggestedFix: { type: "string" },
-                    sprintId: { type: ["string", "null"] },
-                    taskId: { type: ["string", "null"] },
-                    confidence: { type: "integer" },
-                    severity: { type: "string", enum: ["critical", "high", "medium", "low"] },
-                  },
-                  required: ["rootCause", "impactAssessment", "suggestedFix", "sprintId", "taskId", "confidence", "severity"],
-                  additionalProperties: false,
-                },
-              },
-            },
+            response_format: { type: 'json_object' },
           });
 
-          const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
+          const analysis = safeParseLLM(response.choices[0].message.content as string);
 
           const fullAnalysis = `## Root Cause Analysis\n${analysis.rootCause}\n\n## Impact Assessment\n${analysis.impactAssessment}`;
 
@@ -3203,52 +3036,10 @@ Documents available: ${docs.length} documents in library
 Provide a thorough gap analysis with actionable prompts to close each gap.`
             }
           ],
-          response_format: {
-            type: "json_schema" as const,
-            json_schema: {
-              name: "gap_analysis",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  overallScore: { type: "integer", description: "Overall version completeness score 0-100" },
-                  summary: { type: "string", description: "Executive summary of the gap analysis" },
-                  dimensions: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        name: { type: "string", description: "Dimension name (Code, Tests, Documentation, Functionality, Deployment)" },
-                        score: { type: "integer", description: "Dimension score 0-100" },
-                        gaps: {
-                          type: "array",
-                          items: {
-                            type: "object",
-                            properties: {
-                              title: { type: "string" },
-                              severity: { type: "string", enum: ["critical", "high", "medium", "low"] },
-                              description: { type: "string" },
-                              affectedSprint: { type: ["string", "null"] },
-                              prompt: { type: "string", description: "Detailed Manus prompt to close this gap" },
-                            },
-                            required: ["title", "severity", "description", "affectedSprint", "prompt"],
-                            additionalProperties: false,
-                          }
-                        }
-                      },
-                      required: ["name", "score", "gaps"],
-                      additionalProperties: false,
-                    }
-                  }
-                },
-                required: ["overallScore", "summary", "dimensions"],
-                additionalProperties: false,
-              },
-            },
-          },
+          response_format: { type: 'json_object' },
         });
 
-            const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
+            const analysis = safeParseLLM(response.choices[0].message.content as string);
             return analysis;
           },
         });

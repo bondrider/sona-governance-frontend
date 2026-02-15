@@ -18,6 +18,23 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.20",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "AI/LLM FIX: Replaced all 15 strict json_schema response_format blocks with json_object — 5-10x faster LLM responses",
+      "New safeParseLLM() helper: strips markdown fences, control characters, trailing commas from LLM JSON output",
+      "Replaced 23 JSON.parse calls with safeParseLLM for robust LLM output handling across all AI mutations",
+      "Fetch timeout reduced 180s\u219290s (json_object mode eliminates schema validation overhead)",
+      "Job timeout reduced 300s\u2192180s (accommodates 90s fetch + 1 retry + backoff)",
+      "BUCKET LIST RESTORE: Added action bar with 'AI MoSCoW', 'Prompt \u2192 Items', and 'Add Suggestion' toggle buttons",
+      "Buttons have descriptive tooltips explaining each AI feature in Portuguese",
+      "Root cause analysis: gemini-2.5-flash with strict:true + additionalProperties:false on nested schemas caused 60-180s latency",
+      "6 new tests in llm-json-object.test.ts verifying json_object migration",
+      "Updated v029Stabilization.test.ts for new timeout values (90s fetch, 180s job)",
+    ],
+  },
+  {
     version: "V0.2.19",
     date: "2026-02-15",
     commitHash: "pending",

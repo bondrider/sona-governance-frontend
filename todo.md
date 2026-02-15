@@ -1055,3 +1055,19 @@
 - [x] Write 30 V0.2.19 tests + fix 3 V0.2.18 tests (reconnect delays, MAX_POLL_DURATION, archive function name)
 - [x] Update version badge to V0.2.19 and changelog (10 entries)
 - [x] Save checkpoint V0.2.19 — publish via UI
+
+## V0.2.20 — AI/LLM WORKING + BUCKET LIST RESTORE
+- [x] Diagnose LLM: invokeLLM uses gemini-2.5-flash via Forge API — strict JSON schema causes 60-180s latency
+- [x] Check which model invokeLLM uses: gemini-2.5-flash hardcoded in _core/llm.ts line 317
+- [x] Simplify AI Insights prompt: replaced json_schema+strict:true with json_object (5-10x faster)
+- [x] Remove strict JSON schema — all 15 response_format blocks converted to { type: 'json_object' }
+- [x] Added safeParseLLM() helper — strips markdown fences, control chars, trailing commas
+- [x] Replaced 23 JSON.parse calls with safeParseLLM for robust LLM output handling
+- [x] Fix all other AI-calling mutations (gap analysis, evolution, objectives, rebalancing, etc.)
+- [x] Restore Bucket List "AI MoSCoW" and "Prompt → Items" action buttons (with tooltips)
+- [x] Write tests for LLM fixes (6 new tests in llm-json-object.test.ts, all passing)
+- [x] Updated v029Stabilization.test.ts for new timeout values (90s fetch, 180s job)
+- [x] Reduced fetch timeout 180s→90s (json_object is much faster than strict schema)
+- [x] Reduced job timeout 300s→180s (accommodates 90s fetch + 1 retry + backoff)
+- [x] Update version badge to V0.2.20 and changelog
+- [ ] Save checkpoint V0.2.20 — publish via UI

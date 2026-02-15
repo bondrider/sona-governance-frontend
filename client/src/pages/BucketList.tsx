@@ -229,6 +229,54 @@ export default function BucketList() {
 
       <main className="flex-1 container py-8 space-y-6">
         {/* ═══════════════════════════════════════════════════════ */}
+        {/* ACTION BAR — AI MoSCoW, Prompt→Items, Add Suggestion  */}
+        {/* ═══════════════════════════════════════════════════════ */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={showMoSCoW ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => { setShowMoSCoW(!showMoSCoW); setShowPromptAnalyzer(false); setShowAddForm(false); }}
+                className={showMoSCoW ? 'bg-red-600 hover:bg-red-500 text-white' : 'border-red-500/30 text-red-400 hover:bg-red-500/10'}
+              >
+                <Wand2 className="w-4 h-4 mr-2" />
+                AI MoSCoW
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>AEGIS-1 analisa o roadmap SSoT e gera sugestões categorizadas por prioridade MoSCoW (Must Have / Should Have / Nice to Have)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={showPromptAnalyzer ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => { setShowPromptAnalyzer(!showPromptAnalyzer); setShowMoSCoW(false); setShowAddForm(false); }}
+                className={showPromptAnalyzer ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'border-purple-500/30 text-purple-400 hover:bg-purple-500/10'}
+              >
+                <MessageSquarePlus className="w-4 h-4 mr-2" />
+                Prompt → Items
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Descreve o que precisas em linguagem natural e o AEGIS-1 gera sugestões alinhadas com o roadmap, com análise de drift e prioridade MoSCoW</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={showAddForm ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => { setShowAddForm(!showAddForm); setShowMoSCoW(false); setShowPromptAnalyzer(false); }}
+                className={showAddForm ? '' : 'border-primary/30 text-primary hover:bg-primary/10'}
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Suggestion
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Adicionar manualmente uma sugestão ao bucket list. Podes depois usar o AI Refine para alinhar com o roadmap.</TooltipContent>
+          </Tooltip>
+        </div>
+
+        {/* ═══════════════════════════════════════════════════════ */}
         {/* AI MoSCoW GENERATOR PANEL                             */}
         {/* ═══════════════════════════════════════════════════════ */}
         {showMoSCoW && (

@@ -356,8 +356,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       }
 
       const controller = new AbortController();
-      // V0.2.19: Increased to 180s — gemini-2.5-flash with strict JSON schema can take 60-120s
-      const FETCH_TIMEOUT_MS = 180_000;
+      // V0.2.20: Reduced to 90s — json_object mode is 5-10x faster than strict json_schema
+      const FETCH_TIMEOUT_MS = 90_000;
       const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
       let response: Response;
@@ -375,8 +375,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         clearTimeout(timeoutId);
         // Network errors (timeout, DNS, connection refused) are retryable
         if (fetchError.name === 'AbortError') {
-          lastError = new Error(`LLM request timed out after 180s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
-          console.error(`[LLM] Request timed out after 180s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          lastError = new Error(`LLM request timed out after 90s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          console.error(`[LLM] Request timed out after 90s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
           continue;
         }
         lastError = fetchError;

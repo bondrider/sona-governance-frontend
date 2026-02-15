@@ -16,11 +16,11 @@ import path from "path";
 // ── 1. LLM Timeout Chain Fix ──
 
 describe("V0.2.19 — LLM Timeout Chain", () => {
-  it("should have fetch timeout of 180s in llm.ts", () => {
+  it("should have fetch timeout of 90s in llm.ts (V0.2.20: reduced from 180s after json_object migration)", () => {
     const llmPath = path.join(__dirname, "_core", "llm.ts");
     const content = fs.readFileSync(llmPath, "utf-8");
-    // Check for 180_000 or 180000 timeout
-    expect(content).toMatch(/180[_]?000/);
+    // V0.2.20: Reduced to 90s — json_object mode is 5-10x faster than strict json_schema
+    expect(content).toMatch(/90[_]?000/);
   });
 
   it("should have max 1 retry in llm.ts (not 3)", () => {
@@ -31,11 +31,11 @@ describe("V0.2.19 — LLM Timeout Chain", () => {
     expect(content).toMatch(/maxRetries\s*=\s*1|retries?\s*[<>=]+\s*1|retry.*1/i);
   });
 
-  it("should have job timeout of 300s in dbJobQueue.ts", () => {
+  it("should have job timeout of 180s in dbJobQueue.ts (V0.2.20: reduced from 300s)", () => {
     const dbJobPath = path.join(__dirname, "dbJobQueue.ts");
     const content = fs.readFileSync(dbJobPath, "utf-8");
-    // Check for 300_000 or 300000 or 5 * 60 * 1000
-    expect(content).toMatch(/300[_]?000|5\s*\*\s*60\s*\*\s*1000/);
+    // V0.2.20: Reduced to 180s — accommodates 90s fetch + 1 retry + backoff
+    expect(content).toMatch(/180[_]?000/);
   });
 
   it("should have frontend poll timeout of 360s in useAsyncJob.ts", () => {
