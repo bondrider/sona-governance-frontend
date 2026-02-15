@@ -91,7 +91,7 @@ function sendEvent(res: Response, event: string, data: any): boolean {
 /**
  * Broadcast an event to all connected SSE clients
  */
-function broadcastEvent(event: string, data: any) {
+export function broadcastEvent(event: string, data: any) {
   const dead: Response[] = [];
 
   clients.forEach((client) => {

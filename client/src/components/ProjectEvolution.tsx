@@ -5,12 +5,13 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { useAsyncJob } from "@/hooks/useAsyncJob";
 import {
   Activity, AlertTriangle, ArrowDown, ArrowRight, ArrowUp,
   Brain, CheckCircle2, Clock, Code2, Loader2, Microscope,
   RefreshCw, Rocket, Shield, Target, TrendingUp, Zap
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback } from "react";
 
 interface EvolutionData {
   evolutionPhase: string;
@@ -62,15 +63,17 @@ const milestoneStatusConfig: Record<string, { icon: typeof CheckCircle2; color: 
 };
 
 export function ProjectEvolution() {
-  const [data, setData] = useState<EvolutionData | null>(null);
+  // Use async job hook instead of direct mutation (avoids proxy 30s timeout)
+  const mutation = trpc.aiInsights.analyzeEvolution.useMutation();
+  const asyncJob = useAsyncJob<EvolutionData>();
 
-  const mutation = trpc.aiInsights.analyzeEvolution.useMutation({
-    onSuccess: (result) => setData(result as EvolutionData),
-  });
+  const handleAnalyze = useCallback(() => {
+    asyncJob.submit(() => mutation.mutateAsync());
+  }, [mutation, asyncJob]);
 
-  const handleAnalyze = () => mutation.mutate();
+  const data = asyncJob.data;
 
-  if (!data && !mutation.isPending) {
+  if (!data && !asyncJob.isLoading && !asyncJob.error) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4">
         <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-purple-600/20 flex items-center justify-center">
@@ -89,12 +92,31 @@ export function ProjectEvolution() {
     );
   }
 
-  if (mutation.isPending) {
+  if (asyncJob.isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-3">
         <Loader2 className="w-10 h-10 text-purple-400 animate-spin" />
         <p className="text-sm text-muted-foreground">AEGIS-1 is analyzing project evolution...</p>
-        <p className="text-xs text-muted-foreground/60">Evaluating maturity, debt, architecture, and trajectory</p>
+        <p className="text-xs text-muted-foreground/60">
+          {asyncJob.progress || 'Evaluating maturity, debt, architecture, and trajectory'}
+        </p>
+        {asyncJob.jobId && (
+          <p className="text-[10px] text-muted-foreground/30 font-mono">Job: {asyncJob.jobId}</p>
+        )}
+      </div>
+    );
+  }
+
+  if (asyncJob.error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 gap-4">
+        <AlertTriangle className="w-10 h-10 text-red-400" />
+        <p className="text-lg font-display font-bold text-red-400">Analysis Failed</p>
+        <p className="text-sm text-muted-foreground max-w-md text-center">{asyncJob.error}</p>
+        <Button onClick={handleAnalyze} className="mt-2">
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Retry
+        </Button>
       </div>
     );
   }
@@ -294,13 +316,13 @@ export function ProjectEvolution() {
 
       {/* Refresh & Timestamp */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Generated: {new Date(data.generatedAt).toLocaleString()}</span>
+        <span>Generated: {data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'N/A'}</span>
         <Button
           variant="ghost"
           size="sm"
           className="text-muted-foreground hover:text-purple-400"
           onClick={handleAnalyze}
-          disabled={mutation.isPending}
+          disabled={asyncJob.isLoading}
         >
           <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
           Re-analyze

@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { useAsyncJob } from "@/hooks/useAsyncJob";
 import {
   AlertTriangle, ArrowRight, Brain, CheckCircle2, Edit2,
   Loader2, Plus, RefreshCw, Target, Trash2, TrendingUp, X, Crosshair
@@ -303,9 +304,14 @@ export function ObjectivesGapAnalysis() {
   const [editDesc, setEditDesc] = useState('');
   const [editCategory, setEditCategory] = useState('technical');
 
-  const mutation = trpc.aiInsights.inferObjectives.useMutation({
-    onSuccess: (result) => setData(result as GapAnalysisData),
-  });
+  const mutation = trpc.aiInsights.inferObjectives.useMutation();
+  const asyncJob = useAsyncJob<GapAnalysisData>();
+
+  // When async job completes, set the data
+  const prevData = asyncJob.data;
+  if (prevData && prevData !== data) {
+    setData(prevData);
+  }
 
   const handleAnalyze = useCallback(() => {
     const existingObjectives = userObjectives.map(o => ({
@@ -314,8 +320,8 @@ export function ObjectivesGapAnalysis() {
       description: o.description,
       category: o.category,
     }));
-    mutation.mutate({ existingObjectives: existingObjectives.length > 0 ? existingObjectives : undefined });
-  }, [userObjectives, mutation]);
+    asyncJob.submit(() => mutation.mutateAsync({ existingObjectives: existingObjectives.length > 0 ? existingObjectives : undefined }));
+  }, [userObjectives, mutation, asyncJob]);
 
   const handleAddObjective = (obj: Objective) => {
     setUserObjectives(prev => [...prev, obj]);
@@ -370,12 +376,17 @@ export function ObjectivesGapAnalysis() {
     );
   }
 
-  if (mutation.isPending) {
+  if (asyncJob.isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-3">
         <Loader2 className="w-10 h-10 text-purple-400 animate-spin" />
         <p className="text-sm text-muted-foreground">AEGIS-1 is inferring objectives and analyzing gaps...</p>
-        <p className="text-xs text-muted-foreground/60">Cross-referencing {userObjectives.length > 0 ? `${userObjectives.length} user objectives with ` : ''}16 sprints and 74 tasks</p>
+        <p className="text-xs text-muted-foreground/60">
+          {asyncJob.progress || `Cross-referencing ${userObjectives.length > 0 ? `${userObjectives.length} user objectives with ` : ''}16 sprints and 74 tasks`}
+        </p>
+        {asyncJob.jobId && (
+          <p className="text-[10px] text-muted-foreground/30 font-mono">Job: {asyncJob.jobId}</p>
+        )}
       </div>
     );
   }
@@ -405,7 +416,7 @@ export function ObjectivesGapAnalysis() {
             size="sm"
             className="border-white/10 hover:bg-white/5"
             onClick={handleAnalyze}
-            disabled={mutation.isPending}
+            disabled={asyncJob.isLoading}
           >
             <RefreshCw className="w-4 h-4 mr-1.5" />
             Re-analyze

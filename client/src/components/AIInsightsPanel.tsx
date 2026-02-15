@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { useAsyncJob } from "@/hooks/useAsyncJob";
 import {
   AlertTriangle, Brain, ChevronDown, ChevronUp, Cpu, Lightbulb,
   Loader2, RefreshCw, Shield, Sparkles, Target, TrendingUp, Zap
@@ -12,7 +13,28 @@ import {
 import { useState, useCallback } from "react";
 import { AITaskIntegration } from "./AITaskIntegration";
 
-const categoryConfig = {
+interface AIInsight {
+  id: string;
+  category: string;
+  severity: string;
+  title: string;
+  analysis: string;
+  recommendation: string;
+  affectedSprints: string[];
+  scientificBasis: string;
+  newTask: { sprintId: string; taskTitle: string; rationale: string };
+}
+
+interface AIInsightsResult {
+  overallAssessment: string;
+  riskScore: number;
+  maturityLevel: string;
+  insights: AIInsight[];
+  nextPriorityActions: string[];
+  generatedAt: string;
+}
+
+const categoryConfig: Record<string, any> = {
   architecture: { icon: Cpu, color: 'text-cyan-400', bgColor: 'bg-cyan-500/10', borderColor: 'border-cyan-500/30', label: 'Architecture' },
   process: { icon: TrendingUp, color: 'text-amber-400', bgColor: 'bg-amber-500/10', borderColor: 'border-amber-500/30', label: 'Process' },
   risk: { icon: AlertTriangle, color: 'text-red-400', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/30', label: 'Risk' },
@@ -20,7 +42,7 @@ const categoryConfig = {
   governance: { icon: Shield, color: 'text-purple-400', bgColor: 'bg-purple-500/10', borderColor: 'border-purple-500/30', label: 'Governance' },
 };
 
-const severityConfig = {
+const severityConfig: Record<string, any> = {
   critical: { label: 'CRITICAL', className: 'bg-red-500/20 text-red-400 border-red-500/40' },
   high: { label: 'HIGH', className: 'bg-orange-500/20 text-orange-400 border-orange-500/40' },
   medium: { label: 'MEDIUM', className: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40' },
@@ -64,14 +86,16 @@ export function AIInsightsPanel() {
   const [focusArea, setFocusArea] = useState<'all' | 'architecture' | 'process' | 'risk' | 'governance'>('all');
   const [expandedInsight, setExpandedInsight] = useState<string | null>(null);
 
+  // Use async job hook instead of direct mutation (avoids proxy 30s timeout)
   const analyzeMutation = trpc.aiInsights.analyze.useMutation();
+  const asyncJob = useAsyncJob<AIInsightsResult>();
 
   const runAnalysis = useCallback(() => {
-    analyzeMutation.mutate({ focusArea });
-  }, [focusArea, analyzeMutation]);
+    asyncJob.submit(() => analyzeMutation.mutateAsync({ focusArea }));
+  }, [focusArea, analyzeMutation, asyncJob]);
 
-  const data = analyzeMutation.data;
-  const isLoading = analyzeMutation.isPending;
+  const data = asyncJob.data;
+  const isLoading = asyncJob.isLoading;
 
   return (
     <div className="space-y-6">
@@ -133,7 +157,7 @@ export function AIInsightsPanel() {
         </div>
       </div>
 
-      {/* Loading State */}
+      {/* Loading State — Enhanced with progress from async job */}
       {isLoading && (
         <div className="glass-panel rounded-xl p-12 text-center">
           <div className="relative w-16 h-16 mx-auto mb-4">
@@ -142,8 +166,13 @@ export function AIInsightsPanel() {
           </div>
           <p className="text-lg font-display font-bold text-foreground">AEGIS-1 is analyzing...</p>
           <p className="text-sm text-muted-foreground mt-2">
-            Applying neuroscience, CAS theory, cybernetics, and 5 more disciplines to your SONA Collective
+            {asyncJob.progress || 'Applying neuroscience, CAS theory, cybernetics, and 5 more disciplines to your SONA Collective'}
           </p>
+          {asyncJob.jobId && (
+            <p className="text-[10px] text-muted-foreground/40 mt-3 font-mono">
+              Job: {asyncJob.jobId}
+            </p>
+          )}
           <div className="flex justify-center gap-2 mt-4">
             {['Neuroscience', 'CAS', 'Cybernetics', 'Game Theory', 'Info Theory'].map(d => (
               <Badge key={d} variant="outline" className="text-[9px] border-primary/20 text-primary/60 animate-pulse">
@@ -174,14 +203,14 @@ export function AIInsightsPanel() {
 
             {/* Insights Count */}
             <div className="glass-panel rounded-xl p-4 text-center flex flex-col justify-center">
-              <div className="text-2xl font-mono font-bold text-primary">{data.insights.length}</div>
+              <div className="text-2xl font-mono font-bold text-primary">{data.insights?.length || 0}</div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-1">Insights Generated</p>
             </div>
 
             {/* New Tasks Proposed */}
             <div className="glass-panel rounded-xl p-4 text-center flex flex-col justify-center">
               <div className="text-2xl font-mono font-bold text-purple-400">
-                {data.insights.filter(i => i.newTask).length}
+                {data.insights?.filter((i: AIInsight) => i.newTask).length || 0}
               </div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-1">New Tasks Proposed</p>
             </div>
@@ -200,12 +229,12 @@ export function AIInsightsPanel() {
           <div className="space-y-4">
             <h3 className="text-lg font-display font-bold flex items-center gap-2">
               <Lightbulb className="w-5 h-5 text-primary" />
-              Strategic Insights ({data.insights.length})
+              Strategic Insights ({data.insights?.length || 0})
             </h3>
 
-            {data.insights.map((insight) => {
-              const cat = categoryConfig[insight.category as keyof typeof categoryConfig] || categoryConfig.architecture;
-              const sev = severityConfig[insight.severity as keyof typeof severityConfig] || severityConfig.info;
+            {(data.insights || []).map((insight: AIInsight) => {
+              const cat = categoryConfig[insight.category] || categoryConfig.architecture;
+              const sev = severityConfig[insight.severity] || severityConfig.info;
               const CatIcon = cat.icon;
               const isExpanded = expandedInsight === insight.id;
 
@@ -227,7 +256,7 @@ export function AIInsightsPanel() {
                             <Badge variant="outline" className={cn("text-[10px]", cat.borderColor, cat.color, cat.bgColor)}>
                               {cat.label}
                             </Badge>
-                            {insight.affectedSprints.map(s => (
+                            {insight.affectedSprints.map((s: string) => (
                               <Badge key={s} variant="outline" className="text-[10px] border-white/10 text-muted-foreground">
                                 {s}
                               </Badge>
@@ -294,7 +323,7 @@ export function AIInsightsPanel() {
           </div>
 
           {/* SSOT Task Integration */}
-          <AITaskIntegration insights={data.insights} />
+          <AITaskIntegration insights={data.insights || []} />
 
           {/* Priority Actions */}
           {data.nextPriorityActions && data.nextPriorityActions.length > 0 && (
@@ -304,7 +333,7 @@ export function AIInsightsPanel() {
                 Next Priority Actions
               </h3>
               <div className="space-y-2">
-                {data.nextPriorityActions.map((action, i) => (
+                {data.nextPriorityActions.map((action: string, i: number) => (
                   <div key={i} className="flex items-start gap-3">
                     <span className="w-6 h-6 rounded-full bg-primary/20 text-primary text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
                       {i + 1}
@@ -318,18 +347,18 @@ export function AIInsightsPanel() {
 
           {/* Timestamp */}
           <div className="text-center text-xs text-muted-foreground">
-            Analysis generated at {new Date(data.generatedAt).toLocaleString()} by AEGIS-1
+            Analysis generated at {data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'N/A'} by AEGIS-1
           </div>
         </>
       )}
 
       {/* Error State */}
-      {analyzeMutation.isError && (
+      {asyncJob.error && !isLoading && (
         <div className="glass-panel rounded-xl p-8 text-center border border-red-500/20">
           <AlertTriangle className="w-10 h-10 text-red-400 mx-auto mb-3" />
           <p className="text-lg font-display font-bold text-red-400">Analysis Failed</p>
           <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
-            {analyzeMutation.error?.message || 'The AI service is temporarily unavailable. This may happen in production due to LLM timeout.'}
+            {asyncJob.error}
           </p>
           <Button
             onClick={runAnalysis}
@@ -343,7 +372,7 @@ export function AIInsightsPanel() {
       )}
 
       {/* Empty State */}
-      {!data && !isLoading && !analyzeMutation.isError && (
+      {!data && !isLoading && !asyncJob.error && (
         <div className="glass-panel rounded-xl p-12 text-center">
           <Brain className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
           <p className="text-lg font-display font-bold text-muted-foreground">No analysis yet</p>

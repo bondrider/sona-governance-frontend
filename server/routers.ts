@@ -27,6 +27,7 @@ import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./sseServer";
 import { seedSprintsToDatabase } from "./seedSprints";
 import * as ghIntegration from "./githubIntegration";
+import { createJob, getJob, getActiveJobs, getQueueStats } from "./asyncJobQueue";
 import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════
@@ -230,7 +231,8 @@ export const appRouter = router({
       }),
 
     analyzeEvolution: publicProcedure.mutation(async () => {
-      try {
+      // ASYNC JOB PATTERN: Return jobId immediately, process LLM in background
+      const jobId = createJob('aiInsights.analyzeEvolution', async () => {
         const response = await invokeLLM({
           messages: [
             { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
@@ -249,18 +251,18 @@ export const appRouter = router({
           } } },
         });
         const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error('Empty');
+        if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
         return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
-      } catch {
-        return { evolutionPhase: 'Analysis unavailable', maturityScore: 0, trajectoryDirection: 'stable', milestones: [], technicalDebt: { score: 0, hotspots: [] }, architecturalHealth: { score: 0, strengths: [], weaknesses: [] }, teamVelocityAssessment: 'Unavailable', sixMonthProjection: 'Unavailable', criticalPathAnalysis: 'Unavailable', innovationIndex: 0, generatedAt: new Date().toISOString() };
-      }
+      });
+      return { jobId, status: 'submitted' as const };
     }),
 
     inferObjectives: publicProcedure
       .input(z.object({ existingObjectives: z.array(z.object({ id: z.string(), title: z.string(), description: z.string(), category: z.string() })).optional() }))
       .mutation(async ({ input }) => {
         const existingCtx = input.existingObjectives?.length ? `\n\nExisting objectives:\n${input.existingObjectives.map(o => `- [${o.category}] ${o.title}: ${o.description}`).join('\n')}` : '';
-        try {
+        // ASYNC JOB PATTERN: Return jobId immediately
+        const jobId = createJob('aiInsights.inferObjectives', async () => {
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
@@ -278,16 +280,20 @@ export const appRouter = router({
             } } },
           });
           const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty');
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
           return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
-        } catch { return { inferredObjectives: [], overallAlignment: 0, misalignedSprints: [], missingObjectives: [], generatedAt: new Date().toISOString() }; }
+        });
+        return { jobId, status: 'submitted' as const };
       }),
 
     analyze: publicProcedure
       .input(z.object({ sprintContext: z.string().optional(), focusArea: z.enum(['all', 'architecture', 'process', 'risk', 'governance']).default('all') }))
       .mutation(async ({ input }) => {
         const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Expert in: Neuroscience & NLP, CAS, Cybernetics, Evolutionary Biology, Game Theory, Information Theory, Prompt Engineering, Agentic AI. Analyze the project and provide 5-7 constructive insights. Return JSON: {"overallAssessment": "string", "riskScore": <0-100>, "maturityLevel": "embryonic|emerging|developing|maturing|mature", "insights": [{"id": "AI-N", "category": "architecture|process|risk|opportunity|governance", "severity": "critical|high|medium|info", "title": "string", "analysis": "string", "recommendation": "string", "affectedSprints": ["S1"], "scientificBasis": "string", "newTask": {"sprintId": "SN", "taskTitle": "string", "rationale": "string"}}], "nextPriorityActions": ["string"]}`;
-        try {
+
+        // ASYNC JOB PATTERN: Return jobId immediately, process LLM in background
+        // This avoids the Manus.space proxy 30s timeout that causes 503 errors
+        const jobId = createJob('aiInsights.analyze', async () => {
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: systemPrompt },
@@ -304,14 +310,14 @@ export const appRouter = router({
             } } },
           });
           const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty');
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
           const parsed = JSON.parse(content) as AIInsightsResult;
           const result = { ...parsed, generatedAt: new Date().toISOString() };
           try { await saveAIInsight({ analysisType: input.focusArea || 'all', healthScore: 100 - parsed.riskScore, riskLevel: parsed.riskScore > 75 ? 'critical' : parsed.riskScore > 50 ? 'high' : parsed.riskScore > 25 ? 'medium' : 'low', insightsCount: parsed.insights.length, newTasksProposed: parsed.insights.filter((i: AIInsight) => i.newTask).length, payload: result }); } catch (e) { console.warn('[AI] Failed to persist:', e); }
           return result;
-        } catch {
-          return { generatedAt: new Date().toISOString(), overallAssessment: 'AI analysis temporarily unavailable.', riskScore: 55, maturityLevel: 'emerging', insights: [], nextPriorityActions: ['Complete S1 Intent Engine unification', 'Resolve 22 inconsistent Intelligence Cell names in S12', 'Establish API contract registry (S8)'] } as AIInsightsResult;
-        }
+        });
+
+        return { jobId, status: 'submitted' as const };
       }),
     analyzeIntegrationImpact: publicProcedure
       .input(z.object({
@@ -339,7 +345,8 @@ ${SPRINT_SUMMARY}
 
 Return JSON with this exact structure.`;
 
-        try {
+        // ASYNC JOB PATTERN: Return jobId immediately
+        const jobId = createJob('aiInsights.analyzeIntegrationImpact', async () => {
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: IMPACT_SYSTEM_PROMPT },
@@ -404,25 +411,10 @@ The Manus prompt MUST:
             } } },
           });
           const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty');
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
           return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
-        } catch {
-          return {
-            alignmentScore: 0,
-            alignmentVerdict: 'PARTIAL_DRIFT',
-            overallAssessment: `Integration impact analysis for "${input.recommendationTitle}" is temporarily unavailable. The recommendation affects sprints ${input.affectedSprints.join(', ')} with ${input.severity} severity.`,
-            impactedSprints: input.affectedSprints.map(s => ({ sprintId: s, impact: 'neutral', explanation: 'Analysis pending', suggestedAction: 'no_change', newTaskTitle: '' })),
-            driftRisks: [{ risk: 'Unanalyzed integration may introduce unexpected drift', severity: 'medium', mitigation: 'Manual review recommended' }],
-            integrationStrategy: 'modify_existing_sprints',
-            extraSprintProposal: { needed: false, title: '', rationale: 'Fallback — no AI analysis available', tasks: [] },
-            manusPrompt: `## Analyze Integration Impact: ${input.recommendationTitle}\n\nContext: ${SPRINT_SUMMARY}\n\n### Recommendation\n${input.recommendationText}\n\n### Task\nAnalyze whether this recommendation should be integrated into existing sprints (${input.affectedSprints.join(', ')}) or requires a new sprint. Ensure no architectural drift is introduced.\n\n### Anti-Drift Guards\n- Check existing implementations before creating new ones\n- Verify no duplications in the codebase\n- Run tests after changes\n- Validate against the SSoT roadmap`,
-            promptTitle: `Integration Impact: ${input.recommendationTitle}`,
-            antiDriftGuards: ['Check existing sprint tasks before adding new ones', 'Verify no duplication with current roadmap'],
-            verificationChecklist: ['Review affected sprints', 'Run existing tests', 'Validate SSoT alignment'],
-            scientificRationale: 'Fallback template — manual analysis recommended',
-            generatedAt: new Date().toISOString(),
-          };
-        }
+        });
+        return { jobId, status: 'submitted' as const };
       }),
   }),
 
@@ -3190,6 +3182,42 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
         const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
         return analysis;
       }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // ASYNC JOBS — Background processing for long-running LLM calls
+  // Solves Manus.space proxy 30s timeout (503 "Service Unavailable")
+  // ═══════════════════════════════════════════════════════
+  jobs: router({
+    /**
+     * Poll for job result. Client calls this every 3s after submitting a job.
+     * Returns job status, result (if completed), or error (if failed).
+     */
+    poll: publicProcedure
+      .input(z.object({ jobId: z.string() }))
+      .query(({ input }) => {
+        const job = getJob(input.jobId);
+        if (!job) {
+          return { status: 'not_found' as const, jobId: input.jobId, result: null, error: 'Job not found or expired' };
+        }
+        return {
+          status: job.status,
+          jobId: job.id,
+          type: job.type,
+          result: job.result,
+          error: job.error,
+          progress: job.progress,
+          createdAt: job.createdAt,
+          startedAt: job.startedAt,
+          completedAt: job.completedAt,
+        };
+      }),
+
+    /** List all active jobs (for monitoring) */
+    list: publicProcedure.query(() => getActiveJobs()),
+
+    /** Queue stats (for monitoring) */
+    stats: publicProcedure.query(() => getQueueStats()),
   }),
 
   // ═══════════════════════════════════════════════════════

@@ -934,4 +934,21 @@
 - [x] Add S10-T26 to sprints.ts + seedSprints.ts (137 total tasks)
 - [x] Update tests for SSE migration (63 tests in 2 files, 0 failures)
 - [x] Update VersionChangelog with V0.2.10 entry
-- [ ] Save checkpoint V0.2.10-α and publish
+- [x] Save checkpoint V0.2.10-α (14226571) — publish via UI
+
+## V0.2.11 — Async Job Queue (Definitive Proxy Timeout Fix)
+- [x] Diagnose root cause: Manus.space proxy 30s timeout kills LLM calls (10-60s) → 503 "Service Unavailable"
+- [x] Design async job pattern: submit → background process → poll/SSE push
+- [x] Implement server/asyncJobQueue.ts — in-memory job queue with TTL, cleanup, SSE broadcast
+- [x] Add jobs router (jobs.poll, jobs.list, jobs.stats) to server/routers.ts
+- [x] Convert aiInsights.analyze to async job pattern (returns jobId immediately)
+- [x] Convert aiInsights.analyzeEvolution to async job pattern
+- [x] Convert aiInsights.inferObjectives to async job pattern
+- [x] Convert aiInsights.analyzeIntegrationImpact to async job pattern
+- [x] Create client/src/hooks/useAsyncJob.ts — React hook for submit + poll + SSE listen
+- [x] Rewrite AIInsightsPanel.tsx to use useAsyncJob (with progress display)
+- [x] Rewrite ProjectEvolution.tsx to use useAsyncJob (with progress display)
+- [x] Rewrite ObjectivesGapAnalysis.tsx to use useAsyncJob (with progress display)
+- [x] Write server/asyncJobQueue.test.ts — 12 tests covering lifecycle, SSE, speed guarantee
+- [x] All 13 tests pass (12 async job + 1 auth), 0 TypeScript errors
+- [ ] Save checkpoint V0.2.11-α — publish via UI
