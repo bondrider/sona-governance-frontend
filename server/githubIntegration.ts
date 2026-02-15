@@ -12,6 +12,8 @@ const REPOS = [
 
 let _cachedToken: string | null = null;
 
+export function getGitHubTokenPublic(): string { return getGitHubToken(); }
+
 function getGitHubToken(): string {
   if (_cachedToken) return _cachedToken;
   // Try ENV first

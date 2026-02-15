@@ -10,6 +10,7 @@ import { PromptMetrics } from "@/components/PromptMetrics";
 import { DynamicHeroText } from "@/components/DynamicHeroText";
 import { Badge } from "@/components/ui/badge";
 import { useSprintData, type Sprint } from "@/hooks/useSprintData";
+import { trpc } from "@/lib/trpc";
 import {
   Zap, Rocket, Layers, Music, Gauge
 } from "lucide-react";
@@ -19,6 +20,7 @@ export default function Home() {
   const [filteredSprints, setFilteredSprints] = useState<Sprint[] | null>(null);
 
   const { sprints, isLoading, getTotalMetrics } = useSprintData();
+  const { data: versionData } = trpc.productVersions.getAll.useQuery(undefined, { staleTime: 60_000, refetchInterval: 120_000 });
 
   const activeSprints = sprints.filter(s => s.status === 'active');
   const metrics = getTotalMetrics();
@@ -88,18 +90,45 @@ export default function Home() {
           <div className="w-10 h-10 rounded-lg bg-cyan-500/15 flex items-center justify-center shrink-0">
             <Music className="w-5 h-5 text-cyan-400" />
           </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-cyan-400">SONA Music</div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-cyan-400">SONA Music</span>
+              {versionData?.sonaMusic && (
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400/80 border border-cyan-500/20">
+                  {versionData.sonaMusic.version}
+                </span>
+              )}
+            </div>
             <div className="text-xs text-muted-foreground truncate">{musicMetrics.totalSprints} sprints · {musicMetrics.totalTasks} tasks · {musicMetrics.overallProgress}%</div>
+            {versionData?.sonaMusic && (
+              <div className="text-[10px] text-muted-foreground/60 font-mono mt-0.5 truncate">
+                {versionData.sonaMusic.commitHash && <span>#{versionData.sonaMusic.commitHash}</span>}
+                {versionData.sonaMusic.date && <span> · {new Date(versionData.sonaMusic.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>}
+                {versionData.sonaMusic.deployStatus && <span> · <span className={versionData.sonaMusic.deployStatus === 'SUCCESS' ? 'text-green-400' : 'text-amber-400'}>{versionData.sonaMusic.deployStatus}</span></span>}
+              </div>
+            )}
           </div>
         </div>
         <div className="glass-panel p-3 rounded-lg flex items-center gap-3 border border-amber-500/20">
           <div className="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center shrink-0">
             <Gauge className="w-5 h-5 text-amber-400" />
           </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-amber-400">SONA Tracker</div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-amber-400">SONA Tracker</span>
+              {versionData?.sonaTracker && (
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400/80 border border-amber-500/20">
+                  {versionData.sonaTracker.version}
+                </span>
+              )}
+            </div>
             <div className="text-xs text-muted-foreground truncate">{trackerMetrics.totalSprints} sprints · {trackerMetrics.totalTasks} tasks · {trackerMetrics.overallProgress}%</div>
+            {versionData?.sonaTracker && (
+              <div className="text-[10px] text-muted-foreground/60 font-mono mt-0.5 truncate">
+                {versionData.sonaTracker.commitHash && <span>#{versionData.sonaTracker.commitHash}</span>}
+                {versionData.sonaTracker.date && <span> · {new Date(versionData.sonaTracker.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>}
+              </div>
+            )}
           </div>
         </div>
       </div>

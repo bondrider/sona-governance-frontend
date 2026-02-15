@@ -1197,3 +1197,13 @@
 - [x] DOC: Anti-Drift Consolidated Work Plan seeded to /documents
 - [x] DOC: V0.2.32 execution report seeded to /documents
 - [x] VERSION: Updated to V0.2.32 in shared/version.ts and VersionChangelog
+
+## Data Model SSOT Audit + Tracker Version Cards + Advisory Validation
+- [x] Full audit of sonamusic data model — schema, 15k+ seeded terms, all classes (123 tables, 760+ keywords, 25 categories, 52 genres, 6691 seed lines)
+- [x] Create SSOT base document for sonamusic data model with Mermaid diagrams (SSOT-DM-001, 10 ER diagrams)
+- [x] Add production version, build, and datetime to project cards on homepage (productVersions.getAll endpoint, GitHub + Railway API)
+- [x] Validate Tracker advisory logic against current documentation — migrated 5 critical endpoints to dynamic getSprintSummary() with 5-min TTL cache
+- [x] Ensure advisory scripts reference /documents and production docs — getDocuments('active') integrated into dynamic context
+- [x] Research validation on GitHub, HuggingFace, web (OntoDrift, Music Ontology, RAG patterns, keytotext, M3 Chips)
+- [x] Push SSOT document to /documents in sandbox and production (SSOT-DM-001 + ADV-VAL-001 created in prod, AI analysis completed)
+- [x] TEST: 15 advisory-context tests passing (SPRINT_SUMMARY validation, dynamic function, critical endpoints, productVersions)

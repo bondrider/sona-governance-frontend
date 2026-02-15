@@ -37,14 +37,61 @@ import { z } from "zod";
 // SSOT SPRINT DATA (server-side mirror for AI analysis)
 // ═══════════════════════════════════════════════════════
 
-const SPRINT_SUMMARY = `SONA Collective Sprint Tracker — 16 sprints across 3 horizons:
-HORIZON 1 (Stabilization): S1 Intent Engine v2, S2 VORA Foundation, S3 VORA Integration
-HORIZON 2 (Consolidation): S4 Socratic Engine Consolidation, S5 Emotional Processing Pipeline, S6 Agent Memory Architecture, S7 Agent Lifecycle Manager, S8 API Contract Registry
-HORIZON 3 (Evolution): S9 Governance Dashboard v2, S10 Collective Observability Platform, S11 IP & Patent Documentation, S12 Canonical Agent Taxonomy, S13 Shared Component Library, S14 Cognitive Architecture Enhancement, S15 Evolutionary Fitness & Governance, S16 Autopoietic Self-Governance
+// Dynamic SPRINT_SUMMARY — built from DB at runtime to prevent stale advisory context
+let _cachedSummary: string | null = null;
+let _summaryTimestamp = 0;
+const SUMMARY_CACHE_MS = 5 * 60 * 1000; // 5 min cache
 
-Key components: 38 autonomous agents, NexusAgent (LLM gateway), VORAEngine (8 dimensions), IntentEngine (being unified), MaestroSquadCoordinator, SharedOntology, SwarmHealingManager.
-Repositories: bondrider/sonamusic (main), bondrider/sona-governance-frontend (governance UI).
-Known issues: 3 parallel Intent Engines, 4 Socratic Engines, 22 inconsistent Intelligence Cell names, duplicated UI components, fragmented emotional processing.`;
+async function getSprintSummary(): Promise<string> {
+  const now = Date.now();
+  if (_cachedSummary && (now - _summaryTimestamp) < SUMMARY_CACHE_MS) return _cachedSummary;
+
+  try {
+    const { sprints: allSprints } = await getFullSprintData();
+    const docs = await getDocuments('active');
+
+    const horizons = {
+      stabilization: allSprints.filter(s => s.horizon === 'stabilization'),
+      consolidation: allSprints.filter(s => s.horizon === 'consolidation'),
+      evolution: allSprints.filter(s => s.horizon === 'evolution'),
+    };
+
+    const totalTasks = allSprints.reduce((acc, s) => acc + s.tasks.length, 0);
+    const completedTasks = allSprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'completed').length, 0);
+    const activeSprints = allSprints.filter(s => s.status === 'active');
+    const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+    const formatHorizon = (name: string, sprints: typeof allSprints) =>
+      `HORIZON ${name === 'stabilization' ? '1 (Stabilization)' : name === 'consolidation' ? '2 (Consolidation)' : '3 (Evolution)'}: ${sprints.map(s => `${s.id} ${s.name} [${s.progress}%${s.status === 'active' ? ' ACTIVE' : s.status === 'completed' ? ' DONE' : ''}]`).join(', ')}`;
+
+    const docSummary = docs.length > 0
+      ? `\n\nActive Documents (${docs.length}): ${docs.slice(0, 10).map(d => `${d.title} [${d.documentType}${d.versionTag ? `, ${d.versionTag}` : ''}]`).join('; ')}`
+      : '';
+
+    _cachedSummary = `SONA Collective Sprint Tracker — ${allSprints.length} sprints across 3 horizons (${overallProgress}% overall, ${completedTasks}/${totalTasks} tasks):
+${formatHorizon('stabilization', horizons.stabilization)}
+${formatHorizon('consolidation', horizons.consolidation)}
+${formatHorizon('evolution', horizons.evolution)}
+
+Active sprints: ${activeSprints.map(s => `${s.id} ${s.name}`).join(', ') || 'None'}
+Product lines: SONA Music (${allSprints.filter(s => s.productLine === 'sona-music').length} sprints), SONA Tracker (${allSprints.filter(s => s.productLine === 'sona-tracker').length} sprints)
+Key components: 38+ autonomous agents, NexusAgent (LLM gateway), VORAEngine (8 dimensions), IntentEngine (unified), MaestroSquadCoordinator, SharedOntology, SwarmHealingManager, KeywordOntology (760+ terms, 25 categories), AdvancedStylePicker, GlobalConfirmBar.
+Repositories: bondrider/sonamusic (main app — Railway), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker — Manus).
+Database: 123 tables, 15k+ seeded terms across keyword ontology, musical genres, cultural fusion, and governance domains.${docSummary}`;
+
+    _summaryTimestamp = now;
+    return _cachedSummary;
+  } catch (e) {
+    // Fallback to static summary if DB is unavailable
+    return `SONA Collective Sprint Tracker — 20 sprints across 3 horizons. Key components: 38+ agents, NexusAgent, VORAEngine, IntentEngine, KeywordOntology (760+ terms). Repositories: bondrider/sonamusic, sona-sprint-tracker.`;
+  }
+}
+
+// Keep backward compatibility — synchronous fallback for non-async contexts
+const SPRINT_SUMMARY = `SONA Collective Sprint Tracker — 20 sprints across 3 horizons (dynamic context loaded at runtime).
+Key components: 38+ autonomous agents, NexusAgent (LLM gateway), VORAEngine (8 dimensions), IntentEngine (unified), MaestroSquadCoordinator, SharedOntology, SwarmHealingManager, KeywordOntology (760+ terms, 25 categories).
+Repositories: bondrider/sonamusic (main app — Railway), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker — Manus).
+Database: 123 tables, 15k+ seeded terms across keyword ontology, musical genres, cultural fusion, and governance domains.`;
 
 // ═══════════════════════════════════════════════════════
 // V0.2.20: Sanitize LLM JSON output (json_object mode may
@@ -268,7 +315,7 @@ export const appRouter = router({
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory"}` },
-              { role: 'user', content: `Analyze sprint ${input.sprintId} — ${input.sprintName}:\nFocus: ${input.sprintFocus}\nHorizon: ${input.sprintHorizon}\nProgress: ${input.sprintProgress}% (${input.completedCount}/${input.taskCount} tasks, ${input.blockedCount} blocked)\n\nContext: ${SPRINT_SUMMARY}` },
+              { role: 'user', content: `Analyze sprint ${input.sprintId} — ${input.sprintName}:\nFocus: ${input.sprintFocus}\nHorizon: ${input.sprintHorizon}\nProgress: ${input.sprintProgress}% (${input.completedCount}/${input.taskCount} tasks, ${input.blockedCount} blocked)\n\nContext: ${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
           });
@@ -290,7 +337,7 @@ export const appRouter = router({
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
-              { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${SPRINT_SUMMARY}` },
+              { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
           });
@@ -315,7 +362,7 @@ export const appRouter = router({
             const response = await invokeLLM({
               messages: [
                 { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
-                { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${SPRINT_SUMMARY}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
+                { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${await getSprintSummary()}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
               ],
               response_format: { type: 'json_object' },
             });
@@ -341,7 +388,7 @@ export const appRouter = router({
             const response = await invokeLLM({
               messages: [
                 { role: 'system', content: systemPrompt },
-                { role: 'user', content: `${SPRINT_SUMMARY}\n\n${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}\n\nFocus area: ${input.focusArea}` },
+                { role: 'user', content: `${await getSprintSummary()}\n\n${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}\n\nFocus area: ${input.focusArea}` },
               ],
               response_format: { type: 'json_object' },
             });
@@ -526,7 +573,7 @@ The Manus prompt MUST:
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: `You are AEGIS-1. Analyze a project document and provide a summary and relevance assessment. Return JSON: {"summary": "string", "relevance": "critical|high|medium|low", "relatedSprints": ["SN"], "keyInsights": ["string"], "actionItems": ["string"], "isOutdated": false, "outdatedReason": "string or null"}` },
-              { role: 'user', content: `Analyze this document:\nTitle: ${input.title}\nType: ${input.documentType}\nDescription: ${input.description}\n\nContext: ${SPRINT_SUMMARY}` },
+              { role: 'user', content: `Analyze this document:\nTitle: ${input.title}\nType: ${input.documentType}\nDescription: ${input.description}\n\nContext: ${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
           });
@@ -2411,6 +2458,122 @@ Analyze and return JSON:
   // ═══════════════════════════════════════════════════════
   // DEPLOYMENT HISTORY (Railway + GitHub)
   // ═══════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════
+  // PRODUCT VERSION INFO — Live version from GitHub repos
+  // ═══════════════════════════════════════════════════════
+  productVersions: router({
+    getAll: publicProcedure.query(async () => {
+      const token = ghIntegration.getGitHubTokenPublic();
+      if (!token) return { sonaMusic: null, sonaTracker: null, error: 'GITHUB_TOKEN not configured' };
+
+      async function fetchVersionFile(owner: string, repo: string, path: string): Promise<string | null> {
+        try {
+          const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json' },
+          });
+          if (!res.ok) { console.error(`[ProductVersions] fetchVersionFile ${owner}/${repo}/${path} failed: ${res.status} ${res.statusText}`); return null; }
+          const data = await res.json() as any;
+          const content = Buffer.from(data.content, 'base64').toString('utf-8');
+          console.log(`[ProductVersions] fetchVersionFile ${owner}/${repo}/${path}: ${content.substring(0, 100)}...`);
+          return content;
+        } catch (e) { console.error(`[ProductVersions] fetchVersionFile error:`, e); return null; }
+      }
+
+      async function fetchLatestCommit(owner: string, repo: string): Promise<{ hash: string; message: string; date: string } | null> {
+        try {
+          const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`, {
+            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json' },
+          });
+          if (!res.ok) { console.error(`[ProductVersions] fetchLatestCommit ${owner}/${repo} failed: ${res.status}`); return null; }
+          const commits = await res.json() as any[];
+          console.log(`[ProductVersions] fetchLatestCommit ${owner}/${repo}: ${commits.length} commits`);
+          if (!commits.length) return null;
+          return {
+            hash: commits[0].sha.substring(0, 7),
+            message: commits[0].commit.message.split('\n')[0],
+            date: commits[0].commit.committer.date,
+          };
+        } catch { return null; }
+      }
+
+      async function fetchLatestDeployment(): Promise<{ status: string; createdAt: string; commitHash: string } | null> {
+        const railwayToken = process.env.RAILWAY_API_TOKEN;
+        if (!railwayToken) return null;
+        try {
+          const query = `query { deployments(first: 1, input: { projectId: "18c4afd0-0a5f-43e6-b2a6-08df951f2a1b", serviceId: "4fa79b48-59ab-4dbe-8d29-a8ef10d6989c", environmentId: "70cc8235-4491-45be-8165-da40b98421ca" }) { edges { node { status createdAt meta } } } }`;
+          const res = await fetch('https://backboard.railway.app/graphql/v2', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${railwayToken}` },
+            body: JSON.stringify({ query }),
+          });
+          const data = await res.json() as any;
+          const node = data?.data?.deployments?.edges?.[0]?.node;
+          if (!node) return null;
+          return { status: node.status, createdAt: node.createdAt, commitHash: node.meta?.commitHash?.substring(0, 7) || '' };
+        } catch { return null; }
+      }
+
+      const [musicVersion, trackerVersion, musicCommit, trackerCommit, musicDeployment] = await Promise.all([
+        fetchVersionFile('bondrider', 'sonamusic', 'shared/version.ts'),
+        fetchVersionFile('bondrider', 'sona-sprint-tracker', 'shared/version.ts'),
+        fetchLatestCommit('bondrider', 'sonamusic'),
+        fetchLatestCommit('bondrider', 'sona-sprint-tracker'),
+        fetchLatestDeployment(),
+      ]);
+
+      // Parse SONA Music version from shared/version.ts
+      let sonaMusic = { version: 'unknown', stage: 'alpha', date: '', commitHash: '', deployStatus: '', deployDate: '' };
+      if (musicVersion) {
+        const patchMatch = musicVersion.match(/patch:\s*(\d+)/);
+        const stageMatch = musicVersion.match(/stage:\s*'(\w+)'/);
+        const dateMatch = musicVersion.match(/date:\s*'([^']+)'/);
+        const hashMatch = musicVersion.match(/commitHash:\s*'([^']+)'/);
+        sonaMusic.version = `v0.2.${patchMatch?.[1] || '?'}-${stageMatch?.[1] || 'alpha'}`;
+        sonaMusic.stage = stageMatch?.[1] || 'alpha';
+        sonaMusic.date = dateMatch?.[1] || '';
+        sonaMusic.commitHash = musicCommit?.hash || hashMatch?.[1] || '';
+      }
+      if (musicCommit) {
+        sonaMusic.date = musicCommit.date;
+        sonaMusic.commitHash = musicCommit.hash;
+      }
+      if (musicDeployment) {
+        sonaMusic.deployStatus = musicDeployment.status;
+        sonaMusic.deployDate = musicDeployment.createdAt;
+      }
+
+      // Parse SONA Tracker version — use local file as SSOT (this IS the tracker)
+      let sonaTracker = { version: 'unknown', date: '', commitHash: '' };
+      if (trackerVersion) {
+        const versionMatch = trackerVersion.match(/TRACKER_VERSION\s*=\s*"([^"]+)"/);
+        const dateMatch = trackerVersion.match(/TRACKER_VERSION_DATE\s*=\s*"([^"]+)"/);
+        sonaTracker.version = versionMatch?.[1] || 'unknown';
+        sonaTracker.date = dateMatch?.[1] || '';
+      }
+      // Fallback: use local shared/version.ts since this IS the tracker
+      if (sonaTracker.version === 'unknown') {
+        try {
+          const localVersion = await import('../shared/version.js');
+          sonaTracker.version = (localVersion as any).TRACKER_VERSION || 'unknown';
+          sonaTracker.date = (localVersion as any).TRACKER_VERSION_DATE || '';
+        } catch {
+          // Use hardcoded fallback from build
+          sonaTracker.version = 'V0.2.32';
+        }
+      }
+      if (trackerCommit) {
+        sonaTracker.date = trackerCommit.date;
+        sonaTracker.commitHash = trackerCommit.hash;
+      }
+
+      return {
+        sonaMusic,
+        sonaTracker,
+        fetchedAt: new Date().toISOString(),
+      };
+    }),
+  }),
+
   deploymentHistory: router({
     list: protectedProcedure
       .input(z.object({
