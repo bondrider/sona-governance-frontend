@@ -1,7 +1,10 @@
 /**
- * useRealtimeNotifications — Listen for WebSocket notification events
+ * useRealtimeNotifications — Listen for SSE notification events
  *
- * Connects to the existing /ws endpoint and listens for `notification` messages.
+ * V0.2.10: Switched from WebSocket to SSE (Server-Sent Events) for
+ * production compatibility. Uses the shared /api/sse endpoint.
+ *
+ * Listens for `notification` events from the SSE stream.
  * Shows toast notifications for comments and task status changes.
  * Maintains a notification history (last 50 items) for the NotificationBell UI.
  *
@@ -33,7 +36,7 @@ const MAX_HISTORY = 50;
 export function useRealtimeNotifications() {
   const [notifications, setNotifications] = useState<RealtimeNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const wsRef = useRef<WebSocket | null>(null);
+  const esRef = useRef<EventSource | null>(null);
   const mountedRef = useRef(true);
   const utils = trpc.useUtils();
 
@@ -95,63 +98,59 @@ export function useRealtimeNotifications() {
   useEffect(() => {
     mountedRef.current = true;
 
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    // CRITICAL: Use /api/ws — Manus proxy only forwards /api/* to Node.js server
-    const wsUrl = `${protocol}//${window.location.host}/api/ws`;
-
     try {
-      const ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
+      // SSE endpoint — uses standard HTTP, works through all proxies
+      const sseUrl = `${window.location.origin}/api/sse`;
+      const es = new EventSource(sseUrl);
+      esRef.current = es;
 
-      ws.onmessage = (event) => {
+      // Listen specifically for notification events
+      es.addEventListener("notification", (event) => {
         if (!mountedRef.current) return;
         try {
-          const msg = JSON.parse(event.data);
-          if (msg.type === 'notification' && msg.data) {
+          const data = JSON.parse(event.data);
+          if (data && data.type && data.payload) {
             const notif: RealtimeNotification = {
-              id: `${msg.data.type}-${msg.data.payload.timestamp}-${Math.random().toString(36).slice(2, 8)}`,
-              type: msg.data.type,
-              payload: msg.data.payload,
+              id: `${data.type}-${data.payload.timestamp}-${Math.random().toString(36).slice(2, 8)}`,
+              type: data.type,
+              payload: data.payload,
               read: false,
             };
             addNotification(notif);
             showToast(notif);
 
             // Invalidate relevant tRPC queries for live UI updates
-            if (msg.data.type === 'comment-created' || msg.data.type === 'comment-deleted') {
-              if (msg.data.payload.taskId && msg.data.payload.sprintId) {
+            if (data.type === 'comment-created' || data.type === 'comment-deleted') {
+              if (data.payload.taskId && data.payload.sprintId) {
                 utils.comments.getByTask.invalidate({
-                  taskId: msg.data.payload.taskId,
-                  sprintId: msg.data.payload.sprintId,
+                  taskId: data.payload.taskId,
+                  sprintId: data.payload.sprintId,
                 });
               }
-              if (msg.data.payload.sprintId) {
-                utils.comments.getCountsBySprint.invalidate({ sprintId: msg.data.payload.sprintId });
+              if (data.payload.sprintId) {
+                utils.comments.getCountsBySprint.invalidate({ sprintId: data.payload.sprintId });
               }
               utils.comments.getRecent.invalidate();
             }
           }
         } catch {
-          // Ignore non-notification messages (e.g., agent-health)
+          // Ignore malformed events
         }
-      };
+      });
 
-      ws.onerror = () => {
-        // Silent — notifications are best-effort
-      };
-
-      ws.onclose = () => {
-        wsRef.current = null;
+      es.onerror = () => {
+        // EventSource auto-reconnects — notifications are best-effort
+        // No action needed; the browser handles reconnection
       };
     } catch {
-      // WebSocket not available — notifications won't work but app continues
+      // SSE not available — notifications won't work but app continues
     }
 
     return () => {
       mountedRef.current = false;
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
+      if (esRef.current) {
+        esRef.current.close();
+        esRef.current = null;
       }
     };
   }, [addNotification, showToast, utils]);

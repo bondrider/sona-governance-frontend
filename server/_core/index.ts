@@ -9,6 +9,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { initDailyCron } from "../dailyCron";
 import { initWebSocketServer } from "../wsServer";
+import { initSseServer } from "../sseServer";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -45,6 +46,8 @@ async function startServer() {
       createContext,
     })
   );
+  // Initialize SSE server BEFORE Vite middleware (so /api/sse is not intercepted)
+  initSseServer(app);
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
@@ -59,7 +62,7 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  // Initialize WebSocket server AFTER Vite setup.
+  // Initialize WebSocket server AFTER Vite setup (dev fallback + legacy support).
   // Use noServer mode + manual upgrade routing to avoid conflicts with Vite HMR WebSocket.
   initWebSocketServer(server);
 

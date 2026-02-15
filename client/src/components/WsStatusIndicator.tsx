@@ -1,17 +1,20 @@
 /**
- * WsStatusIndicator — Real-time WebSocket connection status indicator.
+ * ConnectionStatusIndicator — Real-time connection status indicator.
  *
- * V0.2.8: Added stability improvements:
- * - 3-second grace period before showing "disconnected" (prevents flicker)
- * - Debounced state transitions (ignores rapid connect/disconnect cycles)
- * - Visual state only changes after stable period
+ * V0.2.10: Switched from WebSocket to SSE (Server-Sent Events) for
+ * production compatibility. SSE uses standard HTTP and works through
+ * ALL reverse proxies (Cloudflare, Nginx, Manus.space).
+ *
+ * The browser's EventSource API provides:
+ *   - Automatic reconnection with exponential backoff
+ *   - Last-Event-ID for resuming streams
+ *   - No special proxy configuration needed
  *
  * Shows a small coloured dot with tooltip:
- *   - Green pulsing dot = connected
- *   - Red dot = disconnected (after 3s grace)
- *   - Yellow pulsing dot = reconnecting (during grace period)
+ *   - Green pulsing dot = connected (SSE stream active)
+ *   - Red dot = disconnected (after grace period)
+ *   - Yellow pulsing dot = reconnecting
  *
- * Sprint: ST4 — Collaboration & Notifications
  * Sprint: S10 — Quality, Observability & Hardening
  */
 
@@ -19,22 +22,23 @@ import { useEffect, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Wifi, WifiOff } from "lucide-react";
 
-type WsStatus = "connected" | "disconnected" | "reconnecting";
+type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
 
 /** Grace period before showing disconnected (ms) */
-const DISCONNECT_GRACE_MS = 4000;
+const DISCONNECT_GRACE_MS = 5000;
 /** Minimum time in connected state before we trust it (ms) */
-const CONNECT_STABLE_MS = 1500;
+const CONNECT_STABLE_MS = 2000;
+/** Max time without any event before we consider connection stale (ms) */
+const STALE_TIMEOUT_MS = 45_000;
 
 export function WsStatusIndicator() {
-  const [displayStatus, setDisplayStatus] = useState<WsStatus>("reconnecting");
-  const wsRef = useRef<WebSocket | null>(null);
+  const [displayStatus, setDisplayStatus] = useState<ConnectionStatus>("reconnecting");
+  const eventSourceRef = useRef<EventSource | null>(null);
   const mountedRef = useRef(true);
-  const retryRef = useRef(0);
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const graceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stableTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const realStatusRef = useRef<WsStatus>("reconnecting");
+  const staleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realStatusRef = useRef<ConnectionStatus>("reconnecting");
   const wasEverConnectedRef = useRef(false);
 
   useEffect(() => {
@@ -54,20 +58,23 @@ export function WsStatusIndicator() {
       }
     }
 
-    /**
-     * Transition to a new display status with stability logic:
-     * - "connected": only show after CONNECT_STABLE_MS of real connection
-     * - "disconnected": only show after DISCONNECT_GRACE_MS
-     * - "reconnecting": show immediately when transitioning from connected
-     */
-    function transitionTo(newStatus: WsStatus) {
+    function resetStaleTimer() {
+      if (staleTimerRef.current) clearTimeout(staleTimerRef.current);
+      staleTimerRef.current = setTimeout(() => {
+        if (!mountedRef.current) return;
+        // No events received for STALE_TIMEOUT_MS — connection may be dead
+        if (realStatusRef.current === "connected") {
+          transitionTo("reconnecting");
+        }
+      }, STALE_TIMEOUT_MS);
+    }
+
+    function transitionTo(newStatus: ConnectionStatus) {
       if (!mountedRef.current) return;
       realStatusRef.current = newStatus;
 
       if (newStatus === "connected") {
-        // Cancel any pending disconnect grace
         clearGraceTimer();
-        // Wait for stable connection before showing green
         clearStableTimer();
         stableTimerRef.current = setTimeout(() => {
           if (!mountedRef.current) return;
@@ -78,7 +85,6 @@ export function WsStatusIndicator() {
         }, CONNECT_STABLE_MS);
       } else if (newStatus === "disconnected") {
         clearStableTimer();
-        // If we were showing connected, start grace period (show yellow first)
         if (wasEverConnectedRef.current) {
           setDisplayStatus("reconnecting");
           clearGraceTimer();
@@ -89,67 +95,84 @@ export function WsStatusIndicator() {
             }
           }, DISCONNECT_GRACE_MS);
         } else {
-          // Never connected — show reconnecting
           setDisplayStatus("reconnecting");
         }
       } else {
-        // reconnecting
         clearStableTimer();
         if (!wasEverConnectedRef.current) {
           setDisplayStatus("reconnecting");
         }
-        // If was connected, grace timer handles the transition
       }
     }
 
     function connect() {
       if (!mountedRef.current) return;
 
-      // CRITICAL: Use /api/ws path — Manus proxy only forwards /api/* to Node.js
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/api/ws`;
+      // Close existing connection if any
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
+      }
 
       transitionTo("reconnecting");
 
       try {
-        const ws = new WebSocket(wsUrl);
-        wsRef.current = ws;
+        // SSE endpoint — uses standard HTTP, works through all proxies
+        const sseUrl = `${window.location.origin}/api/sse`;
+        const es = new EventSource(sseUrl);
+        eventSourceRef.current = es;
 
-        ws.onopen = () => {
+        es.onopen = () => {
           if (!mountedRef.current) return;
           transitionTo("connected");
-          retryRef.current = 0;
+          resetStaleTimer();
         };
 
-        ws.onclose = () => {
+        // Listen for specific event types
+        es.addEventListener("connected", () => {
           if (!mountedRef.current) return;
-          wsRef.current = null;
-          transitionTo("disconnected");
+          transitionTo("connected");
+          resetStaleTimer();
+        });
 
-          // Auto-reconnect with exponential backoff (max 60s, start 5s)
-          // Higher ceiling reduces server load when WS proxy is unavailable (production)
-          const delay = Math.min(5000 * Math.pow(1.5, retryRef.current), 60000);
-          retryRef.current++;
-          retryTimerRef.current = setTimeout(() => {
-            if (mountedRef.current) {
-              connect();
-            }
-          }, delay);
-        };
+        es.addEventListener("agent-health", () => {
+          if (!mountedRef.current) return;
+          // Any event confirms connection is alive
+          if (realStatusRef.current !== "connected") {
+            transitionTo("connected");
+          }
+          resetStaleTimer();
+        });
 
-        ws.onerror = () => {
-          // onclose will fire after onerror — no action needed here
-        };
-
-        // Keep-alive: listen for any message to confirm connection is alive
-        ws.onmessage = () => {
+        es.addEventListener("notification", () => {
           if (!mountedRef.current) return;
           if (realStatusRef.current !== "connected") {
             transitionTo("connected");
           }
+          resetStaleTimer();
+        });
+
+        es.onerror = () => {
+          if (!mountedRef.current) return;
+          // EventSource auto-reconnects — show reconnecting state
+          // readyState: 0=CONNECTING, 1=OPEN, 2=CLOSED
+          if (es.readyState === EventSource.CLOSED) {
+            transitionTo("disconnected");
+            // EventSource won't auto-reconnect if CLOSED — reconnect manually
+            setTimeout(() => {
+              if (mountedRef.current) connect();
+            }, 10_000);
+          } else {
+            // CONNECTING state — EventSource is auto-reconnecting
+            transitionTo("reconnecting");
+          }
         };
       } catch {
         transitionTo("disconnected");
+        // Retry after delay
+        setTimeout(() => {
+          if (mountedRef.current) connect();
+        }, 10_000);
       }
     }
 
@@ -159,10 +182,10 @@ export function WsStatusIndicator() {
       mountedRef.current = false;
       clearGraceTimer();
       clearStableTimer();
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
+      if (staleTimerRef.current) clearTimeout(staleTimerRef.current);
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
       }
     };
   }, []);
@@ -171,21 +194,21 @@ export function WsStatusIndicator() {
     connected: {
       dot: "bg-emerald-400",
       pulse: true,
-      label: "WebSocket connected — real-time updates active",
+      label: "Connected — real-time updates active (SSE)",
       icon: Wifi,
       iconColor: "text-emerald-400",
     },
     disconnected: {
       dot: "bg-red-500",
       pulse: false,
-      label: "WebSocket disconnected — reconnecting...",
+      label: "Disconnected — reconnecting...",
       icon: WifiOff,
       iconColor: "text-red-400",
     },
     reconnecting: {
       dot: "bg-amber-400",
       pulse: true,
-      label: "WebSocket reconnecting...",
+      label: "Reconnecting...",
       icon: Wifi,
       iconColor: "text-amber-400",
     },

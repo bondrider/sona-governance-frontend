@@ -24,7 +24,7 @@ import {
   createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, deleteErrorLog, clearAllErrorLogs, getErrorLogStats,
 } from "./db";
 import { generateReport, type ReportType } from "./reportGenerator";
-import { broadcastNotification } from "./wsServer";
+import { broadcastNotification } from "./sseServer";
 import { seedSprintsToDatabase } from "./seedSprints";
 import * as ghIntegration from "./githubIntegration";
 import { z } from "zod";

@@ -922,3 +922,16 @@
 - [x] Add clearAll backend procedure (server/routers.ts + server/db.ts)
 - [x] Add confirmation dialog before clearing all errors
 - [x] Save checkpoint (a264005b) — publish via UI
+
+## V0.2.10 — WebSocket → SSE Migration (Production Proxy Compatibility)
+- [x] Research WebSocket issues on Manus.space/Cloudflare proxy hosting (Cloudflare 1200 error, WS upgrade blocked)
+- [x] Diagnose exact WS failure pattern from error logs (3 LLM 503s, WS 500 on upgrade)
+- [x] Implement SSE server endpoint (/api/sse) with heartbeat keepalive (30s interval)
+- [x] Migrate WsStatusIndicator to use SSE EventSource
+- [x] Migrate useAgentWebSocket to use SSE + tRPC polling fallback
+- [x] Migrate useRealtimeNotifications to use SSE
+- [x] Update broadcastNotification to use SSE instead of WebSocket
+- [x] Add S10-T26 to sprints.ts + seedSprints.ts (137 total tasks)
+- [x] Update tests for SSE migration (63 tests in 2 files, 0 failures)
+- [x] Update VersionChangelog with V0.2.10 entry
+- [ ] Save checkpoint V0.2.10-α and publish

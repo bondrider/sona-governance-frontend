@@ -41,9 +41,9 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
       expect(content).toContain("JSON.stringify");
     });
 
-    it("routers.ts imports broadcastNotification from wsServer", () => {
+    it("routers.ts imports broadcastNotification from sseServer", () => {
       const content = fs.readFileSync(path.join(ROOT, "server/routers.ts"), "utf-8");
-      expect(content).toContain("import { broadcastNotification } from \"./wsServer\"");
+      expect(content).toContain("import { broadcastNotification } from \"./sseServer\"");
     });
 
     it("comments.create mutation broadcasts notification", () => {
@@ -89,12 +89,14 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
       expect(content).toContain("export interface RealtimeNotification");
     });
 
-    it("hook listens for 'notification' type WebSocket messages", () => {
+    it("hook listens for 'notification' type SSE events", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/hooks/useRealtimeNotifications.ts"),
         "utf-8"
       );
-      expect(content).toContain("msg.type === 'notification'");
+      // V0.2.10: migrated from WebSocket to SSE — uses addEventListener("notification", ...)
+      expect(content).toContain("addEventListener");
+      expect(content).toContain("notification");
     });
 
     it("hook shows toast notifications via sonner", () => {
@@ -304,12 +306,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("AppLayout shows V0.2.9-α badge", () => {
+    it("AppLayout shows V0.2.10-α badge", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.9-α");
+      expect(content).toContain("V0.2.10-α");
     });
   });
 });

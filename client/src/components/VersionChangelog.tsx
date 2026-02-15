@@ -18,9 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.9-α",
+    version: "V0.2.10-α",
     date: "2026-02-15",
     commitHash: "pending",
+    changes: [
+      "WebSocket replaced with SSE (Server-Sent Events) for production proxy compatibility (S10-T26)",
+      "SSE endpoint /api/sse: heartbeat keepalive, auto-reconnection, works through Cloudflare/Manus proxy",
+      "Agent health, notifications, and status indicator all migrated from WebSocket to SSE",
+      "WS indicator now shows stable green via SSE EventSource (no more flickering)",
+      "Sprint data: 20 sprints, 137 tasks across 3 horizons",
+    ],
+  },
+  {
+    version: "V0.2.9-α",
+    date: "2026-02-15",
+    commitHash: "898628ac",
     changes: [
       "AI Engine: server-side LLM retry with exponential backoff (2s→4s→8s + jitter) — fixes 503 failures",
       "Error Log: Clear All button with confirmation dialog (bulk delete)",

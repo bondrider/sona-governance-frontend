@@ -310,41 +310,36 @@ describe("gapAnalysis", () => {
   });
 });
 
-// ─── WebSocket Path Tests ──────────────────────────────────────────────
-describe("WebSocket configuration", () => {
-  it("wsServer.ts uses /api/ws path (not /ws)", () => {
-    const wsServerPath = path.join(__dirname, "wsServer.ts");
-    const content = fs.readFileSync(wsServerPath, "utf-8");
-
-    // Must contain /api/ws
-    expect(content).toContain("/api/ws");
-
-    // Should NOT have bare /ws as the path (but /api/ws is fine)
-    const pathMatches = content.match(/path:\s*["']([^"']+)["']/);
-    if (pathMatches) {
-      expect(pathMatches[1]).toBe("/api/ws");
-    }
+// ─── SSE Migration Tests (V0.2.10 — replaced WebSocket with SSE) ─────────────
+describe("SSE configuration (V0.2.10)", () => {
+  it("sseServer.ts exists and exports broadcastNotification", () => {
+    const ssePath = path.join(__dirname, "sseServer.ts");
+    const content = fs.readFileSync(ssePath, "utf-8");
+    expect(content).toContain("export function broadcastNotification");
+    expect(content).toContain("/api/sse");
   });
 
-  it("WsStatusIndicator uses /api/ws path", () => {
-    const wsIndicatorPath = path.join(__dirname, "../client/src/components/WsStatusIndicator.tsx");
-    const content = fs.readFileSync(wsIndicatorPath, "utf-8");
-    expect(content).toContain("/api/ws");
+  it("WsStatusIndicator uses SSE EventSource (not WebSocket)", () => {
+    const indicatorPath = path.join(__dirname, "../client/src/components/WsStatusIndicator.tsx");
+    const content = fs.readFileSync(indicatorPath, "utf-8");
+    expect(content).toContain("EventSource");
+    expect(content).toContain("/api/sse");
   });
 
-  it("useAgentWebSocket uses /api/ws path", () => {
+  it("useAgentWebSocket uses SSE EventSource (not WebSocket)", () => {
     const hookPath = path.join(__dirname, "../client/src/hooks/useAgentWebSocket.ts");
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain("/api/ws");
+    expect(content).toContain("EventSource");
+    expect(content).toContain("/api/sse");
   });
 });
 
 // ─── AppLayout Tests ───────────────────────────────────────────────────
 describe("AppLayout V0.2.6 features", () => {
-  it("displays V0.2.9-α version badge", () => {
+  it("displays V0.2.10-α version badge", () => {
     const layoutPath = path.join(__dirname, "../client/src/components/AppLayout.tsx");
     const content = fs.readFileSync(layoutPath, "utf-8");
-    expect(content).toContain("V0.2.9-α");
+    expect(content).toContain("V0.2.10-α");
   });
 
   it("includes Error Log in navigation", () => {
@@ -390,14 +385,14 @@ describe("Global error capture system", () => {
 
 // ─── Sprint Data Validation ────────────────────────────────────────────
 describe("Sprint data V0.2.6 updates", () => {
-  it("has 136 total tasks across 20 sprints", () => {
+  it("has 137 total tasks across 20 sprints", () => {
     const sprintsPath = path.join(__dirname, "../client/src/lib/sprints.ts");
     const content = fs.readFileSync(sprintsPath, "utf-8");
 
     // Count task IDs (pattern: id: 'SX-TY' or id: 'STX-TY')
     const taskMatches = content.match(/id:\s*'S[^']*-T\d+'/g);
     expect(taskMatches).not.toBeNull();
-    expect(taskMatches!.length).toBe(136);
+    expect(taskMatches!.length).toBe(137);
 
     // Count sprint IDs
     const sprintMatches = content.match(/^\s*id:\s*'S(?:T?\d+)'\s*,\s*$/gm);
@@ -436,7 +431,7 @@ describe("VersionChangelog V0.2.6", () => {
     const changelogPath = path.join(__dirname, "../client/src/components/VersionChangelog.tsx");
     const content = fs.readFileSync(changelogPath, "utf-8");
     expect(content).toContain("V0.2.5-α");
-    expect(content).toContain("V0.2.9-α");
+    expect(content).toContain("V0.2.10-α");
     expect(content).toContain("22d82141"); // V0.2.5 commit
     expect(content).toContain("9c241fd9"); // V0.2.6 commit
   });

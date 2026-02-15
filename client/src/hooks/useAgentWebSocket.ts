@@ -1,10 +1,13 @@
 /**
- * useAgentWebSocket — Real-time Agent Health via WebSocket
+ * useAgentWebSocket — Real-time Agent Health via SSE (Server-Sent Events)
  *
- * Strategy: WebSocket-first with automatic tRPC polling fallback.
- * - Connects to ws://host/ws on mount
- * - Receives server-pushed health data every 30s
- * - Falls back to tRPC polling if WS fails after 3 retries
+ * V0.2.10: Switched from WebSocket to SSE for production compatibility.
+ * SSE uses standard HTTP and works through all reverse proxies.
+ *
+ * Strategy: SSE-first with automatic tRPC polling fallback.
+ * - Connects to /api/sse on mount
+ * - Receives server-pushed health data every 30s via SSE
+ * - Falls back to tRPC polling if SSE fails after 3 retries
  * - Exposes connection status for UI indicator
  *
  * Sprint: S10 — Quality, Observability & Hardening
@@ -13,7 +16,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 
-export type ConnectionMode = "websocket" | "polling" | "connecting";
+export type ConnectionMode = "sse" | "websocket" | "polling" | "connecting";
 
 interface AgentHealthData {
   status: string;
@@ -32,17 +35,16 @@ interface UseAgentWebSocketReturn {
 }
 
 const MAX_RETRIES = 3;
-const RETRY_DELAY_MS = 3000;
 
 export function useAgentWebSocket(): UseAgentWebSocketReturn {
   const [healthData, setHealthData] = useState<AgentHealthData | null>(null);
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>("connecting");
   const [lastRefresh, setLastRefresh] = useState(new Date());
-  const wsRef = useRef<WebSocket | null>(null);
+  const esRef = useRef<EventSource | null>(null);
   const retriesRef = useRef(0);
   const mountedRef = useRef(true);
 
-  // tRPC fallback query — only enabled when WebSocket is not connected
+  // tRPC fallback query — only enabled when SSE is not connected
   const fallbackQuery = trpc.agents.health.useQuery(undefined, {
     enabled: connectionMode === "polling",
     refetchInterval: connectionMode === "polling" ? 30000 : false,
@@ -57,61 +59,73 @@ export function useAgentWebSocket(): UseAgentWebSocketReturn {
     }
   }, [connectionMode, fallbackQuery.data]);
 
-  const connectWebSocket = useCallback(() => {
+  const connectSSE = useCallback(() => {
     if (!mountedRef.current) return;
 
-    // Build WebSocket URL from current page origin
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    // CRITICAL: Use /api/ws — Manus proxy only forwards /api/* to Node.js server
-    const wsUrl = `${protocol}//${window.location.host}/api/ws`;
+    // Close existing connection
+    if (esRef.current) {
+      esRef.current.close();
+      esRef.current = null;
+    }
 
     setConnectionMode("connecting");
 
     try {
-      const ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
+      const sseUrl = `${window.location.origin}/api/sse`;
+      const es = new EventSource(sseUrl);
+      esRef.current = es;
 
-      ws.onopen = () => {
+      es.onopen = () => {
         if (!mountedRef.current) return;
-        console.log("[WS] Connected to agent health stream");
-        setConnectionMode("websocket");
+        console.log("[SSE] Connected to agent health stream");
+        setConnectionMode("sse");
         retriesRef.current = 0;
       };
 
-      ws.onmessage = (event) => {
+      // Listen for agent-health events
+      es.addEventListener("agent-health", (event) => {
         if (!mountedRef.current) return;
         try {
-          const msg = JSON.parse(event.data);
-          if (msg.type === "agent-health" && msg.data) {
-            setHealthData(msg.data);
-            setLastRefresh(new Date());
+          const data = JSON.parse(event.data);
+          setHealthData(data);
+          setLastRefresh(new Date());
+          // Ensure we're showing SSE mode
+          if (connectionMode !== "sse") {
+            setConnectionMode("sse");
           }
         } catch (err) {
-          console.warn("[WS] Failed to parse message:", err);
+          console.warn("[SSE] Failed to parse agent-health:", err);
         }
-      };
+      });
 
-      ws.onclose = () => {
+      // Listen for connected event
+      es.addEventListener("connected", () => {
         if (!mountedRef.current) return;
-        console.log("[WS] Connection closed");
-        wsRef.current = null;
+        setConnectionMode("sse");
+        retriesRef.current = 0;
+      });
 
-        if (retriesRef.current < MAX_RETRIES) {
-          retriesRef.current++;
-          console.log(`[WS] Retry ${retriesRef.current}/${MAX_RETRIES} in ${RETRY_DELAY_MS}ms`);
-          setTimeout(connectWebSocket, RETRY_DELAY_MS);
-        } else {
-          console.log("[WS] Max retries reached, falling back to tRPC polling");
-          setConnectionMode("polling");
+      es.onerror = () => {
+        if (!mountedRef.current) return;
+
+        if (es.readyState === EventSource.CLOSED) {
+          // EventSource gave up — handle manually
+          console.log("[SSE] Connection closed");
+          esRef.current = null;
+
+          if (retriesRef.current < MAX_RETRIES) {
+            retriesRef.current++;
+            console.log(`[SSE] Retry ${retriesRef.current}/${MAX_RETRIES} in 5s`);
+            setTimeout(connectSSE, 5000);
+          } else {
+            console.log("[SSE] Max retries reached, falling back to tRPC polling");
+            setConnectionMode("polling");
+          }
         }
-      };
-
-      ws.onerror = (err) => {
-        console.warn("[WS] Error:", err);
-        // onclose will handle retry logic
+        // If readyState is CONNECTING, EventSource is auto-reconnecting — do nothing
       };
     } catch (err) {
-      console.warn("[WS] Failed to create WebSocket:", err);
+      console.warn("[SSE] Failed to create EventSource:", err);
       setConnectionMode("polling");
     }
   }, []);
@@ -119,27 +133,27 @@ export function useAgentWebSocket(): UseAgentWebSocketReturn {
   // Connect on mount, cleanup on unmount
   useEffect(() => {
     mountedRef.current = true;
-    connectWebSocket();
+    connectSSE();
 
     return () => {
       mountedRef.current = false;
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
+      if (esRef.current) {
+        esRef.current.close();
+        esRef.current = null;
       }
     };
-  }, [connectWebSocket]);
+  }, [connectSSE]);
 
   const manualRefresh = useCallback(() => {
     if (connectionMode === "polling") {
       fallbackQuery.refetch();
     }
-    // For WebSocket mode, the server pushes data — manual refresh reconnects if needed
-    if (connectionMode === "websocket" && wsRef.current?.readyState !== WebSocket.OPEN) {
+    // For SSE mode, reconnect if the connection is dead
+    if (connectionMode === "sse" && esRef.current?.readyState === EventSource.CLOSED) {
       retriesRef.current = 0;
-      connectWebSocket();
+      connectSSE();
     }
-  }, [connectionMode, fallbackQuery, connectWebSocket]);
+  }, [connectionMode, fallbackQuery, connectSSE]);
 
   const isLoading = connectionMode === "connecting" && !healthData;
 

@@ -244,6 +244,7 @@ export const sprints: Sprint[] = [
       { id: 'S10-T23', title: 'tRPC client resilient fetch with exponential backoff retry (502/503/504) — eliminates "Service Unavailable" JSON parse errors', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T24', title: 'WS reconnect backoff increased (5s→60s ceiling) — reduces server load when proxy unavailable', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling frequency for production stability', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T26', title: 'Replace WebSocket with SSE (Server-Sent Events) for production proxy compatibility — /api/sse endpoint, EventSource client, heartbeat keepalive', status: 'completed', assignee: 'Manus', source: 'V0.2.10' },
     ]
   },
   {

@@ -30,8 +30,8 @@ import { Link } from "wouter";
 /**
  * Agents Monitoring Page — /agents
  *
- * Uses WebSocket for real-time health updates from Railway deployment.
- * Falls back to tRPC polling if WebSocket connection fails after 3 retries.
+ * Uses SSE (Server-Sent Events) for real-time health updates from Railway deployment.
+ * Falls back to tRPC polling if SSE connection fails after 3 retries.
  *
  * Design principles:
  * - Neuroscience: Green/red colour coding triggers instant threat/safety assessment (amygdala response)
@@ -112,11 +112,11 @@ const categoryLabels: Record<string, string> = {
 
 /** Connection mode indicator badge */
 function ConnectionBadge({ mode }: { mode: ConnectionMode }) {
-  if (mode === "websocket") {
+  if (mode === "sse" || mode === "websocket") {
     return (
       <Badge variant="outline" className="font-mono text-[10px] gap-1 border-green-500/30 text-green-400">
         <Radio className="w-3 h-3" />
-        WS: Live
+        SSE: Live
       </Badge>
     );
   }
@@ -306,16 +306,16 @@ export default function Agents() {
         {/* Last Refresh + Connection Info */}
         <div className="text-center text-xs text-muted-foreground/50 font-mono space-y-1">
           <p>Last refresh: {lastRefresh.toLocaleTimeString()} · Mode: {
-            connectionMode === "websocket" ? "WebSocket (real-time)" :
+            (connectionMode === "sse" || connectionMode === "websocket") ? "SSE (real-time)" :
             connectionMode === "polling" ? "tRPC Polling (30s)" :
             "Connecting..."
           }</p>
           <p className="opacity-50">
-            {connectionMode === "websocket"
-              ? "Server pushes health data to all clients via WebSocket — zero client-side polling"
+            {(connectionMode === "sse" || connectionMode === "websocket")
+              ? "Server pushes health data to all clients via SSE — zero client-side polling"
               : connectionMode === "polling"
-              ? "WebSocket unavailable — using tRPC polling as fallback (30s interval)"
-              : "Establishing WebSocket connection to /ws..."
+              ? "SSE unavailable — using tRPC polling as fallback (30s interval)"
+              : "Establishing SSE connection to /api/sse..."
             }
           </p>
         </div>

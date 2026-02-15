@@ -190,6 +190,7 @@ const STATIC_SPRINTS: StaticSprint[] = [
       { id: 'S10-T23', title: 'tRPC client resilient fetch with exponential backoff retry (502/503/504)', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T24', title: 'WS reconnect backoff increased (5s→60s ceiling)', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T26', title: 'Replace WebSocket with SSE for production proxy compatibility', status: 'completed', assignee: 'Manus', source: 'V0.2.10' },
     ]
   },
   {
