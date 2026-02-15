@@ -54,6 +54,9 @@ export const sprints: Sprint[] = [
       { id: 'S1-T7', title: 'Migrate all prismaUnifiedIntentEngine callers to unified interface', status: 'completed', assignee: 'Manus', source: 'R3' },
       { id: 'S1-T8', title: 'Deprecate intentEngineDKIBridge — merge logic into unified engine', status: 'completed', assignee: 'Manus', source: 'R3' },
       { id: 'S1-T9', title: 'Easy Create UX — remove duplicate bottom pills, add OK confirm button with summary sentence composer, accumulate selections instead of immediate send', status: 'completed', assignee: 'Manus', source: 'V0.2.32' },
+      { id: 'S1-T10', title: 'AdvancedStylePicker modal — full-screen genre browser with search, regional filters (African, Latin, Caribbean, Asian, Middle East, etc.), randomize, harmonize for categories with 7+ options (replaces HoverCard for 80+ genre styles)', status: 'completed', assignee: 'Manus', source: 'DKI-v2.1' },
+      { id: 'S1-T11', title: 'browseAllKeywords tRPC endpoint — returns all keywords for a category without limit, used by AdvancedStylePicker', status: 'completed', assignee: 'Manus', source: 'DKI-v2.1' },
+      { id: 'S1-T12', title: 'GlobalConfirmBar — floating summary bar with natural-language phrase composition from all category selections, removable chips, and OK send button', status: 'completed', assignee: 'Manus', source: 'DKI-v2.1' },
       { id: 'S1-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'completed', assignee: 'User (José Moura)' },
     ]
   },
