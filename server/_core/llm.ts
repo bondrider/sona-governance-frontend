@@ -265,6 +265,40 @@ const normalizeResponseFormat = ({
   };
 };
 
+// ─── Retry Configuration ───────────────────────────────────────────────
+// Retryable HTTP status codes (proxy/server transient errors)
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
+const MAX_RETRIES = 3;
+const BASE_DELAY_MS = 2000; // 2s base delay
+const MAX_DELAY_MS = 15000; // 15s max delay
+
+/**
+ * Sleep for a given number of milliseconds
+ */
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * Calculate exponential backoff delay with jitter
+ * Formula: min(maxDelay, baseDelay * 2^attempt + random jitter)
+ */
+function getBackoffDelay(attempt: number): number {
+  const exponentialDelay = BASE_DELAY_MS * Math.pow(2, attempt);
+  const jitter = Math.random() * 1000; // 0-1s random jitter
+  return Math.min(MAX_DELAY_MS, exponentialDelay + jitter);
+}
+
+/**
+ * invokeLLM — Calls the Forge LLM API with automatic retry on transient errors.
+ * 
+ * Retry strategy (inspired by AWS exponential backoff best practices):
+ * - Retries on 429 (rate limit), 500, 502, 503, 504 (proxy/server errors)
+ * - Exponential backoff: 2s → 4s → 8s (with random jitter)
+ * - Max 3 retries (4 total attempts)
+ * - Non-retryable errors (400, 401, 403, 404, 422) fail immediately
+ * - Logs each retry attempt for observability
+ */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   assertApiKey();
 
@@ -297,8 +331,6 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   }
 
   payload.max_tokens = 32768;
-  // Note: thinking.budget_tokens removed in V0.2.8 — was causing 500 errors in production
-  // The Forge API may not support the 'thinking' parameter for all models
 
   const normalizedResponseFormat = normalizeResponseFormat({
     responseFormat,
@@ -311,27 +343,90 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetch(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  const apiUrl = resolveApiUrl();
+  const requestBody = JSON.stringify(payload);
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`[LLM] invokeLLM failed: ${response.status} ${response.statusText}`, {
-      url: resolveApiUrl(),
-      hasApiKey: !!ENV.forgeApiKey,
-      apiKeyPrefix: ENV.forgeApiKey?.substring(0, 8) + '...',
-      errorBody: errorText.substring(0, 500),
-    });
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      if (attempt > 0) {
+        const delay = getBackoffDelay(attempt - 1);
+        console.log(`[LLM] Retry attempt ${attempt}/${MAX_RETRIES} after ${Math.round(delay)}ms delay...`);
+        await sleep(delay);
+      }
+
+      const controller = new AbortController();
+      // 90s timeout for LLM calls (they can take 10-60s for complex prompts)
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+      let response: Response;
+      try {
+        response = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${ENV.forgeApiKey}`,
+          },
+          body: requestBody,
+          signal: controller.signal,
+        });
+      } catch (fetchError: any) {
+        clearTimeout(timeoutId);
+        // Network errors (timeout, DNS, connection refused) are retryable
+        if (fetchError.name === 'AbortError') {
+          lastError = new Error(`LLM request timed out after 90s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          console.error(`[LLM] Request timed out (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          continue;
+        }
+        lastError = fetchError;
+        console.error(`[LLM] Network error (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`, fetchError.message);
+        continue;
+      }
+
+      clearTimeout(timeoutId);
+
+      if (response.ok) {
+        if (attempt > 0) {
+          console.log(`[LLM] Success on retry attempt ${attempt} (total attempts: ${attempt + 1})`);
+        }
+        return (await response.json()) as InvokeResult;
+      }
+
+      // Check if the error is retryable
+      if (RETRYABLE_STATUS_CODES.has(response.status)) {
+        const errorText = await response.text();
+        lastError = new Error(
+          `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.substring(0, 200)}`
+        );
+        console.error(
+          `[LLM] Retryable error ${response.status} (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
+          errorText.substring(0, 200)
+        );
+        continue; // Will retry
+      }
+
+      // Non-retryable error — fail immediately
+      const errorText = await response.text();
+      console.error(`[LLM] Non-retryable error ${response.status}:`, {
+        url: apiUrl,
+        hasApiKey: !!ENV.forgeApiKey,
+        apiKeyPrefix: ENV.forgeApiKey?.substring(0, 8) + '...',
+        errorBody: errorText.substring(0, 500),
+      });
+      throw new Error(
+        `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
+      );
+
+    } catch (error: any) {
+      // If it's already a non-retryable error thrown above, re-throw
+      if (error.message?.startsWith('LLM invoke failed:') && !RETRYABLE_STATUS_CODES.has(parseInt(error.message.split(' ')[3]))) {
+        throw error;
+      }
+      lastError = error;
+    }
   }
 
-  return (await response.json()) as InvokeResult;
+  // All retries exhausted
+  console.error(`[LLM] All ${MAX_RETRIES + 1} attempts failed. Last error:`, lastError?.message);
+  throw lastError || new Error(`LLM invoke failed after ${MAX_RETRIES + 1} attempts`);
 }

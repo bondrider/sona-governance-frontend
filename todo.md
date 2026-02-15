@@ -891,4 +891,28 @@
 - [x] Propagate 136 tasks to production DB (133 original + 3 resilience tasks)
 - [x] Add fix task to S10 sprint (S10-T23/T24/T25)
 - [x] Update sprint state and documentation (changelog, seed, tests)
-- [ ] Run tests, save checkpoint (in progress)
+- [x] Run tests, save checkpoint (5c26908d)
+
+## V0.2.9 — AI Engine Production Fix & Full E2E UAT
+
+### AI Engine Fix
+- [ ] Diagnose LLM 503 "Service Unavailable" in production (insights, gap analysis, prompt generation)
+- [ ] Fix LLM invocation to handle proxy 503 with retry/fallback
+- [ ] Verify AI engine works in production after fix
+
+### Full E2E UAT (Production)
+- [ ] UAT: Homepage / Dashboard KPIs
+- [ ] UAT: Sprint list + detail pages
+- [ ] UAT: Gap Analysis (AI-powered)
+- [ ] UAT: AI Insights / Command Center
+- [ ] UAT: Error Log Viewer (submit, delete, archive, export, sort, AI analysis)
+- [ ] UAT: Context Keeper / Generate Realignment Prompt
+- [ ] UAT: Notifications
+- [ ] UAT: Sprint Rebalancing
+- [ ] UAT: Versions page
+- [ ] UAT: WebSocket indicator stability
+- [ ] UAT: Mobile responsiveness spot check
+
+### Post-UAT
+- [ ] Update sprint tracker with fix tasks
+- [ ] Run tests, save checkpoint V0.2.9
