@@ -676,11 +676,17 @@ Generate a MASTERFUL, SELF-CONTAINED Manus execution prompt that:
    - Generate the NEXT sprint prompt within the roadmap
 9. Includes VALIDATION CHECKLIST at the end
 10. References the SCIENTIFIC BASIS for the approach
+11. Generates MERMAID DIAGRAMS to visually explain:
+    - Task dependency flow (which tasks depend on which)
+    - Architecture overview (how components interact)
+    - Execution sequence (flowchart of the sprint execution steps)
+    Each diagram must be valid Mermaid syntax (flowchart TD, sequenceDiagram, graph LR, etc.)
 
 The prompt must be structured with ## headers and be ready to copy/paste directly into a new Manus dialogue.
+The prompt MUST include Mermaid diagrams inline (triple-backtick mermaid blocks) to explain concepts and principles.
 
 Return JSON: {
-  "prompt": "The full masterful prompt ready to copy/paste into Manus",
+  "prompt": "The full masterful prompt ready to copy/paste into Manus (MUST include triple-backtick mermaid diagram blocks)",
   "title": "Short descriptive title for this sprint execution prompt",
   "methodology": "Which prompt engineering techniques were used and why",
   "scientificRationale": "Which scientific principles inform this approach",
@@ -691,7 +697,24 @@ Return JSON: {
   "validationSteps": ["How to verify the sprint output is correct"],
   "antiDriftChecks": ["Specific checks to prevent architectural drift"],
   "postExecutionSteps": ["Steps to perform after sprint completion"],
-  "nextSprintHint": "Brief description of what the next sprint prompt should focus on"
+  "nextSprintHint": "Brief description of what the next sprint prompt should focus on",
+  "mermaidDiagrams": [
+    {
+      "title": "Task Dependency Flow",
+      "code": "graph TD; A[Task1] --> B[Task2]; B --> C[Task3]",
+      "description": "Brief explanation of what this diagram shows"
+    },
+    {
+      "title": "Architecture Overview",
+      "code": "graph LR; ...",
+      "description": "How components interact in this sprint"
+    },
+    {
+      "title": "Execution Sequence",
+      "code": "sequenceDiagram; ...",
+      "description": "Step-by-step execution flow"
+    }
+  ]
 }`;
 
       const pendingTasks = input.tasks.filter(t => t.status !== 'completed');

@@ -150,9 +150,19 @@ export default function Home() {
         <RoadmapTimeline sprints={displaySprints} />
       </section>
 
-      {/* Main Content Grid */}
+      {/* Analytics Section — Sprint Overview, Velocity & Drift (ABOVE sprint cards) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <SprintProgressRadial />
+        <VelocityChart />
+        <DriftAlertSystem />
+      </div>
+
+      {/* Anti-Drift Methodology */}
+      <AntiDriftPanel />
+
+      {/* Main Content Grid — Sprint Cards by Horizon */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
-        {/* Left Column: Active Sprint & Anti-Drift Panel */}
+        {/* Left Column: Active Sprint (Current Focus) */}
         <div className="lg:col-span-4 space-y-4 sm:space-y-6 lg:space-y-8">
           <div className="space-y-3 sm:space-y-4">
             <h2 className="text-lg sm:text-xl font-display font-bold flex items-center gap-2">
@@ -163,17 +173,6 @@ export default function Home() {
               <SprintCard key={sprint.id} sprint={sprint} isActive={true} />
             ))}
           </div>
-
-          {/* Sprint Progress Radials */}
-          <SprintProgressRadial />
-
-          {/* Velocity Chart */}
-          <VelocityChart />
-
-          {/* Drift Alert System */}
-          <DriftAlertSystem />
-
-          <AntiDriftPanel />
         </div>
 
         {/* Right Column: Sprints by Horizon */}

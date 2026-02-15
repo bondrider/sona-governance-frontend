@@ -1,0 +1,29 @@
+{
+  "query": "SELECT sprintId, name, status, progress FROM sprints_dynamic WHERE sprintId = 'S1';\nSELECT taskId, title, status FROM tasks_dynamic WHERE sprintId = 'S1';\nSELECT taskId, status FROM task_status_overrides WHERE sprintId = 'S1';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT sprintId, name, status, progress FROM sprints_dynamic WHERE sprintId = 'S1';\nSELECT taskId, title, status FROM tasks_dynamic WHERE sprintId = 'S1';\nSELECT taskId, status FROM task_status_overrides WHERE sprintId = 'S1';",
+  "rows": [
+    {
+      "sprintId": "S1",
+      "name": "Intent Engine v2",
+      "status": "active",
+      "progress": "12"
+    }
+  ],
+  "messages": [
+    "taskId\ttitle\tstatus",
+    "S1-T1\tDeprecate prismaUnifiedIntentEngine.ts\tcompleted",
+    "S1-T2\tCreate new IntentEngineAgentRealtime\tin-progress",
+    "S1-T3\tIntegrate IntentEngine with Nexus.ai for model-agnostic extraction\tpending",
+    "S1-T4\tIntegrate IntentEngineAgentRealtime with CreationFlowAgent\tpending",
+    "S1-T5\tWrite 10 UAT scenarios for extraction accuracy\tpending",
+    "S1-T6\tCreate IIntentEngine unified interface (TypeScript contract)\tpending",
+    "S1-T7\tMigrate all prismaUnifiedIntentEngine callers to unified interface\tpending",
+    "S1-T8\tDeprecate intentEngineDKIBridge — merge logic into unified engine\tpending",
+    "taskId\tstatus",
+    "S1-T1\tcompleted",
+    "S1-T2\tin-progress"
+  ],
+  "stdout": "sprintId\tname\tstatus\tprogress\nS1\tIntent Engine v2\tactive\t12\ntaskId\ttitle\tstatus\nS1-T1\tDeprecate prismaUnifiedIntentEngine.ts\tcompleted\nS1-T2\tCreate new IntentEngineAgentRealtime\tin-progress\nS1-T3\tIntegrate IntentEngine with Nexus.ai for model-agnostic extraction\tpending\nS1-T4\tIntegrate IntentEngineAgentRealtime with CreationFlowAgent\tpending\nS1-T5\tWrite 10 UAT scenarios for extraction accuracy\tpending\nS1-T6\tCreate IIntentEngine unified interface (TypeScript contract)\tpending\nS1-T7\tMigrate all prismaUnifiedIntentEngine callers to unified interface\tpending\nS1-T8\tDeprecate intentEngineDKIBridge — merge logic into unified engine\tpending\ntaskId\tstatus\nS1-T1\tcompleted\nS1-T2\tin-progress\n",
+  "stderr": "",
+  "execution_time_ms": 84
+}

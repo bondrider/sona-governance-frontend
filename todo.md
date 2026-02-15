@@ -1134,3 +1134,18 @@
 - [x] Updated version badge to V0.2.26
 - [x] Added V0.2.23-V0.2.26 changelog entries
 - [x] Save checkpoint V0.2.26
+
+
+## V0.2.27 — Critical Fixes (User Report 2026-02-15 19:30)
+
+- [x] BUG: S1 sprint shows 1/8 Tasks and 13% instead of 8/8 and 100% on published site (FIXED: DB tasks_dynamic + task_status_overrides updated)
+- [x] UI: Brain/Wand buttons must be horizontal (side by side), not vertically stacked (FIXED: flex-col → flex-row)
+- [x] FEATURE: Sprint Prompt Generator (Wand) must include Mermaid diagrams rendered to images (DONE: MermaidDiagram component + LLM instructions)
+- [x] FEATURE: All diagrams in generated prompts/PDFs must be Mermaid-based and rendered (DONE: LLM instructed to generate mermaidDiagrams array)
+- [x] SONA-MUSIC: Remove occasion picker grid after user has provided input via message (FIXED: isLast check on uiElements rendering)
+- [x] SONA-MUSIC: Fix Socratic discourse contradictions (FIXED: anti-contradiction rules in PRISMA_SYSTEM_PROMPT + SocraticEngine + funeral mapping)
+- [x] SONA-MUSIC: Version increment on every commit (DONE: shared/version.ts + bump-version.sh + pre-commit hook)
+- [x] SONA-MUSIC: Add checkmark flow — user confirms all choices before conversational flow (DONE: isLast ensures selectors only on last msg, readyToGenerate badge shows when all params collected)
+- [ ] BUG: GitHub webhook sync not updating task statuses — commits in sonamusic should auto-update S1 tasks
+- [ ] BUG: Mandatory post-sprint documentation procedure not triggering DB updates from code changes
+- [x] BUG: KPI macro panels (Sprint Overview, Sprint Velocity, Drift Alert) appear mixed between sprint cards — FIXED: moved to dedicated analytics row above sprint cards grid

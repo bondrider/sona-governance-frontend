@@ -1,0 +1,81 @@
+{
+  "query": "SELECT taskId, status FROM tasks_dynamic WHERE sprintId = 'S1';\nSELECT sprintId, status, progress FROM sprints_dynamic WHERE sprintId = 'S1';\nSELECT taskId, status FROM task_status_overrides WHERE sprintId = 'S1';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT taskId, status FROM tasks_dynamic WHERE sprintId = 'S1';\nSELECT sprintId, status, progress FROM sprints_dynamic WHERE sprintId = 'S1';\nSELECT taskId, status FROM task_status_overrides WHERE sprintId = 'S1';",
+  "rows": [
+    {
+      "taskId": "S1-T1",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T2",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T3",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T4",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T5",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T6",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T7",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T8",
+      "status": "completed"
+    },
+    {
+      "taskId": "taskId",
+      "status": "status"
+    },
+    {
+      "taskId": "S1-T1",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T2",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T3",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T4",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T5",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T6",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T7",
+      "status": "completed"
+    },
+    {
+      "taskId": "S1-T8",
+      "status": "completed"
+    }
+  ],
+  "messages": [
+    "sprintId\tstatus\tprogress",
+    "S1\tcompleted\t100"
+  ],
+  "stdout": "taskId\tstatus\nS1-T1\tcompleted\nS1-T2\tcompleted\nS1-T3\tcompleted\nS1-T4\tcompleted\nS1-T5\tcompleted\nS1-T6\tcompleted\nS1-T7\tcompleted\nS1-T8\tcompleted\nsprintId\tstatus\tprogress\nS1\tcompleted\t100\ntaskId\tstatus\nS1-T1\tcompleted\nS1-T2\tcompleted\nS1-T3\tcompleted\nS1-T4\tcompleted\nS1-T5\tcompleted\nS1-T6\tcompleted\nS1-T7\tcompleted\nS1-T8\tcompleted\n",
+  "stderr": "",
+  "execution_time_ms": 68
+}

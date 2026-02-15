@@ -34,8 +34,8 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
 
   return (
     <div className="relative">
-      {/* AI Action Buttons — positioned OUTSIDE the Link to prevent navigation interference */}
-      <div className="absolute top-[52px] right-4 z-10 flex flex-col items-end gap-1">
+      {/* AI Action Buttons — positioned OUTSIDE the Link, HORIZONTAL layout */}
+      <div className="absolute top-[52px] right-4 z-10 flex flex-row items-center gap-1">
         <SprintAIPopup sprint={sprint} />
         <SprintPromptGenerator sprint={sprint} />
       </div>
@@ -95,8 +95,8 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
                 <span className="text-2xl font-bold font-mono text-primary">
                   {sprint.progress}%
                 </span>
-                {/* Spacer to reserve space for the absolutely positioned AI buttons */}
-                <div className="h-[60px]" />
+                 {/* Spacer for horizontal AI buttons */}
+                <div className="h-[28px]" />
               </div>
             </div>
           </CardHeader>

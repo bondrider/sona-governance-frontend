@@ -10,6 +10,7 @@
  */
 
 import { Badge } from "@/components/ui/badge";
+import { MermaidDiagram } from "@/components/MermaidDiagram";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,6 +32,12 @@ interface SprintPromptGeneratorProps {
   sprint: Sprint;
 }
 
+interface MermaidDiagramData {
+  title: string;
+  code: string;
+  description?: string;
+}
+
 interface SprintPromptResult {
   prompt: string;
   title: string;
@@ -44,6 +51,7 @@ interface SprintPromptResult {
   antiDriftChecks: string[];
   postExecutionSteps: string[];
   nextSprintHint: string;
+  mermaidDiagrams?: MermaidDiagramData[];
   generatedAt: string;
   savedToHistory: boolean;
 }
@@ -346,6 +354,32 @@ export function SprintPromptGenerator({ sprint }: SprintPromptGeneratorProps) {
                     </div>
                   )}
                 </div>
+
+                {/* Mermaid Diagrams */}
+                {result.mermaidDiagrams && result.mermaidDiagrams.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M3 3h18v18H3z" />
+                        <path d="M3 9h18" />
+                        <path d="M9 3v18" />
+                      </svg>
+                      Architecture Diagrams
+                    </h4>
+                    {result.mermaidDiagrams.map((diagram, i) => (
+                      <div key={i} className="space-y-1">
+                        <MermaidDiagram
+                          code={diagram.code}
+                          title={diagram.title}
+                          className=""
+                        />
+                        {diagram.description && (
+                          <p className="text-xs text-muted-foreground/70 italic pl-1">{diagram.description}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Prompt Preview */}
                 <div>

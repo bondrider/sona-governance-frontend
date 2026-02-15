@@ -1,0 +1,8 @@
+{
+  "query": "SELECT s.sprint_id, s.name, s.status, s.progress FROM sprints_dynamic s WHERE s.sprint_id = 'S1';\nSELECT t.task_id, t.title, t.status FROM tasks_dynamic t WHERE t.sprint_id = 'S1';\nSELECT o.task_id, o.status FROM task_status_overrides o WHERE o.sprint_id = 'S1';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT s.sprint_id, s.name, s.status, s.progress FROM sprints_dynamic s WHERE s.sprint_id = 'S1';\nSELECT t.task_id, t.title, t.status FROM tasks_dynamic t WHERE t.sprint_id = 'S1';\nSELECT o.task_id, o.status FROM task_status_overrides o WHERE o.sprint_id = 'S1';",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 's.sprint_id' in 'where clause'"
+  ]
+}
