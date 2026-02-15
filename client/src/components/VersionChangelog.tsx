@@ -18,6 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.32",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "FEATURE: Easy Create UX — removed duplicate bottom pills, added OK confirm button with summary sentence composer",
+      "FEATURE: Pill selections now accumulate (pendingSelections state) instead of sending each click as a separate message",
+      "FEATURE: OK button composes natural language summary from all selected categories and sends as single user message",
+      "FIX: CSP directives for Tone.js — worker-src/child-src blob:, font-src data:/blob:, script-src blob:",
+      "FIX: Eliminates 4 console CSP violations (font woff2 base64, worker blob, AudioContext)",
+      "SPRINT: S1-T9 (Easy Create UX) and S10-T27 (CSP fix) added and completed",
+      "SPRINT: Sprint Approval Gates (20) added to all sprints — 174 total tasks",
+      "DOC: Anti-Drift Consolidated Work Plan with 7 Mermaid diagrams and horizon gating",
+    ],
+  },
+  {
     version: "V0.2.31",
     date: "2026-02-15",
     commitHash: "pending",

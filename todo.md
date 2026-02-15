@@ -1184,3 +1184,16 @@
 - [x] DOC: Anti-Drift Work Plan document — DOC-WORKPLAN-V0231 seeded in DB with governance model, critical path, horizon gates
 - [x] TEST: 25 V0.2.31 tests passing (KPI separation, grid layout, button positioning, SSE noise, drift alerts, approval gates, work plan doc)
 - [x] TEST: 232 total tests passing across 8 test suites, 0 TypeScript errors
+
+## V0.2.32 — Easy Create UX + CSP Fix + Anti-Drift Governance
+- [x] FEATURE: Easy Create UX — remove duplicate bottom pills from PrismaChat message bubble
+- [x] FEATURE: OK confirm button with summary sentence composer — accumulates pill selections
+- [x] FEATURE: pendingSelections state replaces immediate send-per-click behavior
+- [x] FIX: CSP directives for Tone.js — worker-src/child-src blob:, font-src data:/blob:, script-src blob:
+- [x] FIX: Helmet CSP in server/index.ts updated with same directives
+- [x] FIX: securityHeaders.ts CSPDirectives interface extended with workerSrc and childSrc
+- [x] SPRINT: S1-T9 added and completed (Easy Create UX)
+- [x] SPRINT: S10-T27 added and completed (CSP fix)
+- [x] DOC: Anti-Drift Consolidated Work Plan seeded to /documents
+- [x] DOC: V0.2.32 execution report seeded to /documents
+- [x] VERSION: Updated to V0.2.32 in shared/version.ts and VersionChangelog

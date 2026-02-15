@@ -53,6 +53,7 @@ export const sprints: Sprint[] = [
       { id: 'S1-T6', title: 'Create IIntentEngine unified interface (603-line TypeScript contract)', status: 'completed', assignee: 'Manus', source: 'R3' },
       { id: 'S1-T7', title: 'Migrate all prismaUnifiedIntentEngine callers to unified interface', status: 'completed', assignee: 'Manus', source: 'R3' },
       { id: 'S1-T8', title: 'Deprecate intentEngineDKIBridge — merge logic into unified engine', status: 'completed', assignee: 'Manus', source: 'R3' },
+      { id: 'S1-T9', title: 'Easy Create UX — remove duplicate bottom pills, add OK confirm button with summary sentence composer, accumulate selections instead of immediate send', status: 'completed', assignee: 'Manus', source: 'V0.2.32' },
       { id: 'S1-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'completed', assignee: 'User (José Moura)' },
     ]
   },
@@ -254,6 +255,7 @@ export const sprints: Sprint[] = [
       { id: 'S10-T24', title: 'WS reconnect backoff increased (5s→60s ceiling) — reduces server load when proxy unavailable', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling frequency for production stability', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T26', title: 'Replace WebSocket with SSE (Server-Sent Events) for production proxy compatibility — /api/sse endpoint, EventSource client, heartbeat keepalive', status: 'completed', assignee: 'Manus', source: 'V0.2.10' },
+      { id: 'S10-T27', title: 'Fix CSP directives for Tone.js — worker-src/child-src blob:, font-src data:/blob:, script-src blob: (eliminates 4 console CSP violations)', status: 'completed', assignee: 'Manus', source: 'V0.2.32' },
       { id: 'S10-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },

@@ -169,15 +169,15 @@ describe("V0.2.31: PDF/Roadmap Export Production-Compatible", () => {
 // ═══════════════════════════════════════════════════════
 
 describe("V0.2.31: Version Badge", () => {
-  it("shared/version.ts exports V0.2.31", () => {
+  it("shared/version.ts exports V0.2.32", () => {
     const content = fs.readFileSync("shared/version.ts", "utf-8");
-    expect(content).toContain("V0.2.31");
+    expect(content).toContain("V0.2.32");
   });
 
-  it("VersionChangelog has V0.2.31 as first entry", () => {
+  it("VersionChangelog has V0.2.32 as first entry", () => {
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersion = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersion?.[1]).toBe("V0.2.31");
+    expect(firstVersion?.[1]).toBe("V0.2.32");
   });
 });
 
@@ -250,9 +250,9 @@ describe("V0.2.31: Sprint Approval Gates", () => {
     }
   });
 
-  it("total tasks is 174 (154 original + 20 approval gates)", () => {
+  it("total tasks is 176 (154 original + 20 approval gates + 2 V0.2.32 tasks)", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(174);
+    expect(totalTasks).toBe(176);
   });
 });
 
