@@ -385,7 +385,7 @@ export function ObjectivesGapAnalysis() {
         <Loader2 className="w-10 h-10 text-purple-400 animate-spin" />
         <p className="text-sm text-muted-foreground">AEGIS-1 is inferring objectives and analyzing gaps...</p>
         <p className="text-xs text-muted-foreground/60">
-          {asyncJob.progress || `Cross-referencing ${userObjectives.length > 0 ? `${userObjectives.length} user objectives with ` : ''}16 sprints and 74 tasks`}
+          {asyncJob.progress || `Cross-referencing ${userObjectives.length > 0 ? `${userObjectives.length} user objectives with ` : ''}the SSOT roadmap sprints and tasks`}
         </p>
         {asyncJob.jobId && (
           <p className="text-[10px] text-muted-foreground/30 font-mono">Job: {asyncJob.jobId}</p>

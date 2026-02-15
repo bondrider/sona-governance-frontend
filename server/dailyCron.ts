@@ -126,11 +126,7 @@ export async function initDailyCron() {
   // First: ensure sprints are seeded
   try {
     const seedResult = await seedSprintsToDatabase();
-    if (seedResult.sprintsInserted > 0 || seedResult.tasksInserted > 0) {
-      console.log(`[DailyCron] Seed: ${seedResult.sprintsInserted} sprints, ${seedResult.tasksInserted} tasks inserted`);
-    } else {
-      console.log(`[DailyCron] Seed: All ${seedResult.sprintsSkipped} sprints and ${seedResult.tasksSkipped} tasks already exist`);
-    }
+    console.log(`[DailyCron] Seed: ${seedResult.sprintsUpserted} sprints, ${seedResult.tasksUpserted} tasks synced (${seedResult.totalSprints} sprints, ${seedResult.totalTasks} tasks in SSOT)`);
   } catch (err) {
     console.warn('[DailyCron] Seed failed (non-fatal):', err);
   }

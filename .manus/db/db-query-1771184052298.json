@@ -1,0 +1,18 @@
+{
+  "query": "\nSELECT \n  (SELECT COUNT(DISTINCT sprintId) FROM sprints_dynamic) as total_sprints,\n  (SELECT COUNT(*) FROM tasks_dynamic) as total_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'completed') as completed_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'in-progress') as in_progress_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'blocked') as blocked_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'pending') as pending_tasks;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute \nSELECT \n  (SELECT COUNT(DISTINCT sprintId) FROM sprints_dynamic) as total_sprints,\n  (SELECT COUNT(*) FROM tasks_dynamic) as total_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'completed') as completed_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'in-progress') as in_progress_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'blocked') as blocked_tasks,\n  (SELECT COUNT(*) FROM tasks_dynamic WHERE status = 'pending') as pending_tasks;\n",
+  "rows": [
+    {
+      "total_sprints": "20",
+      "total_tasks": "143",
+      "completed_tasks": "52",
+      "in_progress_tasks": "5",
+      "blocked_tasks": "0",
+      "pending_tasks": "86"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_sprints\ttotal_tasks\tcompleted_tasks\tin_progress_tasks\tblocked_tasks\tpending_tasks\n20\t143\t52\t5\t0\t86\n",
+  "stderr": "",
+  "execution_time_ms": 91
+}

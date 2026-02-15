@@ -1,12 +1,18 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldCheck, GitMerge, FileCode, Users, CheckSquare, Brain, Layers } from "lucide-react";
+import { sprints } from "@/lib/sprints";
 
 export function AntiDriftPanel() {
+  // Dynamic SSOT counts from canonical sprint data
+  const totalSprints = sprints.length;
+  const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
+  const horizons = new Set(sprints.map(s => s.horizon)).size;
+
   const principles = [
     {
       icon: ShieldCheck,
       title: "Single Source of Truth",
-      desc: "Roadmap v4.0 SSOT is the only valid plan. 16 sprints, 3 horizons, 73 tasks."
+      desc: `Roadmap v5.0 SSOT is the only valid plan. ${totalSprints} sprints, ${horizons} horizons, ${totalTasks} tasks.`
     },
     {
       icon: FileCode,

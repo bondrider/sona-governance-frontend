@@ -1159,3 +1159,11 @@
 ## V0.2.29 — Version Badge Fix + Sprint Card Responsiveness
 - [x] BUG: Version badge stuck at V0.2.26 — FIXED: updated to V0.2.29 in AppLayout.tsx + added V0.2.27/28/29 changelog entries
 - [x] BUG: Sprint cards not responsive — FIXED: replaced 4+8 column grid with auto-fit minmax(340px, 1fr) responsive grid, all cards fill available space
+
+## V0.2.30 — KPI Audit, SSOT Fix, Export, Version Auto, Search Filter
+- [x] BUG: KPI calculations incorrect — FIXED: seedSprints.ts rewritten to import from canonical sprints.ts, synced 154 tasks to DB (was 143). KPIs now show 68/154 (44%)
+- [x] BUG: SSOT Master Roadmap shows stale "16 sprints, 3 horizons, 73 tasks" — FIXED: AntiDriftPanel now computes dynamically from sprints.ts (20 sprints, 3 horizons, 154 tasks)
+- [x] FEATURE: ST4-T9 Export roadmap state to Markdown/PDF with Mermaid diagrams (DONE: exportFullRoadmap function + reports.exportRoadmap tRPC endpoint)
+- [x] FEATURE: Automate version badge dynamically from shared/version.ts (DONE: centralized TRACKER_VERSION constant, AppLayout imports dynamically)
+- [x] FEATURE: Add sprint search filter to find tasks/sprints quickly (DONE: text search in SprintFilters — searches sprint names, IDs, task titles, focus text)
+- [x] DOC: Update /documents page with Mermaid diagrams for all execution reports (DONE: DOC-V0227/28/29/30 inserted in DB, V0.2.30-execution-report.md with 6 Mermaid diagrams, DOC-002 updated)

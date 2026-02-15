@@ -25,7 +25,7 @@ import {
   archiveErrorLogs, getErrorLogArchives, getErrorLogArchiveById, deleteErrorLogArchive,
 } from "./db";
 import { syncTaskStatusToGitHub } from "./githubSync";
-import { generateReport, type ReportType } from "./reportGenerator";
+import { generateReport, type ReportType, exportFullRoadmap } from "./reportGenerator";
 import { broadcastNotification } from "./sseServer";
 import { seedSprintsToDatabase } from "./seedSprints";
 import * as ghIntegration from "./githubIntegration";
@@ -1015,7 +1015,33 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
         { id: 'technical', title: 'Technical Report', description: 'Architecture & code details for engineering teams', icon: 'code' },
         { id: 'detailed', title: 'Detailed Report', description: 'Comprehensive report with all data and analysis', icon: 'file-text' },
         { id: 'project-management', title: 'Project Management', description: 'Timeline, risks, dependencies for project managers', icon: 'gantt-chart' },
+        { id: 'roadmap-export', title: 'Full Roadmap Export', description: 'Complete SSOT roadmap with all sprints, KPIs, and Mermaid diagrams', icon: 'map' },
       ];
+    }),
+    exportRoadmap: publicProcedure.mutation(async () => {
+      const { sprints: fullData } = await getFullSprintData();
+      const allSprintsData = fullData.map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        focus: s.focus || '',
+        status: s.status,
+        progress: s.progress,
+        horizon: s.horizon,
+        priority: s.priority,
+        tasks: s.tasks.map((t: any) => ({
+          id: t.id,
+          title: t.title,
+          status: t.status,
+          assignee: t.assignee,
+          source: t.source,
+        })),
+        gapsResolved: s.gapsResolved || [],
+        dependencies: s.dependsOn ? [s.dependsOn] : [],
+        startDate: s.startDate,
+        endDate: s.endDate,
+      }));
+      const result = await exportFullRoadmap(allSprintsData, []);
+      return result;
     }),
   }),
 

@@ -23,19 +23,18 @@ describe("V0.2.19 — LLM Timeout Chain", () => {
     expect(content).toMatch(/90[_]?000/);
   });
 
-  it("should have max 1 retry in llm.ts (not 3)", () => {
+  it("should use multi-provider fallback chain (V0.2.22+)", () => {
     const llmPath = path.join(__dirname, "_core", "llm.ts");
     const content = fs.readFileSync(llmPath, "utf-8");
-    // Should have retry count of 1 (not 3)
-    // Look for maxRetries = 1 or similar pattern
-    expect(content).toMatch(/maxRetries\s*=\s*1|retries?\s*[<>=]+\s*1|retry.*1/i);
+    // V0.2.22+: Multi-provider fallback chain — each provider gets 1 attempt with timeout
+    expect(content).toMatch(/timeout:\s*60_000|timeout:\s*90_000/);
   });
 
-  it("should have job timeout of 180s in dbJobQueue.ts (V0.2.20: reduced from 300s)", () => {
+  it("should have job timeout of 300s in dbJobQueue.ts (V0.2.21: increased for production)", () => {
     const dbJobPath = path.join(__dirname, "dbJobQueue.ts");
     const content = fs.readFileSync(dbJobPath, "utf-8");
-    // V0.2.20: Reduced to 180s — accommodates 90s fetch + 1 retry + backoff
-    expect(content).toMatch(/180[_]?000/);
+    // V0.2.21: 300s (5min) — accommodates multi-provider fallback chain in production
+    expect(content).toMatch(/300[_]?000/);
   });
 
   it("should have frontend poll timeout of 360s in useAsyncJob.ts", () => {
@@ -183,11 +182,11 @@ describe("V0.2.19 — SSE Stability", () => {
 
 // ── 5. Version & Changelog ──
 
-describe("V0.2.19 — Version Badge & Changelog", () => {
-  it("should show V0.2.19 in AppLayout", () => {
+describe("V0.2.30 — Version Badge & Changelog", () => {
+  it("should import TRACKER_VERSION from shared/version.ts in AppLayout", () => {
     const layoutPath = path.join(__dirname, "..", "client", "src", "components", "AppLayout.tsx");
     const content = fs.readFileSync(layoutPath, "utf-8");
-    expect(content).toContain("V0.2.19");
+    expect(content).toContain("TRACKER_VERSION");
   });
 
   it("should have V0.2.19 entry in VersionChangelog", () => {

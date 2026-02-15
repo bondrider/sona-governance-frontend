@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SprintHorizon, Sprint, ProductLine } from "@/hooks/useSprintData";
 import { cn } from "@/lib/utils";
-import { Filter, Layers, Rocket, X, Zap, Music, Gauge } from "lucide-react";
+import { Filter, Layers, Rocket, X, Zap, Music, Gauge, Search } from "lucide-react";
 import { useState, useMemo, useCallback } from "react";
 
 type FilterState = {
@@ -11,6 +11,7 @@ type FilterState = {
   priority: Sprint['priority'] | 'all';
   source: 'all' | 'original' | 'audit';
   status: Sprint['status'] | 'all';
+  search: string;
 };
 
 interface SprintFiltersProps {
@@ -59,9 +60,10 @@ export function SprintFilters({ sprints, onFilterChange }: SprintFiltersProps) {
     priority: 'all',
     source: 'all',
     status: 'all',
+    search: '',
   });
 
-  const isFiltered = filters.productLine !== 'all' || filters.horizon !== 'all' || filters.priority !== 'all' || filters.source !== 'all' || filters.status !== 'all';
+  const isFiltered = filters.productLine !== 'all' || filters.horizon !== 'all' || filters.priority !== 'all' || filters.source !== 'all' || filters.status !== 'all' || filters.search.length > 0;
 
   const applyFilters = useCallback((newFilters: FilterState) => {
     let result = [...sprints];
@@ -86,6 +88,16 @@ export function SprintFilters({ sprints, onFilterChange }: SprintFiltersProps) {
       result = result.filter(s => s.status === newFilters.status);
     }
 
+    if (newFilters.search.length > 0) {
+      const q = newFilters.search.toLowerCase();
+      result = result.filter(s =>
+        s.id.toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        s.focus.toLowerCase().includes(q) ||
+        s.tasks.some(t => t.id.toLowerCase().includes(q) || t.title.toLowerCase().includes(q))
+      );
+    }
+
     onFilterChange(result);
   }, [sprints, onFilterChange]);
 
@@ -96,13 +108,25 @@ export function SprintFilters({ sprints, onFilterChange }: SprintFiltersProps) {
   }, [filters, applyFilters]);
 
   const clearFilters = useCallback(() => {
-    const defaultFilters: FilterState = { productLine: 'all', horizon: 'all', priority: 'all', source: 'all', status: 'all' };
+    const defaultFilters: FilterState = { productLine: 'all', horizon: 'all', priority: 'all', source: 'all', status: 'all', search: '' };
     setFilters(defaultFilters);
     applyFilters(defaultFilters);
   }, [applyFilters]);
 
   return (
     <div className="glass-panel rounded-xl p-4 space-y-3">
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder="Search sprints, tasks, IDs..."
+          value={filters.search}
+          onChange={(e) => updateFilter('search', e.target.value)}
+          className="w-full pl-10 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
+        />
+      </div>
+
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-display font-bold uppercase tracking-wider text-muted-foreground">
           <Filter className="w-4 h-4" />

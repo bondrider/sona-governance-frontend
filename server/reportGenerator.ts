@@ -505,3 +505,250 @@ function generateFallbackReport(
 
   return md;
 }
+
+// ═══════════════════════════════════════════════════════
+// ST4-T9: FULL ROADMAP EXPORT (Markdown + PDF)
+// ═══════════════════════════════════════════════════════
+
+export interface RoadmapExportOutput {
+  pdfUrl: string;
+  markdownContent: string;
+  diagrams: { id: string; title: string; pngPath: string | null }[];
+  generatedAt: string;
+}
+
+function generateRoadmapOverviewDiagram(allSprints: SprintData[]): MermaidDiagram {
+  const horizons = Array.from(new Set(allSprints.map(s => s.horizon)));
+  let code = `graph TD\n`;
+  code += `    SONA["SONA Collective\\nAnti-Drift Roadmap v5.0"]\n`;
+  
+  horizons.forEach((h, hi) => {
+    const hId = `H${hi}`;
+    code += `    ${hId}["${h}"]\n`;
+    code += `    SONA --> ${hId}\n`;
+    
+    const hSprints = allSprints.filter(s => s.horizon === h);
+    hSprints.forEach(s => {
+      const statusIcon = s.status === "completed" ? "✅" : s.status === "active" ? "🔄" : "⏳";
+      code += `    ${s.id}["${statusIcon} ${s.id}: ${s.name}\\n${s.progress}%"]\n`;
+      code += `    ${hId} --> ${s.id}\n`;
+    });
+  });
+
+  return {
+    id: "roadmap_overview",
+    title: "SONA Roadmap — Full Architecture",
+    code,
+  };
+}
+
+function generateRoadmapProgressDiagram(allSprints: SprintData[]): MermaidDiagram {
+  const completed = allSprints.filter(s => s.status === "completed").length;
+  const active = allSprints.filter(s => s.status === "active").length;
+  const planned = allSprints.filter(s => s.status === "planned").length;
+
+  return {
+    id: "roadmap_progress",
+    title: "Roadmap Sprint Status Distribution",
+    code: `pie title Sprint Status Distribution
+    "Completed" : ${completed}
+    "Active" : ${active}
+    "Planned" : ${planned}`,
+  };
+}
+
+function generateRoadmapDependencyDiagram(allSprints: SprintData[]): MermaidDiagram {
+  let code = `graph LR\n`;
+  
+  allSprints.forEach(s => {
+    const statusColor = s.status === "completed" ? "#22c55e" : s.status === "active" ? "#00d4d4" : "#6b7280";
+    code += `    ${s.id}["${s.id}: ${s.name}"]\n`;
+    code += `    style ${s.id} fill:${statusColor},color:#000\n`;
+  });
+
+  allSprints.forEach(s => {
+    if (s.dependencies) {
+      s.dependencies.forEach(depId => {
+        code += `    ${depId} --> ${s.id}\n`;
+      });
+    }
+  });
+
+  return {
+    id: "roadmap_dependencies",
+    title: "Sprint Dependency Chain",
+    code,
+  };
+}
+
+function generateRoadmapGanttDiagram(allSprints: SprintData[]): MermaidDiagram {
+  let code = `gantt\n    title SONA Collective — Full Roadmap Timeline\n    dateFormat YYYY-MM-DD\n`;
+  
+  const horizons = Array.from(new Set(allSprints.map(s => s.horizon)));
+  
+  horizons.forEach(h => {
+    code += `    section ${h}\n`;
+    const hSprints = allSprints.filter(s => s.horizon === h);
+    hSprints.forEach((s, i) => {
+      const status = s.status === "completed" ? "done" : s.status === "active" ? "active" : "";
+      const statusPrefix = status ? `${status}, ` : "";
+      const start = s.startDate || "2026-02-12";
+      const duration = `${(s.tasks.length * 2) + 5}d`;
+      code += `    ${s.name.substring(0, 35)} :${statusPrefix}${s.id}, ${start}, ${duration}\n`;
+    });
+  });
+
+  return {
+    id: "roadmap_gantt",
+    title: "Roadmap Gantt Chart",
+    code,
+  };
+}
+
+export async function exportFullRoadmap(
+  allSprints: SprintData[],
+  gapsData: GapData[]
+): Promise<RoadmapExportOutput> {
+  const reportId = `roadmap_export_${Date.now()}`;
+  const outputDir = path.join(REPORT_DIR, reportId);
+  ensureDir(outputDir);
+
+  // 1. Generate all Mermaid diagrams
+  const diagramDefs = [
+    generateRoadmapOverviewDiagram(allSprints),
+    generateRoadmapProgressDiagram(allSprints),
+    generateRoadmapDependencyDiagram(allSprints),
+    generateRoadmapGanttDiagram(allSprints),
+  ];
+
+  const diagrams: { id: string; title: string; pngPath: string | null }[] = [];
+  const diagramMarkdownParts: string[] = [];
+
+  for (const diagram of diagramDefs) {
+    const pngPath = renderMermaidDiagram(diagram, outputDir);
+    diagrams.push({ id: diagram.id, title: diagram.title, pngPath });
+    if (pngPath) {
+      diagramMarkdownParts.push(`\n### ${diagram.title}\n\n![${diagram.title}](${pngPath})\n`);
+    }
+  }
+
+  // 2. Compute aggregate KPIs
+  const totalSprints = allSprints.length;
+  const totalTasks = allSprints.reduce((sum, s) => sum + s.tasks.length, 0);
+  const completedTasks = allSprints.reduce((sum, s) => sum + s.tasks.filter(t => t.status === "completed").length, 0);
+  const inProgressTasks = allSprints.reduce((sum, s) => sum + s.tasks.filter(t => t.status === "in-progress").length, 0);
+  const blockedTasks = allSprints.reduce((sum, s) => sum + s.tasks.filter(t => t.status === "blocked").length, 0);
+  const pendingTasks = totalTasks - completedTasks - inProgressTasks - blockedTasks;
+  const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const completedSprints = allSprints.filter(s => s.status === "completed").length;
+  const horizons = Array.from(new Set(allSprints.map(s => s.horizon)));
+
+  // 3. Build Markdown report
+  let md = `# SONA Collective — Anti-Drift Roadmap v5.0\n\n`;
+  md += `**SSOT Master Export** — Generated: ${new Date().toISOString().split("T")[0]}  \n`;
+  md += `**Sprints**: ${totalSprints} | **Horizons**: ${horizons.length} | **Tasks**: ${totalTasks}  \n`;
+  md += `**Overall Progress**: ${overallProgress}% (${completedTasks}/${totalTasks} tasks done)  \n`;
+  md += `**Completed Sprints**: ${completedSprints}/${totalSprints}\n\n`;
+  md += `---\n\n`;
+
+  // KPI Table
+  md += `## Aggregated KPIs\n\n`;
+  md += `| KPI | Value |\n|-----|-------|\n`;
+  md += `| Total Sprints | ${totalSprints} |\n`;
+  md += `| Total Tasks | ${totalTasks} |\n`;
+  md += `| Completed Tasks | ${completedTasks} |\n`;
+  md += `| In Progress | ${inProgressTasks} |\n`;
+  md += `| Blocked | ${blockedTasks} |\n`;
+  md += `| Pending | ${pendingTasks} |\n`;
+  md += `| Overall Progress | ${overallProgress}% |\n`;
+  md += `| Completed Sprints | ${completedSprints}/${totalSprints} |\n\n`;
+
+  // Diagrams section
+  if (diagramMarkdownParts.length > 0) {
+    md += `## Visual Analysis\n${diagramMarkdownParts.join("\n")}\n---\n\n`;
+  }
+
+  // Per-horizon breakdown
+  for (const horizon of horizons) {
+    const hSprints = allSprints.filter(s => s.horizon === horizon);
+    const hTasks = hSprints.reduce((sum, s) => sum + s.tasks.length, 0);
+    const hCompleted = hSprints.reduce((sum, s) => sum + s.tasks.filter(t => t.status === "completed").length, 0);
+    const hProgress = hTasks > 0 ? Math.round((hCompleted / hTasks) * 100) : 0;
+
+    md += `## ${horizon}\n\n`;
+    md += `**Sprints**: ${hSprints.length} | **Tasks**: ${hTasks} | **Progress**: ${hProgress}%\n\n`;
+
+    for (const sprint of hSprints) {
+      const sCompleted = sprint.tasks.filter(t => t.status === "completed").length;
+      const sProgress = sprint.tasks.length > 0 ? Math.round((sCompleted / sprint.tasks.length) * 100) : 0;
+      const statusBadge = sprint.status === "completed" ? "✅ DONE" : sprint.status === "active" ? "🔄 ACTIVE" : "⏳ PLANNED";
+
+      md += `### ${sprint.id}: ${sprint.name} — ${statusBadge} (${sProgress}%)\n\n`;
+      md += `**Focus**: ${sprint.focus} | **Priority**: ${sprint.priority}`;
+      if (sprint.dependencies && sprint.dependencies.length > 0) {
+        md += ` | **Depends on**: ${sprint.dependencies.join(", ")}`;
+      }
+      md += `\n\n`;
+
+      // Task list
+      sprint.tasks.forEach(t => {
+        const icon = t.status === "completed" ? "✅" : t.status === "in-progress" ? "🔄" : t.status === "blocked" ? "🚫" : "⏳";
+        md += `- ${icon} **${t.id}**: ${t.title} — *${t.status}*`;
+        if (t.assignee) md += ` (${t.assignee})`;
+        md += `\n`;
+      });
+      md += `\n`;
+    }
+  }
+
+  // Gaps section
+  if (gapsData.length > 0) {
+    md += `## Gaps & Recommendations\n\n`;
+    gapsData.forEach(g => {
+      md += `### ${g.id}: ${g.title}\n\n`;
+      md += `**Severity**: ${g.severity} | **Type**: ${g.type}\n\n`;
+      md += `${g.description}\n\n`;
+      md += `**Resolution Path**: ${g.resolutionPath}\n\n`;
+    });
+  }
+
+  md += `\n---\n\n*SONA Collective Anti-Drift Roadmap — SSOT Master Export*  \n`;
+  md += `*Generated by SONA Sprint Tracker V0.2.30 — ${new Date().toISOString()}*  \n`;
+  md += `*© 2026 SONA Collective*\n`;
+
+  // 4. Save markdown and generate PDF
+  const mdPath = path.join(outputDir, `${reportId}.md`);
+  const pdfPath = path.join(outputDir, `${reportId}.pdf`);
+
+  fs.writeFileSync(mdPath, md, "utf-8");
+
+  try {
+    execSync(`manus-md-to-pdf "${mdPath}" "${pdfPath}"`, {
+      timeout: 120000,
+      stdio: "pipe",
+    });
+  } catch (err) {
+    console.error("PDF generation failed for roadmap export:", err);
+  }
+
+  // 5. Upload to S3
+  let pdfUrl = "";
+  if (fs.existsSync(pdfPath)) {
+    try {
+      const pdfBuffer = fs.readFileSync(pdfPath);
+      const s3Key = `reports/roadmap/${reportId}.pdf`;
+      const result = await storagePut(s3Key, pdfBuffer, "application/pdf");
+      pdfUrl = result.url;
+    } catch (err) {
+      console.error("S3 upload failed for roadmap export:", err);
+      pdfUrl = pdfPath;
+    }
+  }
+
+  return {
+    pdfUrl,
+    markdownContent: md,
+    diagrams,
+    generatedAt: new Date().toISOString(),
+  };
+}

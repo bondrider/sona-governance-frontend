@@ -193,26 +193,26 @@ describe("V0.2.18: AIInsightsPanel — Error State Display", () => {
 });
 
 // ── 8. Version Badge Tests ──
-describe("V0.2.18: Version Badge", () => {
-  it("should show V0.2.19 in AppLayout", async () => {
+describe("V0.2.30: Version Badge", () => {
+  it("should import TRACKER_VERSION in AppLayout", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/components/AppLayout.tsx", "utf-8");
-    expect(content).toContain("V0.2.19");
+    expect(content).toContain("TRACKER_VERSION");
   });
 
-  it("should have V0.2.19 as first changelog entry", async () => {
+  it("should have V0.2.30 as first changelog entry", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersionMatch = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersionMatch?.[1]).toBe("V0.2.19");
+    expect(firstVersionMatch?.[1]).toBe("V0.2.30");
   });
 });
 
 // ── 9. Sprint Data Integrity ──
 describe("V0.2.18: Sprint Data Integrity", () => {
-  it("should have 148 total tasks across all sprints", () => {
+  it("should have 154 total tasks across all sprints", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(148);
+    expect(totalTasks).toBe(154);
   });
 
   it("should have 20 sprints", () => {

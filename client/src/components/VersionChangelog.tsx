@@ -18,6 +18,20 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.30",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "FIX: KPI calculations corrected — 68/154 tasks (44%), was showing 50/141 (35%)",
+      "FIX: SSOT Master Roadmap now dynamic — reads live sprint/task counts instead of hardcoded values",
+      "FEATURE: ST4-T9 Export roadmap to Markdown/PDF with Mermaid diagrams",
+      "FEATURE: Version badge auto-reads from shared/version.ts (no more hardcoded strings)",
+      "FEATURE: Sprint card search filter on dashboard",
+      "FIX: Database seed script syncs all 154 tasks from sprints.ts",
+      "DOC: V0.2.30 execution report with comprehensive Mermaid architecture diagrams",
+    ],
+  },
+  {
     version: "V0.2.29",
     date: "2026-02-15",
     commitHash: "pending",
