@@ -1031,3 +1031,16 @@
 - [x] Update task count test from 137 to 143
 - [x] Update version badge to V0.2.17 and changelog
 - [x] Save checkpoint V0.2.17 — publish via UI
+
+## V0.2.18 — STABILIZATION (Zero New Features)
+- [x] Analyze SSE instability: green/yellow/red indicator flickering within same minute
+- [x] Analyze LLM/AI calls: "AEGIS-1 is analyzing..." never completes, no data returned
+- [x] Analyze error accumulation: 74 errors including "Service Unavailable" and "Unexpected end of JSON"
+- [x] Research SSE best practices (heartbeat, reconnection, state management)
+- [x] Fix SSE: unified SseProvider context (single EventSource), heartbeat 10s, retry:5000, progressive backoff
+- [x] Fix LLM: 120s hard timeout, stale job recovery, SSE broadcast on completion, error state with retry
+- [x] Fix session: error capture filter (skip transient proxy errors), SprintRebalancing empty array guard
+- [x] Write 28 V0.2.18 tests + update 3 existing test files (version badge, task count, SSE architecture)
+- [x] Update sprint tracking: 5 new tasks in ST1 (ST1-T21 to ST1-T25), progress 84%
+- [x] Update version badge to V0.2.18 and changelog (10 entries)
+- [x] Save checkpoint V0.2.18 — publish via UI

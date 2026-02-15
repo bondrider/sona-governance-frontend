@@ -373,7 +373,7 @@ export const sprints: Sprint[] = [
     gapsResolved: ['TRACKER-1'],
     status: 'active',
     startDate: '2026-02-13',
-    progress: 80,
+    progress: 84,
     horizon: 'stabilization',
     priority: 'critical',
     tasks: [
@@ -397,6 +397,11 @@ export const sprints: Sprint[] = [
       { id: 'ST1-T18', title: 'AI Engine proxy timeout fix — resilientFetch with retry + exponential backoff for 502/503/504', status: 'completed', assignee: 'Manus', source: 'V0.2.12' },
       { id: 'ST1-T19', title: 'DB-backed async job queue for LLM operations — persistent MySQL jobs table, survives server restarts', status: 'completed', assignee: 'Manus', source: 'V0.2.14' },
       { id: 'ST1-T20', title: 'Version badge and changelog auto-update system — VersionChangelog component with release history', status: 'completed', assignee: 'Manus', source: 'V0.2.13' },
+      { id: 'ST1-T21', title: 'Unified SSE connection — SseProvider context replaces 2 competing EventSource instances', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
+      { id: 'ST1-T22', title: 'SSE heartbeat 10s + retry:5000 directive + progressive reconnection with exponential backoff', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
+      { id: 'ST1-T23', title: 'DB Job Queue: 120s hard timeout + stale job recovery + SSE broadcast on completion', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
+      { id: 'ST1-T24', title: 'Error capture filter: skip transient proxy errors (503, network) to prevent log flooding', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
+      { id: 'ST1-T25', title: 'useAsyncJob: SSE event listener for instant results + 150s max poll + elapsed time display', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
     ]
   },
   {

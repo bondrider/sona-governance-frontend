@@ -18,6 +18,23 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.18",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "STABILIZATION: Unified SSE connection — single EventSource via SseProvider (was 2 competing connections)",
+      "SSE heartbeat reduced to 10s (was 15s) with retry:5000 directive for faster reconnection",
+      "Progressive reconnection: exponential backoff + jitter + grace period + stale detection",
+      "DB Job Queue: 120s hard timeout prevents infinite 'analyzing' state",
+      "SSE broadcast on job completion — frontend gets instant notification (no more waiting for poll)",
+      "Stale job recovery: jobs stuck in 'processing' >3min are auto-failed + periodic cleanup",
+      "Error capture filter: transient proxy errors (503, network) no longer flood error log",
+      "AI Insights: error state with retry button (was silent failure)",
+      "SprintRebalancing: fixed Math.max/min crash with empty sprint array",
+      "useAsyncJob: max poll duration 150s, elapsed time display, better error messages",
+    ],
+  },
+  {
     version: "V0.2.17",
     date: "2026-02-15",
     commitHash: "pending",

@@ -1,20 +1,17 @@
 /**
- * useAgentWebSocket — Real-time Agent Health via SSE (Server-Sent Events)
+ * useAgentWebSocket — Real-time Agent Health via shared SSE connection.
  *
- * V0.2.10: Switched from WebSocket to SSE for production compatibility.
- * SSE uses standard HTTP and works through all reverse proxies.
+ * V0.2.18: STABILIZATION — Now consumes the shared SseContext instead of
+ * creating its own EventSource. This eliminates the dual-connection problem.
  *
- * Strategy: SSE-first with automatic tRPC polling fallback.
- * - Connects to /api/sse on mount
- * - Receives server-pushed health data every 30s via SSE
- * - Falls back to tRPC polling if SSE fails after 3 retries
- * - Exposes connection status for UI indicator
+ * Falls back to tRPC polling if SSE is disconnected for >30s.
  *
  * Sprint: S10 — Quality, Observability & Hardening
  */
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { useSseConnection, type SseConnectionStatus } from "@/contexts/SseContext";
 
 export type ConnectionMode = "sse" | "websocket" | "polling" | "connecting";
 
@@ -34,131 +31,75 @@ interface UseAgentWebSocketReturn {
   manualRefresh: () => void;
 }
 
-const MAX_RETRIES = 3;
+/** After this many ms disconnected, fall back to polling */
+const POLLING_FALLBACK_MS = 30_000;
+
+function sseStatusToMode(status: SseConnectionStatus): ConnectionMode {
+  if (status === "connected") return "sse";
+  if (status === "reconnecting") return "connecting";
+  return "connecting"; // disconnected also starts as "connecting" until polling kicks in
+}
 
 export function useAgentWebSocket(): UseAgentWebSocketReturn {
-  const [healthData, setHealthData] = useState<AgentHealthData | null>(null);
+  const { connectionStatus, healthData: sseHealthData } = useSseConnection();
+  const [localHealthData, setLocalHealthData] = useState<AgentHealthData | null>(null);
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>("connecting");
   const [lastRefresh, setLastRefresh] = useState(new Date());
-  const esRef = useRef<EventSource | null>(null);
-  const retriesRef = useRef(0);
-  const mountedRef = useRef(true);
+  const [usePolling, setUsePolling] = useState(false);
 
-  // tRPC fallback query — only enabled when SSE is not connected
+  // Track how long we've been disconnected
+  useEffect(() => {
+    const status = connectionStatus; // capture for closure
+    if (status === "connected") {
+      setUsePolling(false);
+      setConnectionMode("sse");
+      return;
+    }
+
+    // Start a timer — if still disconnected after POLLING_FALLBACK_MS, switch to polling
+    const timer = setTimeout(() => {
+      setUsePolling(true);
+      setConnectionMode("polling");
+    }, POLLING_FALLBACK_MS);
+
+    setConnectionMode(sseStatusToMode(status));
+
+    return () => clearTimeout(timer);
+  }, [connectionStatus]);
+
+  // Update local health data from SSE context
+  useEffect(() => {
+    if (sseHealthData) {
+      setLocalHealthData(sseHealthData);
+      setLastRefresh(new Date());
+    }
+  }, [sseHealthData]);
+
+  // tRPC fallback query — only enabled when polling
   const fallbackQuery = trpc.agents.health.useQuery(undefined, {
-    enabled: connectionMode === "polling",
-    refetchInterval: connectionMode === "polling" ? 30000 : false,
+    enabled: usePolling,
+    refetchInterval: usePolling ? 30000 : false,
     staleTime: 10000,
   });
 
   // When fallback data arrives, update state
   useEffect(() => {
-    if (connectionMode === "polling" && fallbackQuery.data) {
-      setHealthData(fallbackQuery.data as AgentHealthData);
+    if (usePolling && fallbackQuery.data) {
+      setLocalHealthData(fallbackQuery.data as AgentHealthData);
       setLastRefresh(new Date());
     }
-  }, [connectionMode, fallbackQuery.data]);
-
-  const connectSSE = useCallback(() => {
-    if (!mountedRef.current) return;
-
-    // Close existing connection
-    if (esRef.current) {
-      esRef.current.close();
-      esRef.current = null;
-    }
-
-    setConnectionMode("connecting");
-
-    try {
-      const sseUrl = `${window.location.origin}/api/sse`;
-      const es = new EventSource(sseUrl);
-      esRef.current = es;
-
-      es.onopen = () => {
-        if (!mountedRef.current) return;
-        console.log("[SSE] Connected to agent health stream");
-        setConnectionMode("sse");
-        retriesRef.current = 0;
-      };
-
-      // Listen for agent-health events
-      es.addEventListener("agent-health", (event) => {
-        if (!mountedRef.current) return;
-        try {
-          const data = JSON.parse(event.data);
-          setHealthData(data);
-          setLastRefresh(new Date());
-          // Ensure we're showing SSE mode
-          if (connectionMode !== "sse") {
-            setConnectionMode("sse");
-          }
-        } catch (err) {
-          console.warn("[SSE] Failed to parse agent-health:", err);
-        }
-      });
-
-      // Listen for connected event
-      es.addEventListener("connected", () => {
-        if (!mountedRef.current) return;
-        setConnectionMode("sse");
-        retriesRef.current = 0;
-      });
-
-      es.onerror = () => {
-        if (!mountedRef.current) return;
-
-        if (es.readyState === EventSource.CLOSED) {
-          // EventSource gave up — handle manually
-          console.log("[SSE] Connection closed");
-          esRef.current = null;
-
-          if (retriesRef.current < MAX_RETRIES) {
-            retriesRef.current++;
-            console.log(`[SSE] Retry ${retriesRef.current}/${MAX_RETRIES} in 5s`);
-            setTimeout(connectSSE, 5000);
-          } else {
-            console.log("[SSE] Max retries reached, falling back to tRPC polling");
-            setConnectionMode("polling");
-          }
-        }
-        // If readyState is CONNECTING, EventSource is auto-reconnecting — do nothing
-      };
-    } catch (err) {
-      console.warn("[SSE] Failed to create EventSource:", err);
-      setConnectionMode("polling");
-    }
-  }, []);
-
-  // Connect on mount, cleanup on unmount
-  useEffect(() => {
-    mountedRef.current = true;
-    connectSSE();
-
-    return () => {
-      mountedRef.current = false;
-      if (esRef.current) {
-        esRef.current.close();
-        esRef.current = null;
-      }
-    };
-  }, [connectSSE]);
+  }, [usePolling, fallbackQuery.data]);
 
   const manualRefresh = useCallback(() => {
-    if (connectionMode === "polling") {
+    if (usePolling) {
       fallbackQuery.refetch();
     }
-    // For SSE mode, reconnect if the connection is dead
-    if (connectionMode === "sse" && esRef.current?.readyState === EventSource.CLOSED) {
-      retriesRef.current = 0;
-      connectSSE();
-    }
-  }, [connectionMode, fallbackQuery, connectSSE]);
+  }, [usePolling, fallbackQuery]);
 
-  const isLoading = connectionMode === "connecting" && !healthData;
+  const isLoading = connectionMode === "connecting" && !localHealthData;
 
   return {
-    healthData,
+    healthData: localHealthData,
     connectionMode,
     isLoading,
     lastRefresh,

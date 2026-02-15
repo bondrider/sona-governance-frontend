@@ -186,6 +186,27 @@ export function AIInsightsPanel() {
         </div>
       )}
 
+      {/* Error State */}
+      {asyncJob.error && !isLoading && (
+        <div className="glass-panel rounded-xl p-8 text-center border border-red-500/20">
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-red-500/10 flex items-center justify-center">
+            <AlertTriangle className="w-6 h-6 text-red-400" />
+          </div>
+          <p className="text-lg font-display font-bold text-red-400">Analysis Failed</p>
+          <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
+            {asyncJob.error}
+          </p>
+          <Button
+            onClick={runAnalysis}
+            size="sm"
+            className="mt-4 bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white border-0"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Retry Analysis
+          </Button>
+        </div>
+      )}
+
       {/* Results */}
       {data && !isLoading && (
         <>

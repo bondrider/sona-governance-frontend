@@ -14,6 +14,7 @@
  */
 
 import type { Express, Request, Response } from "express";
+import { setJobBroadcastFn, startJobCleanupInterval } from "./dbJobQueue";
 
 // ── Types ──
 export interface SseNotification {
@@ -36,7 +37,7 @@ let lastHealthData: any = null;
 
 const RAILWAY_HEALTH_URL = "https://web-production-d93a.up.railway.app/api/health";
 const POLL_INTERVAL_MS = 30_000; // 30 seconds
-const HEARTBEAT_INTERVAL_MS = 15_000; // 15s heartbeat to keep connection alive
+const HEARTBEAT_INTERVAL_MS = 10_000; // 10s heartbeat — must be < proxy idle timeout (~30-40s)
 
 /**
  * Fetch health data from Railway deployment
@@ -158,6 +159,9 @@ export function initSseServer(app: Express): void {
     // Flush headers immediately
     res.flushHeaders();
 
+    // Tell browser to reconnect after 5s if connection drops
+    res.write(`retry: 5000\n\n`);
+
     // Send initial connection event
     sendEvent(res, "connected", { timestamp: Date.now() });
 
@@ -190,6 +194,12 @@ export function initSseServer(app: Express): void {
 
   // Start health polling
   startHealthPolling();
+
+  // Wire up job completion broadcast so dbJobQueue can notify SSE clients
+  setJobBroadcastFn(broadcastEvent);
+
+  // Start periodic stale job cleanup
+  startJobCleanupInterval();
 
   console.log("[SSE] Server initialized (endpoint: /api/sse)");
 }

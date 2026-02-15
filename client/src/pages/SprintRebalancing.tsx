@@ -108,8 +108,8 @@ export default function SprintRebalancing() {
 
   const totalTasks = sprintData.reduce((sum, s) => sum + s.taskCount, 0);
   const avgLoad = sprintData.length > 0 ? Math.round(totalTasks / sprintData.length) : 0;
-  const maxLoad = Math.max(...sprintData.map(s => s.taskCount));
-  const minLoad = Math.min(...sprintData.map(s => s.taskCount));
+  const maxLoad = sprintData.length > 0 ? Math.max(...sprintData.map(s => s.taskCount)) : 0;
+  const minLoad = sprintData.length > 0 ? Math.min(...sprintData.map(s => s.taskCount)) : 0;
 
   return (
     <>

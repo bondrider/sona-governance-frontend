@@ -27,6 +27,7 @@ import Activity from "./pages/Activity";
 import ErrorLogViewer from "./pages/ErrorLogViewer";
 import VersionGapAnalysis from "./pages/VersionGapAnalysis";
 import { useErrorCapture } from "./hooks/useErrorCapture";
+import { SseProvider } from "./contexts/SseContext";
 
 function ErrorCaptureProvider({ children }: { children: React.ReactNode }) {
   useErrorCapture();
@@ -70,9 +71,11 @@ function App() {
       <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <Toaster />
-          <ErrorCaptureProvider>
-            <Router />
-          </ErrorCaptureProvider>
+          <SseProvider>
+            <ErrorCaptureProvider>
+              <Router />
+            </ErrorCaptureProvider>
+          </SseProvider>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

@@ -1,23 +1,20 @@
 /**
  * useAsyncJob — DB-backed async job hook for long-running LLM calls.
  *
- * V0.2.14: DB-BACKED ASYNC — definitive solution for Manus.space proxy timeout.
+ * V0.2.18: STABILIZATION — Added:
+ *   - SSE event listener for instant job completion (no more waiting for poll)
+ *   - Better error messages for proxy timeouts and rate limits
+ *   - Timeout display: shows elapsed time after 30s
+ *   - Max poll duration: gives up after 150s with clear error
+ *   - Handles "failed" status from server (job timed out on server side)
  *
  * Flow:
- * 1. submit() calls the mutation which returns { jobId } in <2s (within proxy timeout)
- * 2. The hook polls trpc.jobs.poll every 3s to check job status in the DB
- * 3. When status is 'completed', extracts the result
- * 4. When status is 'failed', shows the error
+ * 1. submit() calls the mutation which returns { jobId } in <2s
+ * 2. SSE "job-completed" event triggers immediate poll (instant result)
+ * 3. Fallback: polls trpc.jobs.poll every 3s if SSE missed the event
+ * 4. Hard timeout at 150s with user-friendly error
  *
- * Why this works:
- * - Submit response is <2s (well within 30s proxy timeout)
- * - Poll requests are <1s (simple DB read)
- * - LLM runs in server background, writes result to DB when done
- * - Jobs survive server restarts (persisted in MySQL)
- *
- * Usage:
- *   const job = useAsyncJob<ResultType>();
- *   job.submit(() => trpc.aiInsights.analyze.mutateAsync({ focusArea: 'all' }));
+ * Sprint: ST3 — AI Engine Resilience & Proxy Timeout Fix
  */
 
 import { useState, useCallback, useRef, useEffect } from "react";
@@ -44,9 +41,12 @@ const PROGRESS_MESSAGES = [
   "Analyzing sprint data across 8 scientific disciplines...",
   "Almost there — synthesizing insights...",
   "Finalizing analysis — this can take up to 60 seconds...",
+  "Still working — complex analysis takes time...",
+  "Server is processing — please wait...",
 ];
 
 const POLL_INTERVAL = 3000; // 3 seconds
+const MAX_POLL_DURATION = 150_000; // 150s — give up after this
 
 export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
   const [state, setState] = useState<AsyncJobState<T>>({
@@ -63,8 +63,37 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
   const progressIndexRef = useRef(0);
   const abortRef = useRef(false);
   const jobIdRef = useRef<string | null>(null);
+  const startTimeRef = useRef<number>(0);
 
   const utils = trpc.useUtils();
+
+  // ── SSE Event Listener ──
+  // Listen for "sona-job-completed" events dispatched by SseContext
+  useEffect(() => {
+    const handler = (event: Event) => {
+      try {
+        const data = typeof (event as MessageEvent).data === "string"
+          ? JSON.parse((event as MessageEvent).data)
+          : (event as MessageEvent).data;
+
+        // Only react if this event is for our current job
+        if (data?.jobId && data.jobId === jobIdRef.current) {
+          console.log("[useAsyncJob] SSE notification for our job:", data.jobId, data.status);
+          // Trigger an immediate poll to get the full result
+          if (pollTimerRef.current) {
+            clearTimeout(pollTimerRef.current);
+            pollTimerRef.current = null;
+          }
+          pollJob(data.jobId);
+        }
+      } catch {
+        // Ignore parse errors
+      }
+    };
+
+    window.addEventListener("sona-job-completed", handler);
+    return () => window.removeEventListener("sona-job-completed", handler);
+  }, []);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -83,6 +112,7 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
 
   const startProgressMessages = useCallback(() => {
     progressIndexRef.current = 0;
+    startTimeRef.current = Date.now();
     if (progressTimerRef.current) clearInterval(progressTimerRef.current);
 
     progressTimerRef.current = setInterval(() => {
@@ -90,9 +120,14 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
         progressIndexRef.current + 1,
         PROGRESS_MESSAGES.length - 1
       );
+
+      const elapsed = Math.round((Date.now() - startTimeRef.current) / 1000);
+      const baseMsg = PROGRESS_MESSAGES[progressIndexRef.current];
+      const timeInfo = elapsed > 30 ? ` (${elapsed}s elapsed)` : "";
+
       setState((prev) => ({
         ...prev,
-        progress: PROGRESS_MESSAGES[progressIndexRef.current],
+        progress: baseMsg + timeInfo,
       }));
     }, 8000);
   }, []);
@@ -112,6 +147,21 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
     async (jobId: string) => {
       if (abortRef.current) return;
 
+      // Check if we've exceeded max poll duration
+      const elapsed = Date.now() - startTimeRef.current;
+      if (elapsed > MAX_POLL_DURATION) {
+        stopTimers();
+        setState({
+          data: null,
+          isLoading: false,
+          error: "Analysis timed out after 2.5 minutes. The server may be under heavy load. Please try again.",
+          progress: null,
+          jobId,
+          status: "failed",
+        });
+        return;
+      }
+
       try {
         const result = await utils.jobs.poll.fetch({ jobId });
 
@@ -129,10 +179,15 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
           });
         } else if (result.status === "failed") {
           stopTimers();
+          let errorMsg = result.error || "Analysis failed. Please try again.";
+          // Make timeout errors more user-friendly
+          if (errorMsg.includes("[Timeout]") || errorMsg.includes("timed out")) {
+            errorMsg = "The AI analysis took too long and was cancelled. This can happen with complex analyses. Please try again.";
+          }
           setState({
             data: null,
             isLoading: false,
-            error: result.error || "Analysis failed. Please try again.",
+            error: errorMsg,
             progress: null,
             jobId,
             status: "failed",
@@ -202,6 +257,7 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
         }));
 
         // Step 2: Start polling the DB for results
+        // SSE will also trigger immediate poll when the job completes
         pollTimerRef.current = setTimeout(() => pollJob(jobId), POLL_INTERVAL);
       } catch (err: any) {
         if (abortRef.current) return;
@@ -215,13 +271,18 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
           errorMessage.includes("Service Unavailable") ||
           errorMessage.includes("502") ||
           errorMessage.includes("503") ||
-          errorMessage.includes("504")
+          errorMessage.includes("504") ||
+          errorMessage.includes("Unexpected end of JSON") ||
+          errorMessage.includes("Unexpected token")
         ) {
           errorMessage =
             "The server is temporarily busy. Please try again in 30 seconds.";
         } else if (errorMessage.includes("Rate exceeded")) {
           errorMessage =
             "Rate limit reached. Please wait 30 seconds and try again.";
+        } else if (errorMessage.includes("Failed to execute 'json'")) {
+          errorMessage =
+            "Server returned an invalid response. Please try again.";
         }
 
         setState({

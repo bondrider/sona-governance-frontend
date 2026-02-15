@@ -158,6 +158,10 @@ export function useErrorCapture() {
         // Skip the errorLogs.submit errors to prevent infinite loops
         const queryKey = event.query.queryKey;
         if (JSON.stringify(queryKey).includes("errorLogs")) return;
+        // Skip SSE/polling transient errors (handled by reconnection logic)
+        if (msg.includes("Service Unavailable") || msg.includes("Failed to fetch") || msg.includes("Load failed")) return;
+        // Skip job poll errors (handled by useAsyncJob retry)
+        if (JSON.stringify(queryKey).includes("jobs")) return;
 
         const { context, severity } = classifyTrpcError(error);
         const errorText = error?.stack || error?.message || JSON.stringify(error);
@@ -193,6 +197,8 @@ export function useErrorCapture() {
         const mutationKey = event.mutation.options.mutationKey;
         const mutationFn = String(event.mutation.options.mutationFn || "");
         if (JSON.stringify(mutationKey).includes("errorLogs") || mutationFn.includes("errorLogs")) return;
+        // Skip transient proxy errors (Service Unavailable, network failures)
+        if (msg.includes("Service Unavailable") || msg.includes("Failed to fetch") || msg.includes("Unexpected end of JSON") || msg.includes("Unexpected token") || msg.includes("Load failed")) return;
 
         const { context, severity } = classifyTrpcError(error);
         const errorText = error?.stack || error?.message || JSON.stringify(error);

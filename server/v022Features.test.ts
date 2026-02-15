@@ -306,12 +306,12 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("AppLayout shows V0.2.17 badge", () => {
+    it("AppLayout shows V0.2.18 badge", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.17");
+      expect(content).toContain("V0.2.18");
     });
   });
 });

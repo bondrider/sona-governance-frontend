@@ -348,27 +348,34 @@ describe("SSE configuration (V0.2.10)", () => {
     expect(content).toContain("/api/sse");
   });
 
-  it("WsStatusIndicator uses SSE EventSource (not WebSocket)", () => {
+  it("WsStatusIndicator uses SseContext (V0.2.18: unified connection)", () => {
     const indicatorPath = path.join(__dirname, "../client/src/components/WsStatusIndicator.tsx");
     const content = fs.readFileSync(indicatorPath, "utf-8");
-    expect(content).toContain("EventSource");
-    expect(content).toContain("/api/sse");
+    expect(content).toContain("useSseConnection");
+    expect(content).toContain("EventSource"); // mentioned in comments
   });
 
-  it("useAgentWebSocket uses SSE EventSource (not WebSocket)", () => {
+  it("useAgentWebSocket uses SseContext (V0.2.18: unified connection)", () => {
     const hookPath = path.join(__dirname, "../client/src/hooks/useAgentWebSocket.ts");
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain("EventSource");
+    expect(content).toContain("useSseConnection");
+    expect(content).toContain("EventSource"); // mentioned in comments
+  });
+
+  it("SseContext creates the single EventSource for /api/sse", () => {
+    const ctxPath = path.join(__dirname, "../client/src/contexts/SseContext.tsx");
+    const content = fs.readFileSync(ctxPath, "utf-8");
+    expect(content).toContain("new EventSource");
     expect(content).toContain("/api/sse");
   });
 });
 
 // ─── AppLayout Tests ───────────────────────────────────────────────────
 describe("AppLayout V0.2.6 features", () => {
-  it("displays V0.2.17 version badge", () => {
+  it("displays V0.2.18 version badge", () => {
     const layoutPath = path.join(__dirname, "../client/src/components/AppLayout.tsx");
     const content = fs.readFileSync(layoutPath, "utf-8");
-    expect(content).toContain("V0.2.17");
+    expect(content).toContain("V0.2.18");
   });
 
   it("includes Error Log in navigation", () => {
@@ -421,7 +428,7 @@ describe("Sprint data V0.2.6 updates", () => {
     // Count task IDs (pattern: id: 'SX-TY' or id: 'STX-TY')
     const taskMatches = content.match(/id:\s*'S[^']*-T\d+'/g);
     expect(taskMatches).not.toBeNull();
-    expect(taskMatches!.length).toBe(143);
+    expect(taskMatches!.length).toBe(148);
 
     // Count sprint IDs
     const sprintMatches = content.match(/^\s*id:\s*'S(?:T?\d+)'\s*,\s*$/gm);
