@@ -975,4 +975,21 @@
 - [x] useAsyncJob hook simplified to direct mutation wrapper with progress messages + error handling
 - [x] Removed jobs router from tRPC (no more polling endpoints)
 - [x] Test: 13 tests pass (12 asyncJobQueue module + 1 auth), 0 TypeScript errors
-- [ ] Save checkpoint V0.2.13 — publish via UI
+- [x] Save checkpoint V0.2.13 (c748d0cd) — publish via UI
+
+## V0.2.14 — DB-Backed Async Job Queue (Definitive Fix)
+- [x] Created async_jobs table in MySQL (jobId, jobType, status, input, result, error, progress, timestamps)
+- [x] Created server/dbJobQueue.ts with runAsDbJob() helper — fire-and-forget with DB persistence
+- [x] Converted aiInsights.analyze to DB-backed async (runAsDbJob)
+- [x] Converted aiInsights.analyzeEvolution to DB-backed async
+- [x] Converted aiInsights.inferObjectives to DB-backed async
+- [x] Converted aiInsights.analyzeIntegrationImpact to DB-backed async
+- [x] Converted context.generateGapPrompt to DB-backed async
+- [x] Converted gapAnalysis.analyzeVersion to DB-backed async
+- [x] Added jobs.poll tRPC query endpoint — reads job status from DB
+- [x] Rewrote useAsyncJob hook for DB polling (3s interval, progress messages, error handling)
+- [x] Updated AIInsightsPanel, ProjectEvolution, ObjectivesGapAnalysis for { jobId } return type
+- [x] Updated version badge to V0.2.14
+- [x] Added V0.2.14 changelog entry
+- [x] 0 TypeScript errors, 12 tests pass
+- [ ] Save checkpoint V0.2.14 — publish via UI

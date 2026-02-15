@@ -320,7 +320,10 @@ export function ObjectivesGapAnalysis() {
       description: o.description,
       category: o.category,
     }));
-    asyncJob.submit(() => mutation.mutateAsync({ existingObjectives: existingObjectives.length > 0 ? existingObjectives : undefined }));
+    asyncJob.submit(async () => {
+      const result = await mutation.mutateAsync({ existingObjectives: existingObjectives.length > 0 ? existingObjectives : undefined });
+      return result as { jobId: string };
+    });
   }, [userObjectives, mutation, asyncJob]);
 
   const handleAddObjective = (obj: Objective) => {

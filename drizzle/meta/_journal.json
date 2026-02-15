@@ -85,6 +85,13 @@
       "when": 1771095819869,
       "tag": "0011_small_the_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1771127992119,
+      "tag": "0012_salty_tarot",
+      "breakpoints": true
     }
   ]
 }

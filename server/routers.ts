@@ -27,7 +27,8 @@ import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./sseServer";
 import { seedSprintsToDatabase } from "./seedSprints";
 import * as ghIntegration from "./githubIntegration";
-// V0.2.13: Removed async job queue — direct synchronous calls with resilientFetch
+import { runAsDbJob, pollDbJob } from "./dbJobQueue";
+// V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
 import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════
@@ -231,82 +232,107 @@ export const appRouter = router({
       }),
 
     analyzeEvolution: publicProcedure.mutation(async () => {
-      // V0.2.13: Direct synchronous call — resilientFetch handles proxy retries
-        const response = await invokeLLM({
-          messages: [
-            { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
-            { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${SPRINT_SUMMARY}` },
-          ],
-          response_format: { type: 'json_schema', json_schema: { name: 'evolution_analysis', strict: true, schema: {
-            type: 'object',
-            properties: {
-              evolutionPhase: { type: 'string' }, maturityScore: { type: 'number' }, trajectoryDirection: { type: 'string' },
-              milestones: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, status: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'status', 'impact'], additionalProperties: false } },
-              technicalDebt: { type: 'object', properties: { score: { type: 'number' }, hotspots: { type: 'array', items: { type: 'string' } } }, required: ['score', 'hotspots'], additionalProperties: false },
-              architecturalHealth: { type: 'object', properties: { score: { type: 'number' }, strengths: { type: 'array', items: { type: 'string' } }, weaknesses: { type: 'array', items: { type: 'string' } } }, required: ['score', 'strengths', 'weaknesses'], additionalProperties: false },
-              teamVelocityAssessment: { type: 'string' }, sixMonthProjection: { type: 'string' }, criticalPathAnalysis: { type: 'string' }, innovationIndex: { type: 'number' },
-            },
-            required: ['evolutionPhase', 'maturityScore', 'trajectoryDirection', 'milestones', 'technicalDebt', 'architecturalHealth', 'teamVelocityAssessment', 'sixMonthProjection', 'criticalPathAnalysis', 'innovationIndex'], additionalProperties: false,
-          } } },
-        });
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+      // V0.2.14: DB-backed async
+      const jobId = await runAsDbJob({
+        jobType: 'ai-evolution',
+        input: {},
+        execute: async (updateProgress) => {
+          await updateProgress('Analyzing project evolution...');
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
+              { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${SPRINT_SUMMARY}` },
+            ],
+            response_format: { type: 'json_schema', json_schema: { name: 'evolution_analysis', strict: true, schema: {
+              type: 'object',
+              properties: {
+                evolutionPhase: { type: 'string' }, maturityScore: { type: 'number' }, trajectoryDirection: { type: 'string' },
+                milestones: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, status: { type: 'string' }, impact: { type: 'string' } }, required: ['title', 'status', 'impact'], additionalProperties: false } },
+                technicalDebt: { type: 'object', properties: { score: { type: 'number' }, hotspots: { type: 'array', items: { type: 'string' } } }, required: ['score', 'hotspots'], additionalProperties: false },
+                architecturalHealth: { type: 'object', properties: { score: { type: 'number' }, strengths: { type: 'array', items: { type: 'string' } }, weaknesses: { type: 'array', items: { type: 'string' } } }, required: ['score', 'strengths', 'weaknesses'], additionalProperties: false },
+                teamVelocityAssessment: { type: 'string' }, sixMonthProjection: { type: 'string' }, criticalPathAnalysis: { type: 'string' }, innovationIndex: { type: 'number' },
+              },
+              required: ['evolutionPhase', 'maturityScore', 'trajectoryDirection', 'milestones', 'technicalDebt', 'architecturalHealth', 'teamVelocityAssessment', 'sixMonthProjection', 'criticalPathAnalysis', 'innovationIndex'], additionalProperties: false,
+            } } },
+          });
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        },
+      });
+      return { jobId };
     }),
 
     inferObjectives: publicProcedure
       .input(z.object({ existingObjectives: z.array(z.object({ id: z.string(), title: z.string(), description: z.string(), category: z.string() })).optional() }))
       .mutation(async ({ input }) => {
         const existingCtx = input.existingObjectives?.length ? `\n\nExisting objectives:\n${input.existingObjectives.map(o => `- [${o.category}] ${o.title}: ${o.description}`).join('\n')}` : '';
-        // V0.2.13: Direct synchronous call
-          const response = await invokeLLM({
-            messages: [
-              { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
-              { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${SPRINT_SUMMARY}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
-            ],
-            response_format: { type: 'json_schema', json_schema: { name: 'objectives_analysis', strict: true, schema: {
-              type: 'object',
-              properties: {
-                inferredObjectives: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, priority: { type: 'string' }, alignedSprints: { type: 'array', items: { type: 'string' } }, completionEstimate: { type: 'number' }, gaps: { type: 'array', items: { type: 'object', properties: { description: { type: 'string' }, severity: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedTask: { type: 'string' } }, required: ['description', 'severity', 'suggestedSprint', 'suggestedTask'], additionalProperties: false } } }, required: ['id', 'title', 'description', 'category', 'priority', 'alignedSprints', 'completionEstimate', 'gaps'], additionalProperties: false } },
-                overallAlignment: { type: 'number' },
-                misalignedSprints: { type: 'array', items: { type: 'object', properties: { sprintId: { type: 'string' }, reason: { type: 'string' }, suggestedRealignment: { type: 'string' } }, required: ['sprintId', 'reason', 'suggestedRealignment'], additionalProperties: false } },
-                missingObjectives: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, rationale: { type: 'string' }, suggestedCategory: { type: 'string' } }, required: ['title', 'rationale', 'suggestedCategory'], additionalProperties: false } },
-              },
-              required: ['inferredObjectives', 'overallAlignment', 'misalignedSprints', 'missingObjectives'], additionalProperties: false,
-            } } },
-          });
-          const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        // V0.2.14: DB-backed async
+        const jobId = await runAsDbJob({
+          jobType: 'ai-objectives',
+          input: { existingCount: input.existingObjectives?.length || 0 },
+          execute: async (updateProgress) => {
+            await updateProgress('Inferring strategic objectives...');
+            const response = await invokeLLM({
+              messages: [
+                { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
+                { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${SPRINT_SUMMARY}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
+              ],
+              response_format: { type: 'json_schema', json_schema: { name: 'objectives_analysis', strict: true, schema: {
+                type: 'object',
+                properties: {
+                  inferredObjectives: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, category: { type: 'string' }, priority: { type: 'string' }, alignedSprints: { type: 'array', items: { type: 'string' } }, completionEstimate: { type: 'number' }, gaps: { type: 'array', items: { type: 'object', properties: { description: { type: 'string' }, severity: { type: 'string' }, suggestedSprint: { type: 'string' }, suggestedTask: { type: 'string' } }, required: ['description', 'severity', 'suggestedSprint', 'suggestedTask'], additionalProperties: false } } }, required: ['id', 'title', 'description', 'category', 'priority', 'alignedSprints', 'completionEstimate', 'gaps'], additionalProperties: false } },
+                  overallAlignment: { type: 'number' },
+                  misalignedSprints: { type: 'array', items: { type: 'object', properties: { sprintId: { type: 'string' }, reason: { type: 'string' }, suggestedRealignment: { type: 'string' } }, required: ['sprintId', 'reason', 'suggestedRealignment'], additionalProperties: false } },
+                  missingObjectives: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, rationale: { type: 'string' }, suggestedCategory: { type: 'string' } }, required: ['title', 'rationale', 'suggestedCategory'], additionalProperties: false } },
+                },
+                required: ['inferredObjectives', 'overallAlignment', 'misalignedSprints', 'missingObjectives'], additionalProperties: false,
+              } } },
+            });
+            const content = response.choices[0]?.message?.content;
+            if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+            return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+          },
+        });
+        return { jobId };
       }),
 
     analyze: publicProcedure
       .input(z.object({ sprintContext: z.string().optional(), focusArea: z.enum(['all', 'architecture', 'process', 'risk', 'governance']).default('all') }))
       .mutation(async ({ input }) => {
-        const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Expert in: Neuroscience & NLP, CAS, Cybernetics, Evolutionary Biology, Game Theory, Information Theory, Prompt Engineering, Agentic AI. Analyze the project and provide 5-7 constructive insights. Return JSON: {"overallAssessment": "string", "riskScore": <0-100>, "maturityLevel": "embryonic|emerging|developing|maturing|mature", "insights": [{"id": "AI-N", "category": "architecture|process|risk|opportunity|governance", "severity": "critical|high|medium|info", "title": "string", "analysis": "string", "recommendation": "string", "affectedSprints": ["S1"], "scientificBasis": "string", "newTask": {"sprintId": "SN", "taskTitle": "string", "rationale": "string"}}], "nextPriorityActions": ["string"]}`;
-
-        // V0.2.13: Direct synchronous call — resilientFetch handles proxy retries
-          const response = await invokeLLM({
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: `${SPRINT_SUMMARY}\n\n${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}\n\nFocus area: ${input.focusArea}` },
-            ],
-            response_format: { type: 'json_schema', json_schema: { name: 'ai_insights_response', strict: true, schema: {
-              type: 'object',
-              properties: {
-                overallAssessment: { type: 'string' }, riskScore: { type: 'number' }, maturityLevel: { type: 'string' },
-                insights: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, category: { type: 'string' }, severity: { type: 'string' }, title: { type: 'string' }, analysis: { type: 'string' }, recommendation: { type: 'string' }, affectedSprints: { type: 'array', items: { type: 'string' } }, scientificBasis: { type: 'string' }, newTask: { type: 'object', properties: { sprintId: { type: 'string' }, taskTitle: { type: 'string' }, rationale: { type: 'string' } }, required: ['sprintId', 'taskTitle', 'rationale'], additionalProperties: false } }, required: ['id', 'category', 'severity', 'title', 'analysis', 'recommendation', 'affectedSprints', 'scientificBasis', 'newTask'], additionalProperties: false } },
-                nextPriorityActions: { type: 'array', items: { type: 'string' } },
-              },
-              required: ['overallAssessment', 'riskScore', 'maturityLevel', 'insights', 'nextPriorityActions'], additionalProperties: false,
-            } } },
-          });
-          const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-          const parsed = JSON.parse(content) as AIInsightsResult;
-          const result = { ...parsed, generatedAt: new Date().toISOString() };
-          try { await saveAIInsight({ analysisType: input.focusArea || 'all', healthScore: 100 - parsed.riskScore, riskLevel: parsed.riskScore > 75 ? 'critical' : parsed.riskScore > 50 ? 'high' : parsed.riskScore > 25 ? 'medium' : 'low', insightsCount: parsed.insights.length, newTasksProposed: parsed.insights.filter((i: AIInsight) => i.newTask).length, payload: result }); } catch (e) { console.warn('[AI] Failed to persist:', e); }
-          return result;
+        // V0.2.14: DB-backed async — returns jobId in <2s, processes LLM in background
+        const jobId = await runAsDbJob({
+          jobType: 'ai-analyze',
+          input: { focusArea: input.focusArea, sprintContext: input.sprintContext },
+          execute: async (updateProgress) => {
+            await updateProgress('Preparing AEGIS-1 analysis...');
+            const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Expert in: Neuroscience & NLP, CAS, Cybernetics, Evolutionary Biology, Game Theory, Information Theory, Prompt Engineering, Agentic AI. Analyze the project and provide 5-7 constructive insights. Return JSON: {"overallAssessment": "string", "riskScore": <0-100>, "maturityLevel": "embryonic|emerging|developing|maturing|mature", "insights": [{"id": "AI-N", "category": "architecture|process|risk|opportunity|governance", "severity": "critical|high|medium|info", "title": "string", "analysis": "string", "recommendation": "string", "affectedSprints": ["S1"], "scientificBasis": "string", "newTask": {"sprintId": "SN", "taskTitle": "string", "rationale": "string"}}], "nextPriorityActions": ["string"]}`;
+            await updateProgress('Calling AEGIS-1 LLM engine...');
+            const response = await invokeLLM({
+              messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: `${SPRINT_SUMMARY}\n\n${input.sprintContext ? `Additional context: ${input.sprintContext}` : ''}\n\nFocus area: ${input.focusArea}` },
+              ],
+              response_format: { type: 'json_schema', json_schema: { name: 'ai_insights_response', strict: true, schema: {
+                type: 'object',
+                properties: {
+                  overallAssessment: { type: 'string' }, riskScore: { type: 'number' }, maturityLevel: { type: 'string' },
+                  insights: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, category: { type: 'string' }, severity: { type: 'string' }, title: { type: 'string' }, analysis: { type: 'string' }, recommendation: { type: 'string' }, affectedSprints: { type: 'array', items: { type: 'string' } }, scientificBasis: { type: 'string' }, newTask: { type: 'object', properties: { sprintId: { type: 'string' }, taskTitle: { type: 'string' }, rationale: { type: 'string' } }, required: ['sprintId', 'taskTitle', 'rationale'], additionalProperties: false } }, required: ['id', 'category', 'severity', 'title', 'analysis', 'recommendation', 'affectedSprints', 'scientificBasis', 'newTask'], additionalProperties: false } },
+                  nextPriorityActions: { type: 'array', items: { type: 'string' } },
+                },
+                required: ['overallAssessment', 'riskScore', 'maturityLevel', 'insights', 'nextPriorityActions'], additionalProperties: false,
+              } } },
+            });
+            await updateProgress('Parsing AEGIS-1 response...');
+            const content = response.choices[0]?.message?.content;
+            if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+            const parsed = JSON.parse(content) as AIInsightsResult;
+            const result = { ...parsed, generatedAt: new Date().toISOString() };
+            try { await saveAIInsight({ analysisType: input.focusArea || 'all', healthScore: 100 - parsed.riskScore, riskLevel: parsed.riskScore > 75 ? 'critical' : parsed.riskScore > 50 ? 'high' : parsed.riskScore > 25 ? 'medium' : 'low', insightsCount: parsed.insights.length, newTasksProposed: parsed.insights.filter((i: AIInsight) => i.newTask).length, payload: result }); } catch (e) { console.warn('[AI] Failed to persist:', e); }
+            return result;
+          },
+        });
+        return { jobId };
       }),
     analyzeIntegrationImpact: publicProcedure
       .input(z.object({
@@ -334,11 +360,16 @@ ${SPRINT_SUMMARY}
 
 Return JSON with this exact structure.`;
 
-        // V0.2.13: Direct synchronous call
-          const response = await invokeLLM({
-            messages: [
-              { role: 'system', content: IMPACT_SYSTEM_PROMPT },
-              { role: 'user', content: `Analyze the integration impact of this AI Stack recommendation on the SSoT roadmap:
+        // V0.2.14: DB-backed async
+        const jobId = await runAsDbJob({
+          jobType: 'ai-integration-impact',
+          input: { recommendationTitle: input.recommendationTitle },
+          execute: async (updateProgress) => {
+            await updateProgress('Analyzing integration impact...');
+            const response = await invokeLLM({
+              messages: [
+                { role: 'system', content: IMPACT_SYSTEM_PROMPT },
+                { role: 'user', content: `Analyze the integration impact of this AI Stack recommendation on the SSoT roadmap:
 
 ## Recommendation
 - **Title**: ${input.recommendationTitle}
@@ -398,9 +429,13 @@ The Manus prompt MUST:
               additionalProperties: false,
             } } },
           });
-          const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+            await updateProgress('Parsing impact analysis...');
+            const content = response.choices[0]?.message?.content;
+            if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+            return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+          },
+        });
+        return { jobId };
       }),
   }),
 
@@ -653,11 +688,16 @@ Return JSON: {
   "antiDriftChecks": ["Specific checks to prevent architectural drift"]
 }`;
 
-      // V0.2.13: Direct synchronous call
-        const response = await invokeLLM({
-          messages: [
-            { role: 'system', content: GENIUS_SYSTEM_PROMPT },
-            { role: 'user', content: `Generate a GENIUS-MODE Manus prompt to resolve this specific gap/recommendation:
+      // V0.2.14: DB-backed async
+      const jobId = await runAsDbJob({
+        jobType: 'gap-prompt',
+        input: { gapId: input.gapId, gapTitle: input.gapTitle },
+        execute: async (updateProgress) => {
+          await updateProgress('Generating genius-mode prompt...');
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: GENIUS_SYSTEM_PROMPT },
+              { role: 'user', content: `Generate a GENIUS-MODE Manus prompt to resolve this specific gap/recommendation:
 
 ## Gap/Recommendation
 - **ID**: ${input.gapId}
@@ -700,9 +740,12 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
             additionalProperties: false,
           } } },
         });
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
-        return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+          return { ...JSON.parse(content), generatedAt: new Date().toISOString() };
+        },
+      });
+      return { jobId };
     }),
   }),
 
@@ -3071,9 +3114,14 @@ Respond in JSON format:
 
         const features = (version.features as string[]) || [];
 
-        // V0.2.13: Direct synchronous call
-          const response = await invokeLLM({
-          messages: [
+        // V0.2.14: DB-backed async
+        const jobId = await runAsDbJob({
+          jobType: 'gap-analysis',
+          input: { versionTag: input.versionTag },
+          execute: async (updateProgress) => {
+            await updateProgress('Analyzing version gaps...');
+            const response = await invokeLLM({
+              messages: [
             {
               role: "system",
               content: `You are AEGIS-1, the SONA Collective's strategic analysis engine. You perform deep gap analysis on software versions to identify missing code, tests, documentation, and functionality gaps.
@@ -3150,8 +3198,29 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
           },
         });
 
-          const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
-          return analysis;
+            const analysis = JSON.parse((response.choices[0].message.content as string) || "{}");
+            return analysis;
+          },
+        });
+        return { jobId };
+      }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // ASYNC JOBS — DB-backed polling for long-running LLM operations
+  // ═══════════════════════════════════════════════════════
+  jobs: router({
+    poll: publicProcedure
+      .input(z.object({ jobId: z.string() }))
+      .query(async ({ input }) => {
+        const job = await pollDbJob(input.jobId);
+        if (!job) return { status: 'not_found' as const, result: null, error: 'Job not found', progress: null };
+        return {
+          status: job.status as 'pending' | 'processing' | 'completed' | 'failed',
+          result: job.result,
+          error: job.error,
+          progress: job.progress,
+        };
       }),
   }),
 

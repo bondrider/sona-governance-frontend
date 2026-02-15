@@ -63,12 +63,15 @@ const milestoneStatusConfig: Record<string, { icon: typeof CheckCircle2; color: 
 };
 
 export function ProjectEvolution() {
-  // Use async job hook instead of direct mutation (avoids proxy 30s timeout)
+  // V0.2.14: DB-backed async
   const mutation = trpc.aiInsights.analyzeEvolution.useMutation();
   const asyncJob = useAsyncJob<EvolutionData>();
 
   const handleAnalyze = useCallback(() => {
-    asyncJob.submit(() => mutation.mutateAsync());
+    asyncJob.submit(async () => {
+      const result = await mutation.mutateAsync();
+      return result as { jobId: string };
+    });
   }, [mutation, asyncJob]);
 
   const data = asyncJob.data;

@@ -79,7 +79,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 SONA <span className="text-primary">TRACKER</span>
               </span>
               <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
-V0.2.13</Badge>
+V0.2.14</Badge>
             </div>
           </Link>
 

@@ -18,9 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
-    version: "V0.2.13",
+    version: "V0.2.14",
     date: "2026-02-15",
     commitHash: "pending",
+    changes: [
+      "DEFINITIVE FIX: DB-backed async job queue — jobs survive server restarts",
+      "All 6 LLM mutations use runAsDbJob() — submit returns jobId in <2s, LLM runs in background",
+      "Frontend polls trpc.jobs.poll every 3s — reads job status from MySQL, not memory",
+      "New async_jobs table in database for persistent job tracking",
+      "useAsyncJob hook rewritten for DB polling with progress messages",
+      "Eliminates 'Job not found or expired' error permanently",
+    ],
+  },
+  {
+    version: "V0.2.13",
+    date: "2026-02-15",
+    commitHash: "c748d0cd",
     changes: [
       "CRITICAL FIX: Eliminated in-memory async job queue that lost jobs on deploy restart",
       "Reverted all 6 LLM mutations to synchronous with resilient error handling",

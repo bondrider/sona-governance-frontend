@@ -412,3 +412,37 @@ export const errorLogs = mysqlTable("error_logs", {
 });
 export type ErrorLog = typeof errorLogs.$inferSelect;
 export type InsertErrorLog = typeof errorLogs.$inferInsert;
+
+/**
+ * Async Jobs — DB-backed persistent job queue for long-running LLM operations.
+ * Solves the Manus.space proxy 30s timeout by decoupling request/response:
+ * 1. Submit: Creates a pending job row, returns jobId in <2s
+ * 2. Process: Server runs LLM in background, updates row to completed/failed
+ * 3. Poll: Frontend polls this table every 3s until result is ready
+ *
+ * Unlike in-memory queues, this survives server restarts during deploys.
+ *
+ * Sprint: ST3 — AI Engine Resilience & Proxy Timeout Fix
+ *
+ * Design principles:
+ * - Cybernetics: Decoupled feedback loop (submit → process → poll) absorbs proxy latency
+ * - CAS Theory: Emergent resilience through persistence layer
+ * - Game Theory: Retry mechanism prevents user abandonment
+ */
+export const asyncJobs = mysqlTable("async_jobs", {
+  id: int("id").autoincrement().primaryKey(),
+  jobId: varchar("jobId", { length: 64 }).notNull().unique(), // UUID for client reference
+  jobType: varchar("jobType", { length: 64 }).notNull(), // 'ai-analyze' | 'ai-evolution' | 'ai-objectives' | 'ai-integration' | 'gap-prompt' | 'gap-analyze-version'
+  status: varchar("status", { length: 32 }).default("pending").notNull(), // 'pending' | 'processing' | 'completed' | 'failed'
+  input: json("input"), // JSON: the mutation input parameters
+  result: json("result"), // JSON: the mutation result (null until completed)
+  error: text("error"), // Error message if failed
+  progress: varchar("progress", { length: 256 }), // Human-readable progress message
+  userId: varchar("userId", { length: 64 }), // Who submitted the job
+  startedAt: timestamp("startedAt"), // When processing began
+  completedAt: timestamp("completedAt"), // When processing finished
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type AsyncJob = typeof asyncJobs.$inferSelect;
+export type InsertAsyncJob = typeof asyncJobs.$inferInsert;

@@ -86,12 +86,15 @@ export function AIInsightsPanel() {
   const [focusArea, setFocusArea] = useState<'all' | 'architecture' | 'process' | 'risk' | 'governance'>('all');
   const [expandedInsight, setExpandedInsight] = useState<string | null>(null);
 
-  // Use async job hook instead of direct mutation (avoids proxy 30s timeout)
+  // V0.2.14: DB-backed async — submit returns { jobId }, hook polls DB for result
   const analyzeMutation = trpc.aiInsights.analyze.useMutation();
   const asyncJob = useAsyncJob<AIInsightsResult>();
 
   const runAnalysis = useCallback(() => {
-    asyncJob.submit(() => analyzeMutation.mutateAsync({ focusArea }));
+    asyncJob.submit(async () => {
+      const result = await analyzeMutation.mutateAsync({ focusArea });
+      return result as { jobId: string };
+    });
   }, [focusArea, analyzeMutation, asyncJob]);
 
   const data = asyncJob.data;
