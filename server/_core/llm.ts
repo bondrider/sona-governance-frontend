@@ -268,9 +268,9 @@ const normalizeResponseFormat = ({
 // ─── Retry Configuration ───────────────────────────────────────────────
 // Retryable HTTP status codes (proxy/server transient errors)
 const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
-const MAX_RETRIES = 3;
-const BASE_DELAY_MS = 2000; // 2s base delay
-const MAX_DELAY_MS = 15000; // 15s max delay
+const MAX_RETRIES = 1; // V0.2.19: Reduced from 3 — complex JSON schema prompts should not retry excessively
+const BASE_DELAY_MS = 3000; // 3s base delay
+const MAX_DELAY_MS = 10000; // 10s max delay
 
 /**
  * Sleep for a given number of milliseconds
@@ -356,8 +356,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       }
 
       const controller = new AbortController();
-      // 90s timeout for LLM calls (they can take 10-60s for complex prompts)
-      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      // V0.2.19: Increased to 180s — gemini-2.5-flash with strict JSON schema can take 60-120s
+      const FETCH_TIMEOUT_MS = 180_000;
+      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
       let response: Response;
       try {
@@ -374,8 +375,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         clearTimeout(timeoutId);
         // Network errors (timeout, DNS, connection refused) are retryable
         if (fetchError.name === 'AbortError') {
-          lastError = new Error(`LLM request timed out after 90s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
-          console.error(`[LLM] Request timed out (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          lastError = new Error(`LLM request timed out after 180s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
+          console.error(`[LLM] Request timed out after 180s (attempt ${attempt + 1}/${MAX_RETRIES + 1})`);
           continue;
         }
         lastError = fetchError;

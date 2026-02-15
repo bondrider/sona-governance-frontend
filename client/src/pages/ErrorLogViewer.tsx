@@ -231,13 +231,25 @@ export default function ErrorLogViewer() {
     onError: () => toast.error("Failed to delete error"),
   });
 
-  const archiveMut = trpc.errorLogs.archive.useMutation({
+  const archiveMut = trpc.errorLogs.markWontFix.useMutation({
     onSuccess: () => {
       toast.success("Error archived");
       utils.errorLogs.list.invalidate();
       utils.errorLogs.stats.invalidate();
     },
     onError: () => toast.error("Failed to archive error"),
+  });
+
+  // V0.2.19: Archive & Clear — saves all errors to archive table before deleting
+  const archiveAndClearMut = trpc.errorLogs.archiveAndClear.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.errorCount} errors archived and cleared`);
+      setConfirmClearAll(false);
+      setExpandedError(null);
+      utils.errorLogs.list.invalidate();
+      utils.errorLogs.stats.invalidate();
+    },
+    onError: () => toast.error("Failed to archive and clear errors"),
   });
 
   const clearAllMut = trpc.errorLogs.clearAll.useMutation({
@@ -1022,21 +1034,30 @@ export default function ErrorLogViewer() {
               </div>
             </div>
             <p className="text-sm text-muted-foreground">
-              This will permanently delete <span className="text-red-400 font-mono font-bold">{errors.length}</span> error log entries.
-              Consider exporting to JSON first if you need to preserve the data.
+              This will affect <span className="text-red-400 font-mono font-bold">{errors.length}</span> error log entries.
+              You can archive them first to preserve a historical record.
             </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Button variant="ghost" onClick={() => setConfirmClearAll(false)} disabled={clearAllMut.isPending}>
+            <div className="flex items-center justify-end gap-3 pt-2 flex-wrap">
+              <Button variant="ghost" onClick={() => setConfirmClearAll(false)} disabled={clearAllMut.isPending || archiveAndClearMut.isPending}>
                 Cancel
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => archiveAndClearMut.mutate()}
+                disabled={clearAllMut.isPending || archiveAndClearMut.isPending || errors.length === 0}
+                className="gap-2 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
+              >
+                {archiveAndClearMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />}
+                {archiveAndClearMut.isPending ? "Archiving..." : "Archive & Clear"}
               </Button>
               <Button
                 variant="destructive"
                 onClick={() => clearAllMut.mutate()}
-                disabled={clearAllMut.isPending}
+                disabled={clearAllMut.isPending || archiveAndClearMut.isPending}
                 className="gap-2"
               >
                 {clearAllMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                {clearAllMut.isPending ? "Clearing..." : "Delete All Errors"}
+                {clearAllMut.isPending ? "Clearing..." : "Delete Only"}
               </Button>
             </div>
           </div>

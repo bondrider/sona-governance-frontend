@@ -18,6 +18,23 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.19",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "AI/LLM FIX: Fetch timeout 90s→180s, retries 3→1, job timeout 120s→300s — LLM calls now have time to complete",
+      "Frontend poll timeout extended to 360s to match server-side job timeout",
+      "ERROR LOG ARCHIVE: New 'Archive & Clear' button — saves all errors to archive table before clearing",
+      "New errorLogArchives DB table + listArchives/archiveAll tRPC endpoints",
+      "AI ERROR CAPTURE: useAsyncJob now reports all AI failures to error log (submit, poll, timeout)",
+      "Errors tagged with source 'ai-engine-failure' and severity based on failure type",
+      "SSE STABILITY: Server sends named 'heartbeat' events (not just SSE comments)",
+      "New /api/sse/ping keep-alive endpoint — client pings if no heartbeat for 15s",
+      "Disconnect grace period increased 4s→8s, stale timeout reduced 50s→25s",
+      "Browser auto-reconnect given 2s before showing 'reconnecting' status",
+    ],
+  },
+  {
     version: "V0.2.18",
     date: "2026-02-15",
     commitHash: "pending",

@@ -1044,3 +1044,14 @@
 - [x] Update sprint tracking: 5 new tasks in ST1 (ST1-T21 to ST1-T25), progress 84%
 - [x] Update version badge to V0.2.18 and changelog (10 entries)
 - [x] Save checkpoint V0.2.18 — publish via UI
+
+## V0.2.19 — AI/LLM FIX + ERROR ARCHIVE + AI ERROR CAPTURE
+- [x] Diagnose why invokeLLM never returns: fetch timeout 90s + 3 retries = 270s vs job timeout 120s → job killed before LLM responds
+- [x] Fix LLM pipeline: fetch timeout 90s→180s, retries 3→1, job timeout 120s→300s, frontend poll 150s→360s
+- [x] Add error log archive: new errorLogArchives DB table, archiveErrorLogs/getErrorLogArchives/deleteErrorLogArchive in db.ts
+- [x] Archive & Clear button in ErrorLogViewer confirm dialog (saves all errors before clearing)
+- [x] AI error capture: useAsyncJob reports submit/poll/timeout failures to error log as 'ai-engine-failure' source
+- [x] SSE stability: named 'heartbeat' events, /api/sse/ping keep-alive, grace 4s→8s, stale 50s→25s, browser 2s grace
+- [x] Write 30 V0.2.19 tests + fix 3 V0.2.18 tests (reconnect delays, MAX_POLL_DURATION, archive function name)
+- [x] Update version badge to V0.2.19 and changelog (10 entries)
+- [x] Save checkpoint V0.2.19 — publish via UI

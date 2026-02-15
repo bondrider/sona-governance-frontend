@@ -96,8 +96,8 @@ describe("V0.2.18: SseContext — Unified Connection", () => {
     expect(content).toContain("RECONNECT_DELAYS");
     expect(content).toContain("exponential");
     // Should have multiple delays
-    expect(content).toContain("3000");
-    expect(content).toContain("30000");
+    expect(content).toContain("2000");
+    expect(content).toContain("25000");
   });
 
   it("WsStatusIndicator should consume SseContext (not create own EventSource)", async () => {
@@ -165,7 +165,7 @@ describe("V0.2.18: useAsyncJob — Timeout & SSE Integration", () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/hooks/useAsyncJob.ts", "utf-8");
     expect(content).toContain("MAX_POLL_DURATION");
-    expect(content).toContain("150_000");
+    expect(content).toContain("360_000");
   });
 
   it("should handle Unexpected end of JSON errors", async () => {
@@ -194,17 +194,17 @@ describe("V0.2.18: AIInsightsPanel — Error State Display", () => {
 
 // ── 8. Version Badge Tests ──
 describe("V0.2.18: Version Badge", () => {
-  it("should show V0.2.18 in AppLayout", async () => {
+  it("should show V0.2.19 in AppLayout", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/components/AppLayout.tsx", "utf-8");
-    expect(content).toContain("V0.2.18");
+    expect(content).toContain("V0.2.19");
   });
 
-  it("should have V0.2.18 as first changelog entry", async () => {
+  it("should have V0.2.19 as first changelog entry", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersionMatch = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersionMatch?.[1]).toBe("V0.2.18");
+    expect(firstVersionMatch?.[1]).toBe("V0.2.19");
   });
 });
 

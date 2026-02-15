@@ -16,6 +16,7 @@ import {
   taskComments, InsertTaskComment,
   notifications, InsertNotification,
   errorLogs, InsertErrorLog,
+  errorLogArchives, InsertErrorLogArchive,
 } from "../drizzle/schema";
 import { staticSprints } from "@shared/sprintSeedData";
 import { ENV } from './_core/env';
@@ -850,6 +851,67 @@ export async function clearAllErrorLogs() {
   if (!db) throw new Error('Database not available');
   await db.delete(errorLogs);
   return { cleared: true };
+}
+
+/**
+ * V0.2.19: Archive all current error logs before clearing.
+ * Creates a snapshot in error_log_archives table.
+ */
+export async function archiveErrorLogs(archivedBy?: string): Promise<{ archiveId: number; errorCount: number }> {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+
+  // Get all current errors
+  const allErrors = await db.select().from(errorLogs).orderBy(desc(errorLogs.createdAt));
+  if (allErrors.length === 0) {
+    throw new Error('No errors to archive');
+  }
+
+  const now = new Date();
+  const archiveName = `Archive ${now.toISOString().replace('T', ' ').substring(0, 19)}`;
+
+  const result = await db.insert(errorLogArchives).values({
+    archiveName,
+    errorCount: allErrors.length,
+    payload: allErrors,
+    archivedBy: archivedBy || 'system',
+  });
+
+  return { archiveId: Number(result[0].insertId), errorCount: allErrors.length };
+}
+
+/**
+ * V0.2.19: Get all error log archives (metadata only, not the full payload).
+ */
+export async function getErrorLogArchives() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    id: errorLogArchives.id,
+    archiveName: errorLogArchives.archiveName,
+    errorCount: errorLogArchives.errorCount,
+    archivedBy: errorLogArchives.archivedBy,
+    createdAt: errorLogArchives.createdAt,
+  }).from(errorLogArchives).orderBy(desc(errorLogArchives.createdAt));
+}
+
+/**
+ * V0.2.19: Get a specific archive with full payload.
+ */
+export async function getErrorLogArchiveById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(errorLogArchives).where(eq(errorLogArchives.id, id));
+  return rows[0] || null;
+}
+
+/**
+ * V0.2.19: Delete a specific archive.
+ */
+export async function deleteErrorLogArchive(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+  await db.delete(errorLogArchives).where(eq(errorLogArchives.id, id));
 }
 
 /**

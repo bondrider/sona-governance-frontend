@@ -372,10 +372,10 @@ describe("SSE configuration (V0.2.10)", () => {
 
 // ─── AppLayout Tests ───────────────────────────────────────────────────
 describe("AppLayout V0.2.6 features", () => {
-  it("displays V0.2.18 version badge", () => {
+  it("displays V0.2.19 version badge", () => {
     const layoutPath = path.join(__dirname, "../client/src/components/AppLayout.tsx");
     const content = fs.readFileSync(layoutPath, "utf-8");
-    expect(content).toContain("V0.2.18");
+    expect(content).toContain("V0.2.19");
   });
 
   it("includes Error Log in navigation", () => {
@@ -421,7 +421,7 @@ describe("Global error capture system", () => {
 
 // ─── Sprint Data Validation ────────────────────────────────────────────
 describe("Sprint data V0.2.6 updates", () => {
-  it("has 143 total tasks across 20 sprints", () => {
+  it("has 148 total tasks across 20 sprints", () => {
     const sprintsPath = path.join(__dirname, "../client/src/lib/sprints.ts");
     const content = fs.readFileSync(sprintsPath, "utf-8");
 

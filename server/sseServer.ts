@@ -175,9 +175,12 @@ export function initSseServer(app: Express): void {
     console.log(`[SSE] Client connected (total: ${clients.size})`);
 
     // Heartbeat to keep connection alive through proxies
+    // V0.2.19: Send as named event so client can react (not just SSE comment)
     const heartbeat = setInterval(() => {
       try {
+        // Send both a comment (for proxy keep-alive) and a named event (for client detection)
         res.write(`:heartbeat ${Date.now()}\n\n`);
+        sendEvent(res, "heartbeat", { ts: Date.now() });
       } catch {
         clearInterval(heartbeat);
         clients.delete(res);
@@ -190,6 +193,11 @@ export function initSseServer(app: Express): void {
       clients.delete(res);
       console.log(`[SSE] Client disconnected (total: ${clients.size})`);
     });
+  });
+
+  // V0.2.19: Keep-alive ping endpoint — client can call this to verify server is alive
+  app.get("/api/sse/ping", (_req: Request, res: Response) => {
+    res.json({ ok: true, ts: Date.now(), clients: clients.size });
   });
 
   // Start health polling

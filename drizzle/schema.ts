@@ -446,3 +446,21 @@ export const asyncJobs = mysqlTable("async_jobs", {
 });
 export type AsyncJob = typeof asyncJobs.$inferSelect;
 export type InsertAsyncJob = typeof asyncJobs.$inferInsert;
+
+/**
+ * Error Log Archives — Stores snapshots of error logs before "Clear All".
+ * V0.2.19: Users can archive errors before clearing, maintaining a history trail.
+ * Each archive contains a JSON array of all errors at the time of archiving.
+ *
+ * Sprint: ST1 — Tracker Self-Monitoring & Stabilization
+ */
+export const errorLogArchives = mysqlTable("error_log_archives", {
+  id: int("id").autoincrement().primaryKey(),
+  archiveName: varchar("archiveName", { length: 255 }).notNull(), // e.g., "Archive 2026-02-15 10:30"
+  errorCount: int("errorCount").notNull(), // Number of errors in this archive
+  payload: json("payload").notNull(), // JSON array of all error log rows
+  archivedBy: varchar("archivedBy", { length: 255 }), // User who triggered the archive
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ErrorLogArchive = typeof errorLogArchives.$inferSelect;
+export type InsertErrorLogArchive = typeof errorLogArchives.$inferInsert;

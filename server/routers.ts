@@ -22,6 +22,7 @@ import {
   getCommentsByTask, getCommentCountsBySprint, createComment, deleteComment, getCommentById, getRecentComments,
   createBroadcastNotification, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead,
   createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, deleteErrorLog, clearAllErrorLogs, getErrorLogStats,
+  archiveErrorLogs, getErrorLogArchives, getErrorLogArchiveById, deleteErrorLogArchive,
 } from "./db";
 import { syncTaskStatusToGitHub } from "./githubSync";
 import { generateReport, type ReportType } from "./reportGenerator";
@@ -3087,7 +3088,7 @@ Respond in JSON format:
         return { success: true };
       }),
 
-    archive: protectedProcedure
+    markWontFix: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await updateErrorLog(input.id, {
@@ -3104,6 +3105,35 @@ Respond in JSON format:
       await clearAllErrorLogs();
       return { success: true };
     }),
+
+    // V0.2.19: Archive endpoints
+    archiveAll: protectedProcedure.mutation(async ({ ctx }) => {
+      const result = await archiveErrorLogs(ctx.user?.name || 'unknown');
+      return result;
+    }),
+
+    archiveAndClear: protectedProcedure.mutation(async ({ ctx }) => {
+      const archiveResult = await archiveErrorLogs(ctx.user?.name || 'unknown');
+      await clearAllErrorLogs();
+      return { ...archiveResult, cleared: true };
+    }),
+
+    listArchives: protectedProcedure.query(async () => {
+      return getErrorLogArchives();
+    }),
+
+    getArchive: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return getErrorLogArchiveById(input.id);
+      }),
+
+    deleteArchive: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteErrorLogArchive(input.id);
+        return { success: true };
+      }),
   }),
 
   // ═══════════════════════════════════════════════════════
