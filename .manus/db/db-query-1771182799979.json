@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO task_status_overrides (taskId, sprintId, status, previousStatus, updatedBy, updatedAt) VALUES ('ST1-T26', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T27', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T28', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T14', 'ST4', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T12', 'ST4', 'completed', 'in-progress', 'manus:v0.2.28', NOW()) ON DUPLICATE KEY UPDATE status = VALUES(status), previousStatus = VALUES(previousStatus), updatedBy = VALUES(updatedBy), updatedAt = NOW();",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO task_status_overrides (taskId, sprintId, status, previousStatus, updatedBy, updatedAt) VALUES ('ST1-T26', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T27', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T28', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T14', 'ST4', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T12', 'ST4', 'completed', 'in-progress', 'manus:v0.2.28', NOW()) ON DUPLICATE KEY UPDATE status = VALUES(status), previousStatus = VALUES(previousStatus), updatedBy = VALUES(updatedBy), updatedAt = NOW();",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 54
+}

@@ -1,0 +1,8 @@
+{
+  "query": "INSERT INTO task_status_overrides (task_id, sprint_id, status, previous_status, updated_by, updated_at) VALUES ('ST1-T26', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T27', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T28', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T14', 'ST4', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T12', 'ST4', 'completed', 'in-progress', 'manus:v0.2.28', NOW()) ON DUPLICATE KEY UPDATE status = VALUES(status), previous_status = VALUES(previous_status), updated_by = VALUES(updated_by), updated_at = NOW();",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO task_status_overrides (task_id, sprint_id, status, previous_status, updated_by, updated_at) VALUES ('ST1-T26', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T27', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST1-T28', 'ST1', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T14', 'ST4', 'completed', 'pending', 'manus:v0.2.28', NOW()), ('ST4-T12', 'ST4', 'completed', 'in-progress', 'manus:v0.2.28', NOW()) ON DUPLICATE KEY UPDATE status = VALUES(status), previous_status = VALUES(previous_status), updated_by = VALUES(updated_by), updated_at = NOW();",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'task_id' in 'field list'"
+  ]
+}

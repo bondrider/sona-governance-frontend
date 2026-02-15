@@ -1149,3 +1149,9 @@
 - [ ] BUG: GitHub webhook sync not updating task statuses — commits in sonamusic should auto-update S1 tasks
 - [ ] BUG: Mandatory post-sprint documentation procedure not triggering DB updates from code changes
 - [x] BUG: KPI macro panels (Sprint Overview, Sprint Velocity, Drift Alert) appear mixed between sprint cards — FIXED: moved to dedicated analytics row above sprint cards grid
+
+## V0.2.28 — Brain/Wand Overlap Fix + Webhook Push-to-Task
+- [x] BUG: Brain/Wand buttons overlap the 100% progress indicator on SprintCard (FIXED: buttons moved to top-2 right-2, percentage pushed below with 32px spacer)
+- [x] FEATURE: Implement webhook push-to-task — parse commit messages for Closes/Fixes/Resolves/Completes [S1-T1] patterns (DONE: handlePushEvent in githubWebhook.ts)
+- [x] DOC: Update sprint documentation with Mermaid diagrams for all implemented features (DONE: V0.2.28-execution-report.md with 4 Mermaid diagrams)
+- [x] DOC: Map new tasks to appropriate sprints in SONA Tracker (DONE: ST1-T26/27/28 + ST4-T14 in sprints.ts + DB)

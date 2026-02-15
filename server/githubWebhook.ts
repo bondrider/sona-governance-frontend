@@ -1,22 +1,24 @@
 /**
  * GitHub Webhook Handler
  * 
- * Receives GitHub issue events and automatically updates task status
+ * Receives GitHub events and automatically updates task status
  * in the SONA Sprint Tracker via the taskStatusOverrides table.
  * 
  * Event mapping:
  *   - issue.closed → task status = 'completed'
  *   - issue.reopened → task status = 'in-progress'
  *   - issue.labeled (with status labels) → task status = label value
+ *   - push (commit messages) → parse "Closes [S1-T1]" / "Fixes [S1-T1]" / "Resolves [S1-T1]"
  * 
  * Security: HMAC SHA-256 signature verification using GITHUB_WEBHOOK_SECRET.
  * 
  * Issue title pattern: "[S1-T1] Task title" → extracts taskId = "S1-T1"
+ * Commit message pattern: "Closes [S1-T1]" → marks task as completed
  * Milestone title pattern: "S1 — Sprint Name" → extracts sprintId = "S1"
  * 
  * Sprint: ST4 — Collaboration & Notifications
  * Task: ST4-T12 — GitHub Webhook auto-update
- * Version: V0.2.16
+ * Version: V0.2.16 (push-to-task added V0.2.28)
  */
 
 import type { Express, Request, Response } from "express";
@@ -63,10 +65,52 @@ interface GitHubMilestoneEvent {
   };
 }
 
+interface GitHubPushEvent {
+  ref: string;
+  before: string;
+  after: string;
+  commits: Array<{
+    id: string;
+    message: string;
+    timestamp: string;
+    author: {
+      name: string;
+      email: string;
+      username: string;
+    };
+    url: string;
+    added: string[];
+    removed: string[];
+    modified: string[];
+  }>;
+  repository: {
+    full_name: string;
+    name: string;
+  };
+  pusher: {
+    name: string;
+    email: string;
+  };
+  sender: {
+    login: string;
+  };
+}
+
 // ── Constants ──
 
 const TASK_ID_REGEX = /^\[(S\d+-T\d+|ST\d+-T\d+)\]/;
 const SPRINT_ID_REGEX = /^(S\d+|ST\d+)\s*[—–-]/;
+
+/**
+ * Regex to extract task IDs from commit messages.
+ * Matches patterns like:
+ *   - Closes [S1-T1]
+ *   - Fixes [ST4-T3]
+ *   - Resolves [S2-T5]
+ *   - closes [s1-t1] (case-insensitive)
+ *   - Completes [S1-T1]
+ */
+const COMMIT_TASK_REGEX = /(?:closes|fixes|resolves|completes)\s*\[(S\d+-T\d+|ST\d+-T\d+)\]/gi;
 
 const STATUS_LABEL_MAP: Record<string, string> = {
   'status:pending': 'pending',
@@ -226,6 +270,93 @@ async function handleIssueEvent(event: GitHubIssueEvent): Promise<{
   };
 }
 
+// ── Push Event Handler ──
+
+async function handlePushEvent(event: GitHubPushEvent): Promise<{
+  processed: boolean;
+  tasksUpdated: Array<{ taskId: string; newStatus: string; commitId: string }>;
+  message: string;
+}> {
+  const tasksUpdated: Array<{ taskId: string; newStatus: string; commitId: string }> = [];
+
+  for (const commit of event.commits) {
+    // Reset regex lastIndex for each commit (global flag)
+    COMMIT_TASK_REGEX.lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = COMMIT_TASK_REGEX.exec(commit.message)) !== null) {
+      const taskId = match[1].toUpperCase();
+      const sprintId = taskId.replace(/-T\d+$/, '');
+
+      // Get current status
+      const overrides = await getTaskStatusOverrides();
+      const existing = overrides.find(o => o.taskId === taskId);
+      const previousStatus = existing?.status || 'pending';
+
+      // Skip if already completed
+      if (previousStatus === 'completed') {
+        console.log(`[GitHubWebhook:Push] Task ${taskId} already completed, skipping (commit: ${commit.id.slice(0, 7)})`);
+        continue;
+      }
+
+      // Update task status to completed
+      await upsertTaskStatusOverride({
+        taskId,
+        sprintId,
+        status: 'completed',
+        previousStatus,
+        updatedBy: `github-push:${commit.author.username || event.pusher.name}`,
+      });
+
+      // Broadcast real-time notification
+      broadcastNotification({
+        type: 'task-status-changed',
+        payload: {
+          sprintId,
+          taskId,
+          userName: `GitHub Push (${commit.author.username || event.pusher.name})`,
+          newStatus: 'completed',
+          previousStatus,
+          timestamp: Date.now(),
+        },
+      });
+
+      // Broadcast webhook event
+      broadcastEvent('github-webhook', {
+        type: 'push-task-completed',
+        taskId,
+        sprintId,
+        newStatus: 'completed',
+        previousStatus,
+        source: event.repository.full_name,
+        commitId: commit.id,
+        commitMessage: commit.message.split('\n')[0], // First line only
+        sender: commit.author.username || event.pusher.name,
+        timestamp: Date.now(),
+      });
+
+      console.log(
+        `[GitHubWebhook:Push] Task ${taskId} completed via commit ${commit.id.slice(0, 7)}: ` +
+        `"${commit.message.split('\n')[0]}" (repo: ${event.repository.full_name}, by: ${commit.author.username || event.pusher.name})`
+      );
+
+      tasksUpdated.push({
+        taskId,
+        newStatus: 'completed',
+        commitId: commit.id,
+      });
+    }
+  }
+
+  return {
+    processed: tasksUpdated.length > 0,
+    tasksUpdated,
+    message: tasksUpdated.length > 0
+      ? `${tasksUpdated.length} task(s) updated from ${event.commits.length} commit(s): ${tasksUpdated.map(t => t.taskId).join(', ')}`
+      : `No task references found in ${event.commits.length} commit(s)`,
+  };
+}
+
 // ── Express Route Registration ──
 
 /**
@@ -290,6 +421,13 @@ export function registerGitHubWebhook(app: Express): void {
                 message: 'Pong! Webhook is active.',
                 zen: payload.zen,
               });
+              break;
+            }
+
+            case 'push': {
+              const pushResult = await handlePushEvent(payload as GitHubPushEvent);
+              console.log(`[GitHubWebhook:Push] ${pushResult.message}`);
+              res.status(200).json(pushResult);
               break;
             }
 

@@ -402,6 +402,9 @@ export const sprints: Sprint[] = [
       { id: 'ST1-T23', title: 'DB Job Queue: 120s hard timeout + stale job recovery + SSE broadcast on completion', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
       { id: 'ST1-T24', title: 'Error capture filter: skip transient proxy errors (503, network) to prevent log flooding', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
       { id: 'ST1-T25', title: 'useAsyncJob: SSE event listener for instant results + 150s max poll + elapsed time display', status: 'completed', assignee: 'Manus', source: 'V0.2.18' },
+      { id: 'ST1-T26', title: 'Brain/Wand button z-index overlap fix — buttons repositioned above percentage indicator with spacer', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
+      { id: 'ST1-T27', title: 'Mermaid diagram rendering in Sprint Prompt Generator (Wand) — MermaidDiagram component + LLM instructions', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
+      { id: 'ST1-T28', title: 'KPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
     ]
   },
   {
@@ -470,7 +473,8 @@ export const sprints: Sprint[] = [
       { id: 'ST4-T9', title: 'Export roadmap state to Markdown/PDF for stakeholder sharing', status: 'pending', assignee: 'Manus' },
       { id: 'ST4-T10', title: 'Deployment History section — Railway commits, build status, and deploy timeline via API', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
       { id: 'ST4-T11', title: 'GitHub Sprint Sync — export 20 sprints as milestones + 136 tasks as issues to bondrider/sonamusic and sona-governance-frontend', status: 'completed', assignee: 'Manus', source: 'V0.2.15' },
-      { id: 'ST4-T12', title: 'GitHub Webhook — auto-update task status from issue close/reopen events with HMAC SHA-256 verification', status: 'in-progress', assignee: 'Manus', source: 'V0.2.16' },
+      { id: 'ST4-T12', title: 'GitHub Webhook — auto-update task status from issue close/reopen events with HMAC SHA-256 verification', status: 'completed', assignee: 'Manus', source: 'V0.2.16' },
+      { id: 'ST4-T14', title: 'GitHub Push-to-Task — parse commit messages for Closes/Fixes/Resolves [S1-T1] patterns to auto-complete tasks', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
       { id: 'ST4-T13', title: 'SSE connection resilience — progressive backoff (3s→30s), job-completed event dispatch', status: 'completed', assignee: 'Manus', source: 'V0.2.12' },
     ]
   },

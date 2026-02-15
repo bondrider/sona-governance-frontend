@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO tasks_dynamic (taskId, sprintId, title, status, assignee, source) VALUES ('ST1-T26', 'ST1', 'Brain/Wand button z-index overlap fix — buttons repositioned above percentage indicator with spacer', 'completed', 'Manus', 'V0.2.28'), ('ST1-T27', 'ST1', 'Mermaid diagram rendering in Sprint Prompt Generator (Wand) — MermaidDiagram component + LLM instructions', 'completed', 'Manus', 'V0.2.28'), ('ST1-T28', 'ST1', 'KPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row', 'completed', 'Manus', 'V0.2.28'), ('ST4-T14', 'ST4', 'GitHub Push-to-Task — parse commit messages for Closes/Fixes/Resolves [S1-T1] patterns to auto-complete tasks', 'completed', 'Manus', 'V0.2.28') ON DUPLICATE KEY UPDATE status = VALUES(status), source = VALUES(source);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO tasks_dynamic (taskId, sprintId, title, status, assignee, source) VALUES ('ST1-T26', 'ST1', 'Brain/Wand button z-index overlap fix — buttons repositioned above percentage indicator with spacer', 'completed', 'Manus', 'V0.2.28'), ('ST1-T27', 'ST1', 'Mermaid diagram rendering in Sprint Prompt Generator (Wand) — MermaidDiagram component + LLM instructions', 'completed', 'Manus', 'V0.2.28'), ('ST1-T28', 'ST1', 'KPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row', 'completed', 'Manus', 'V0.2.28'), ('ST4-T14', 'ST4', 'GitHub Push-to-Task — parse commit messages for Closes/Fixes/Resolves [S1-T1] patterns to auto-complete tasks', 'completed', 'Manus', 'V0.2.28') ON DUPLICATE KEY UPDATE status = VALUES(status), source = VALUES(source);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 63
+}
