@@ -1100,4 +1100,14 @@
 - [x] Anthropic Claude adapter: converts OpenAI format to/from Anthropic Messages API
 - [x] 17 new multi-provider tests (all passing)
 - [x] Update version badge to V0.2.22 and changelog (11 entries)
-- [ ] Save checkpoint V0.2.22 — publish via UI
+- [x] Save checkpoint V0.2.22 — publish via UI
+
+## V0.2.23 — Fix AI Button Click Propagation on Sprint Cards
+- [x] Diagnose: AI buttons (Brain/Wand) inside <Link> wrapper cause click propagation to navigate away
+- [x] Fix SprintCard: move AI buttons OUTSIDE the Link using absolute positioning with z-10
+- [x] Fix SprintPromptGenerator: replace nested DialogTrigger>Tooltip>TooltipTrigger>Button chain with controlled Dialog (manual onClick + open state)
+- [x] Remove unnecessary stopPropagation/preventDefault from SprintAIPopup (no longer inside Link)
+- [x] Test SprintAIPopup (Brain button): dialog opens with Health Score, Risk Level, Strengths, Concerns, Recommendations
+- [x] Test SprintPromptGenerator (Wand button): dialog opens with Supreme Genius Mode, Generate Sprint Prompt button
+- [x] Test AI Insights page (/insights): Run Analysis generates insights with risk score and proposed tasks
+- [x] Save checkpoint V0.2.23

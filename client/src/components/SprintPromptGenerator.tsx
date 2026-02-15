@@ -11,7 +11,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -104,24 +104,23 @@ export function SprintPromptGenerator({ sprint }: SprintPromptGeneratorProps) {
   const complexity = result ? complexityConfig[result.estimatedComplexity] || complexityConfig.medium : complexityConfig.medium;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpen}>
-      <DialogTrigger asChild>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 w-7 p-0 text-muted-foreground hover:text-cyan-400 hover:bg-cyan-500/10"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Wand2 className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">
-            Generate Manus Execution Prompt
-          </TooltipContent>
-        </Tooltip>
-      </DialogTrigger>
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 text-muted-foreground hover:text-cyan-400 hover:bg-cyan-500/10"
+            onClick={() => setOpen(true)}
+          >
+            <Wand2 className="w-4 h-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="text-xs">
+          Generate Manus Execution Prompt
+        </TooltipContent>
+      </Tooltip>
+      <Dialog open={open} onOpenChange={handleOpen}>
       <DialogContent className="sm:max-w-[750px] bg-background border-white/10 max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle className="font-display flex items-center gap-2">
@@ -393,5 +392,6 @@ export function SprintPromptGenerator({ sprint }: SprintPromptGeneratorProps) {
         </ScrollArea>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

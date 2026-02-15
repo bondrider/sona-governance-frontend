@@ -295,12 +295,11 @@ export function SprintAIPopup({ sprint }: SprintAIPopupProps) {
           variant="ghost"
           size="sm"
           className="h-7 w-7 p-0 text-muted-foreground hover:text-purple-400 hover:bg-purple-500/10"
-          onClick={(e) => e.stopPropagation()}
         >
           <Brain className="w-4 h-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[650px] bg-background border-white/10 max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
+      <DialogContent className="sm:max-w-[650px] bg-background border-white/10 max-h-[85vh]">
         <DialogHeader>
           <DialogTitle className="font-display flex items-center gap-2">
             <Brain className="w-5 h-5 text-purple-400" />
