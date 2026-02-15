@@ -1167,3 +1167,16 @@
 - [x] FEATURE: Automate version badge dynamically from shared/version.ts (DONE: centralized TRACKER_VERSION constant, AppLayout imports dynamically)
 - [x] FEATURE: Add sprint search filter to find tasks/sprints quickly (DONE: text search in SprintFilters — searches sprint names, IDs, task titles, focus text)
 - [x] DOC: Update /documents page with Mermaid diagrams for all execution reports (DONE: DOC-V0227/28/29/30 inserted in DB, V0.2.30-execution-report.md with 6 Mermaid diagrams, DOC-002 updated)
+## V0.2.31 — Critical UI/UX Fixes + Error System Overhaul + Drift Analysis
+- [x] BUG: White space gaps between sprint cards — FIXED: replaced auto-fit with explicit grid-cols-1 md:grid-cols-2 layout
+- [x] BUG: Brain/Wand buttons overlap — FIXED: moved buttons OUTSIDE card into separate flex row above
+- [x] BUG: KPI "1/20 sprints done" showing 44% — FIXED: separated into Sprint Completion (5%) and Task Progress (44%) KPI cards
+- [x] BUG: Error logging useless (500+ SSE noise) — FIXED: removed SSE state change logging from SseContext.tsx
+- [x] BUG: PDF generation fails silently — FIXED: replaced sandbox-only manus-md-to-pdf with production-compatible Markdown+Mermaid export to S3
+- [x] BUG: Version badge V0.2.29 — FIXED: updated to V0.2.31 in shared/version.ts
+- [x] FEATURE: Drift Alert AI analysis prompt — DONE: generates context-aware analysis prompt with clipboard copy
+- [x] FEATURE: Drift Alert Manus instruction prompt — DONE: generates actionable remediation instructions for Manus
+- [x] FIX: Error log captures REAL frontend errors — already wired via useErrorCapture + ErrorBoundary (SSE noise was masking them)
+- [x] FIX: Error log captures REAL backend errors — already wired via tRPC onError middleware (SSE noise was masking them)
+- [x] FIX: SSE noise filtered from error logs — DONE: removed SSE state change error logging entirely
+- [x] DOC: V0.2.31 execution report — DONE: DOC-V0231 inserted in DB with Mermaid diagrams

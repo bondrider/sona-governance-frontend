@@ -33,16 +33,16 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
   const newTaskCount = sprint.tasks.filter(t => t.source).length;
 
   return (
-    <div className="relative">
-      {/* AI Action Buttons — positioned OUTSIDE the Link, below badges + percentage */}
-      <div className="absolute top-2 right-2 z-10 flex flex-row items-center gap-1">
+    <div className="relative flex flex-col">
+      {/* AI Action Buttons — OUTSIDE the card, above it, right-aligned */}
+      <div className="flex justify-end items-center gap-1 mb-1 pr-1 h-7">
         <SprintAIPopup sprint={sprint} />
         <SprintPromptGenerator sprint={sprint} />
       </div>
 
-      <Link href={`/sprint/${sprint.id}`} className="block">
+      <Link href={`/sprint/${sprint.id}`} className="block flex-1">
         <Card className={cn(
-          "glass-card overflow-hidden transition-all duration-500",
+          "glass-card overflow-hidden transition-all duration-500 h-full",
           isActive ? "border-primary/50 shadow-[0_0_30px_-5px_var(--primary)] scale-[1.02]" : "opacity-80 hover:opacity-100"
         )}>
           <div className={cn(
@@ -91,9 +91,7 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
                   {sprint.name}
                 </CardTitle>
               </div>
-              <div className="text-right shrink-0 ml-2 flex flex-col items-end">
-                {/* Spacer to avoid overlap with absolute-positioned AI buttons */}
-                <div className="h-[32px]" />
+              <div className="text-right shrink-0 ml-2">
                 <span className="text-2xl font-bold font-mono text-primary">
                   {sprint.progress}%
                 </span>

@@ -168,10 +168,7 @@ export default function Home() {
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             Current Focus
           </h2>
-          <div
-            className="grid gap-3 sm:gap-4"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {activeSprints.map(sprint => (
               <SprintCard key={sprint.id} sprint={sprint} isActive={true} />
             ))}
@@ -189,10 +186,7 @@ export default function Home() {
               S1–S3
             </Badge>
           </h2>
-          <div
-            className="grid gap-3 sm:gap-4"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {stabilizationSprints.map(sprint => (
               <SprintCard key={sprint.id} sprint={sprint} />
             ))}
@@ -210,10 +204,7 @@ export default function Home() {
               S4–S8
             </Badge>
           </h2>
-          <div
-            className="grid gap-3 sm:gap-4"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {consolidationSprints.map(sprint => (
               <SprintCard key={sprint.id} sprint={sprint} />
             ))}
@@ -231,10 +222,7 @@ export default function Home() {
               S9–S16
             </Badge>
           </h2>
-          <div
-            className="grid gap-3 sm:gap-4"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' }}
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {evolutionSprints.map(sprint => (
               <SprintCard key={sprint.id} sprint={sprint} />
             ))}

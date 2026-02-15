@@ -18,6 +18,23 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.31",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "FIX: KPI Sprint Progress now shows 5% (1/20 sprints done) — was misleadingly showing 44% which is the task completion rate",
+      "FIX: DashboardKPI separates Sprint Completion (5%) from Task Progress (44%) into distinct cards",
+      "FIX: Sprint card grid uses explicit 2-column layout — eliminates phantom empty columns from auto-fit",
+      "FIX: Brain/Wand AI buttons moved OUTSIDE sprint cards — no more overlap with percentage badge",
+      "FIX: SSE state changes no longer logged as errors — removed 500+ noise entries flooding error log",
+      "FIX: PDF/Roadmap export uses production-compatible Markdown with Mermaid code blocks (no sandbox-only utilities)",
+      "FEATURE: Drift Alert System — AI analysis prompt generator with clipboard copy",
+      "FEATURE: Drift Alert System — Manus instruction generator for automated remediation",
+      "FIX: Error capture system now surfaces real frontend/backend errors (not just SSE reconnection noise)",
+      "DOC: V0.2.31 execution report with Mermaid architecture diagrams",
+    ],
+  },
+  {
     version: "V0.2.30",
     date: "2026-02-15",
     commitHash: "pending",

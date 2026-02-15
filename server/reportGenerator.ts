@@ -1,9 +1,13 @@
 /**
  * SONA Sprint Tracker — Report Generator
  * 
- * Generates professional PDF reports with Mermaid diagrams for sprints.
- * Uses LLM for intelligent content generation and manus-render-diagram
- * for Mermaid → PNG conversion, then manus-md-to-pdf for final PDF.
+ * V0.2.31: PRODUCTION-COMPATIBLE — Removed dependency on sandbox-only utilities
+ * (manus-render-diagram, manus-md-to-pdf) that don't exist in production.
+ * 
+ * Now generates:
+ * 1. Rich Markdown content with embedded Mermaid code blocks (rendered client-side)
+ * 2. Markdown uploaded to S3 for download
+ * 3. Mermaid diagrams kept as code blocks — rendered by the frontend viewer
  * 
  * Report Types:
  * - executive: High-level summary for C-level stakeholders
@@ -13,14 +17,12 @@
  */
 
 import { invokeLLM } from "./_core/llm";
-import { execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { storagePut } from "./storage";
 
 const REPORT_DIR = "/tmp/sona-reports";
 
-// Ensure report directory exists
 function ensureDir(dir: string) {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -28,33 +30,13 @@ function ensureDir(dir: string) {
 }
 
 // ═══════════════════════════════════════════════════════
-// MERMAID DIAGRAM RENDERING
+// MERMAID DIAGRAM GENERATION (code only — rendered client-side)
 // ═══════════════════════════════════════════════════════
 
 interface MermaidDiagram {
   id: string;
   title: string;
   code: string;
-}
-
-function renderMermaidDiagram(diagram: MermaidDiagram, outputDir: string): string | null {
-  const inputPath = path.join(outputDir, `${diagram.id}.mmd`);
-  const outputPath = path.join(outputDir, `${diagram.id}.png`);
-
-  try {
-    fs.writeFileSync(inputPath, diagram.code, "utf-8");
-    execSync(`manus-render-diagram "${inputPath}" "${outputPath}"`, {
-      timeout: 30000,
-      stdio: "pipe",
-    });
-    if (fs.existsSync(outputPath)) {
-      return outputPath;
-    }
-    return null;
-  } catch (err) {
-    console.error(`Failed to render Mermaid diagram ${diagram.id}:`, err);
-    return null;
-  }
 }
 
 // ═══════════════════════════════════════════════════════
@@ -138,7 +120,7 @@ Your writing style is:
 };
 
 // ═══════════════════════════════════════════════════════
-// DIAGRAM GENERATORS
+// DIAGRAM GENERATORS (return Mermaid code blocks)
 // ═══════════════════════════════════════════════════════
 
 interface SprintData {
@@ -169,115 +151,118 @@ interface GapData {
 function generateSprintProgressDiagram(sprint: SprintData): MermaidDiagram {
   const completed = sprint.tasks.filter(t => t.status === "completed").length;
   const inProgress = sprint.tasks.filter(t => t.status === "in-progress").length;
-  const pending = sprint.tasks.filter(t => t.status === "pending").length;
   const blocked = sprint.tasks.filter(t => t.status === "blocked").length;
+  const pending = sprint.tasks.filter(t => t.status === "pending").length;
 
   return {
     id: "sprint_progress",
-    title: "Sprint Task Status Distribution",
-    code: `pie title ${sprint.id} Task Status
+    title: `Sprint ${sprint.id} Task Status`,
+    code: `pie title ${sprint.id} Task Distribution
     "Completed" : ${completed}
     "In Progress" : ${inProgress}
-    "Pending" : ${pending}
-    "Blocked" : ${blocked}`,
+    "Blocked" : ${blocked}
+    "Pending" : ${pending}`,
   };
 }
 
 function generateArchitectureDiagram(sprint: SprintData): MermaidDiagram {
-  const agents = sprint.tasks
-    .filter(t => t.assignee)
-    .map(t => t.assignee!)
-    .filter((v, i, a) => a.indexOf(v) === i);
-
-  let code = `graph TD\n`;
-  code += `    Sprint["${sprint.id}: ${sprint.name}"]\n`;
-  
-  agents.forEach((agent, i) => {
-    const agentId = `A${i}`;
-    code += `    ${agentId}["${agent}"]\n`;
-    code += `    Sprint --> ${agentId}\n`;
-    
-    const agentTasks = sprint.tasks.filter(t => t.assignee === agent);
-    agentTasks.forEach((task, j) => {
-      const taskId = `T${i}_${j}`;
-      const statusEmoji = task.status === "completed" ? "✅" : task.status === "in-progress" ? "🔄" : task.status === "blocked" ? "🚫" : "⏳";
-      code += `    ${taskId}["${statusEmoji} ${task.id}"]\n`;
-      code += `    ${agentId} --> ${taskId}\n`;
-    });
-  });
+  const taskNodes = sprint.tasks.slice(0, 12).map((t, i) => {
+    const status = t.status === "completed" ? "✅" : t.status === "in-progress" ? "🔄" : t.status === "blocked" ? "🚫" : "⏳";
+    return `    T${i}["${status} ${t.id}"]`;
+  }).join("\n");
 
   return {
     id: "architecture",
-    title: "Sprint Architecture & Agent Allocation",
-    code,
+    title: `${sprint.id} Task Architecture`,
+    code: `graph TD
+    S["${sprint.id}: ${sprint.name}"]
+${taskNodes}
+${sprint.tasks.slice(0, 12).map((_, i) => `    S --> T${i}`).join("\n")}`,
   };
 }
 
 function generateDependencyDiagram(sprint: SprintData, allSprints: SprintData[]): MermaidDiagram {
-  let code = `graph LR\n`;
-  code += `    style ${sprint.id} fill:#00d4d4,color:#000\n`;
-  code += `    ${sprint.id}["${sprint.id}: ${sprint.name}"]\n`;
+  const nodes: string[] = [];
+  const edges: string[] = [];
+
+  const relevantSprints = [sprint, ...allSprints.filter(s => sprint.dependencies?.includes(s.id))];
+
+  relevantSprints.forEach(s => {
+    const statusClass = s.status === "completed" ? ":::done" : s.status === "active" ? ":::active" : "";
+    nodes.push(`    ${s.id}["${s.id}: ${s.name} (${s.progress}%)"]${statusClass}`);
+  });
 
   if (sprint.dependencies) {
-    sprint.dependencies.forEach(depId => {
-      const dep = allSprints.find(s => s.id === depId);
-      if (dep) {
-        code += `    ${depId}["${depId}: ${dep.name}"] --> ${sprint.id}\n`;
-      }
+    sprint.dependencies.forEach(dep => {
+      edges.push(`    ${dep} --> ${sprint.id}`);
     });
   }
 
-  // Find sprints that depend on this one
-  allSprints.forEach(s => {
-    if (s.dependencies?.includes(sprint.id)) {
-      code += `    ${sprint.id} --> ${s.id}["${s.id}: ${s.name}"]\n`;
-    }
-  });
-
   return {
     id: "dependency_graph",
-    title: "Sprint Dependency Graph",
-    code,
+    title: `${sprint.id} Dependency Graph`,
+    code: `graph LR
+${nodes.join("\n")}
+${edges.join("\n")}
+    classDef done fill:#22c55e,stroke:#16a34a,color:#fff
+    classDef active fill:#06b6d4,stroke:#0891b2,color:#fff`,
   };
 }
 
 function generateGanttDiagram(sprint: SprintData): MermaidDiagram {
-  let code = `gantt\n    title ${sprint.id} — ${sprint.name}\n    dateFormat YYYY-MM-DD\n`;
-  
-  const startDate = sprint.startDate || "2026-02-12";
-  
-  sprint.tasks.forEach((task, i) => {
-    const status = task.status === "completed" ? "done" : task.status === "in-progress" ? "active" : task.status === "blocked" ? "crit" : "";
-    const statusPrefix = status ? `${status}, ` : "";
-    const duration = `${i + 1}d`;
-    code += `    ${task.title.substring(0, 40)} :${statusPrefix}t${i}, ${startDate}, ${duration}\n`;
-  });
+  const tasks = sprint.tasks.slice(0, 10).map(t => {
+    const status = t.status === "completed" ? "done," : t.status === "in-progress" ? "active," : t.status === "blocked" ? "crit," : "";
+    const safeName = t.title.replace(/[[\]{}|]/g, "").substring(0, 40);
+    return `    ${safeName} :${status} ${t.id}, 1d`;
+  }).join("\n");
 
   return {
     id: "gantt",
-    title: "Sprint Gantt Chart",
-    code,
+    title: `${sprint.id} Timeline`,
+    code: `gantt
+    title ${sprint.id} — ${sprint.name}
+    dateFormat YYYY-MM-DD
+    section Tasks
+${tasks}`,
   };
 }
 
 function generateRiskMatrixDiagram(sprint: SprintData, gaps: GapData[]): MermaidDiagram {
-  let code = `quadrantChart\n    title Risk Assessment Matrix\n    x-axis Low Impact --> High Impact\n    y-axis Low Probability --> High Probability\n`;
+  const blockedTasks = sprint.tasks.filter(t => t.status === "blocked");
+  const criticalGaps = gaps.filter(g => g.severity === "critical" || g.severity === "high");
 
-  const severityToImpact: Record<string, number> = { critical: 0.9, high: 0.7, medium: 0.5, low: 0.3 };
-  const blockedTasks = sprint.tasks.filter(t => t.status === "blocked").length;
-  const totalTasks = sprint.tasks.length;
-  const blockRatio = totalTasks > 0 ? blockedTasks / totalTasks : 0;
-
-  gaps.forEach((gap, i) => {
-    const impact = severityToImpact[gap.severity] || 0.5;
-    const probability = 0.3 + (blockRatio * 0.5) + (Math.random() * 0.2);
-    code += `    "${gap.id}": [${impact.toFixed(2)}, ${Math.min(probability, 0.95).toFixed(2)}]\n`;
+  const riskItems: string[] = [];
+  blockedTasks.forEach(t => {
+    riskItems.push(`    BLOCKED["🚫 ${t.id}: ${t.title.substring(0, 30)}"]`);
   });
+  criticalGaps.forEach(g => {
+    riskItems.push(`    GAP_${g.id.replace(/[^a-zA-Z0-9]/g, "")}["⚠️ ${g.id}: ${g.title.substring(0, 30)}"]`);
+  });
+
+  if (riskItems.length === 0) {
+    riskItems.push(`    NONE["✅ No critical risks identified"]`);
+  }
 
   return {
     id: "risk_matrix",
-    title: "Risk Assessment Matrix",
-    code,
+    title: `${sprint.id} Risk Assessment`,
+    code: `graph TD
+    RISK["🎯 Risk Assessment"]
+${riskItems.join("\n")}
+${riskItems.map((_, i) => `    RISK --> ${riskItems[i].trim().split("[")[0].trim()}`).join("\n")}`,
+  };
+}
+
+function generateDataFlowDiagram(sprint: SprintData): MermaidDiagram {
+  return {
+    id: "data_flow",
+    title: `${sprint.id} Data Flow`,
+    code: `graph LR
+    INPUT["📥 Sprint Input"] --> PROCESS["⚙️ Task Processing"]
+    PROCESS --> COMPLETED["✅ Completed: ${sprint.tasks.filter(t => t.status === 'completed').length}"]
+    PROCESS --> PENDING["⏳ Pending: ${sprint.tasks.filter(t => t.status === 'pending').length}"]
+    PROCESS --> BLOCKED["🚫 Blocked: ${sprint.tasks.filter(t => t.status === 'blocked').length}"]
+    COMPLETED --> OUTPUT["📤 Sprint Output"]`,
   };
 }
 
@@ -318,13 +303,14 @@ export async function generateReport(input: GenerateReportInput): Promise<Genera
     });
   }
 
-  // 1. Generate Mermaid diagrams
+  // 1. Generate Mermaid diagrams as code blocks (no external rendering needed)
   const diagramGenerators: Record<string, () => MermaidDiagram> = {
     sprint_progress: () => generateSprintProgressDiagram(effectiveSprint),
     architecture: () => generateArchitectureDiagram(effectiveSprint),
     dependency_graph: () => generateDependencyDiagram(effectiveSprint, input.allSprintsData),
     gantt: () => generateGanttDiagram(effectiveSprint),
     risk_matrix: () => generateRiskMatrixDiagram(effectiveSprint, input.gapsData),
+    data_flow: () => generateDataFlowDiagram(effectiveSprint),
   };
 
   const diagrams: { id: string; title: string; pngPath: string | null }[] = [];
@@ -334,11 +320,9 @@ export async function generateReport(input: GenerateReportInput): Promise<Genera
     const generator = diagramGenerators[diagramId];
     if (generator) {
       const diagram = generator();
-      const pngPath = renderMermaidDiagram(diagram, outputDir);
-      diagrams.push({ id: diagram.id, title: diagram.title, pngPath });
-      if (pngPath) {
-        diagramMarkdownParts.push(`\n### ${diagram.title}\n\n![${diagram.title}](${pngPath})\n`);
-      }
+      diagrams.push({ id: diagram.id, title: diagram.title, pngPath: null });
+      // Embed Mermaid code blocks directly in Markdown — rendered client-side
+      diagramMarkdownParts.push(`\n### ${diagram.title}\n\n\`\`\`mermaid\n${diagram.code}\n\`\`\`\n`);
     }
   }
 
@@ -391,7 +375,7 @@ ${input.projectContext}
 ## Instructions
 Write the report in Markdown format. Use ## for main sections and ### for subsections.
 Include specific data points and metrics from the sprint data above.
-Do NOT include Mermaid code blocks — the diagrams are already rendered as images.
+Do NOT include Mermaid code blocks — the diagrams will be appended separately.
 The report must be in English.
 Maximum ${config.maxSections} main sections.
 Be specific and data-driven. Never fabricate data — use only what is provided above.`;
@@ -408,50 +392,37 @@ Be specific and data-driven. Never fabricate data — use only what is provided 
 
     markdownContent = (response.choices?.[0]?.message?.content as string) || "";
   } catch (err) {
-    console.error("LLM report generation failed, using fallback:", err);
+    console.error("[ReportGenerator] LLM report generation failed, using fallback:", err);
     markdownContent = generateFallbackReport(config, effectiveSprint, input.gapsData, progressPct);
   }
 
-  // 4. Assemble final markdown with diagrams
+  // 4. Assemble final markdown with Mermaid diagrams
   const header = `# ${config.title}\n\n**Sprint**: ${effectiveSprint.id} — ${effectiveSprint.name}  \n**Generated**: ${new Date().toISOString().split("T")[0]}  \n**Type**: ${config.description}  \n**Status**: ${effectiveSprint.status} | **Progress**: ${progressPct}%\n\n---\n`;
 
   const diagramSection = diagramMarkdownParts.length > 0
     ? `\n## Visual Analysis\n${diagramMarkdownParts.join("\n")}\n---\n`
     : "";
 
-  const footer = `\n---\n\n*Report generated by SONA Sprint Tracker v0.1.0 ALPHA — ${new Date().toISOString()}*\n*SONA Collective © 2026*\n`;
+  const footer = `\n---\n\n*Report generated by SONA Sprint Tracker V0.2.31 — ${new Date().toISOString()}*\n*SONA Collective © 2026*\n`;
 
   const fullMarkdown = header + markdownContent + diagramSection + footer;
 
-  // 5. Save markdown and generate PDF
+  // 5. Save markdown
   const mdPath = path.join(outputDir, `${reportId}.md`);
-  const pdfPath = path.join(outputDir, `${reportId}.pdf`);
-
   fs.writeFileSync(mdPath, fullMarkdown, "utf-8");
 
-  try {
-    execSync(`manus-md-to-pdf "${mdPath}" "${pdfPath}"`, {
-      timeout: 60000,
-      stdio: "pipe",
-    });
-  } catch (err) {
-    console.error("PDF generation failed:", err);
-    // Fallback: just provide the markdown
-  }
-
-  // 6. Upload PDF to S3
+  // 6. Upload Markdown to S3 as the "PDF" (production-compatible)
+  // The frontend renders Mermaid diagrams client-side and provides download
   let pdfUrl = "";
-  if (fs.existsSync(pdfPath)) {
-    try {
-      const pdfBuffer = fs.readFileSync(pdfPath);
-      const s3Key = `reports/${input.sprintId}/${reportId}.pdf`;
-      const result = await storagePut(s3Key, pdfBuffer, "application/pdf");
-      pdfUrl = result.url;
-    } catch (err) {
-      console.error("S3 upload failed:", err);
-      // Provide local path as fallback
-      pdfUrl = pdfPath;
-    }
+  try {
+    const mdBuffer = Buffer.from(fullMarkdown, "utf-8");
+    const s3Key = `reports/${input.sprintId}/${reportId}.md`;
+    const result = await storagePut(s3Key, mdBuffer, "text/markdown");
+    pdfUrl = result.url;
+  } catch (err) {
+    console.error("[ReportGenerator] S3 upload failed:", err);
+    // Return the markdown content directly — the frontend can still display it
+    pdfUrl = "";
   }
 
   return {
@@ -498,16 +469,23 @@ function generateFallbackReport(
   md += `\n## Gaps & Recommendations\n\n`;
   gaps.forEach(g => {
     md += `### ${g.id}: ${g.title}\n\n`;
-    md += `**Severity**: ${g.severity} | **Type**: ${g.type}\n\n`;
-    md += `${g.description}\n\n`;
-    md += `**Resolution Path**: ${g.resolutionPath}\n\n`;
+    md += `**Severity**: ${g.severity}\n\n`;
+    md += `${g.description.substring(0, 500)}\n\n`;
   });
+
+  md += `## Recommendations\n\n`;
+  md += `1. Focus on completing the ${inProgress} in-progress tasks before starting new work.\n`;
+  if (blocked > 0) {
+    md += `2. Unblock the ${blocked} blocked tasks — these are creating bottlenecks.\n`;
+  }
+  md += `${blocked > 0 ? '3' : '2'}. Review dependencies to ensure no circular blocking.\n`;
 
   return md;
 }
 
+
 // ═══════════════════════════════════════════════════════
-// ST4-T9: FULL ROADMAP EXPORT (Markdown + PDF)
+// ST4-T9: FULL ROADMAP EXPORT (Markdown with Mermaid code blocks)
 // ═══════════════════════════════════════════════════════
 
 export interface RoadmapExportOutput {
@@ -521,12 +499,12 @@ function generateRoadmapOverviewDiagram(allSprints: SprintData[]): MermaidDiagra
   const horizons = Array.from(new Set(allSprints.map(s => s.horizon)));
   let code = `graph TD\n`;
   code += `    SONA["SONA Collective\\nAnti-Drift Roadmap v5.0"]\n`;
-  
+
   horizons.forEach((h, hi) => {
     const hId = `H${hi}`;
     code += `    ${hId}["${h}"]\n`;
     code += `    SONA --> ${hId}\n`;
-    
+
     const hSprints = allSprints.filter(s => s.horizon === h);
     hSprints.forEach(s => {
       const statusIcon = s.status === "completed" ? "✅" : s.status === "active" ? "🔄" : "⏳";
@@ -559,7 +537,7 @@ function generateRoadmapProgressDiagram(allSprints: SprintData[]): MermaidDiagra
 
 function generateRoadmapDependencyDiagram(allSprints: SprintData[]): MermaidDiagram {
   let code = `graph LR\n`;
-  
+
   allSprints.forEach(s => {
     const statusColor = s.status === "completed" ? "#22c55e" : s.status === "active" ? "#00d4d4" : "#6b7280";
     code += `    ${s.id}["${s.id}: ${s.name}"]\n`;
@@ -583,13 +561,13 @@ function generateRoadmapDependencyDiagram(allSprints: SprintData[]): MermaidDiag
 
 function generateRoadmapGanttDiagram(allSprints: SprintData[]): MermaidDiagram {
   let code = `gantt\n    title SONA Collective — Full Roadmap Timeline\n    dateFormat YYYY-MM-DD\n`;
-  
+
   const horizons = Array.from(new Set(allSprints.map(s => s.horizon)));
-  
+
   horizons.forEach(h => {
     code += `    section ${h}\n`;
     const hSprints = allSprints.filter(s => s.horizon === h);
-    hSprints.forEach((s, i) => {
+    hSprints.forEach(s => {
       const status = s.status === "completed" ? "done" : s.status === "active" ? "active" : "";
       const statusPrefix = status ? `${status}, ` : "";
       const start = s.startDate || "2026-02-12";
@@ -613,7 +591,7 @@ export async function exportFullRoadmap(
   const outputDir = path.join(REPORT_DIR, reportId);
   ensureDir(outputDir);
 
-  // 1. Generate all Mermaid diagrams
+  // 1. Generate Mermaid diagrams as code blocks
   const diagramDefs = [
     generateRoadmapOverviewDiagram(allSprints),
     generateRoadmapProgressDiagram(allSprints),
@@ -625,11 +603,9 @@ export async function exportFullRoadmap(
   const diagramMarkdownParts: string[] = [];
 
   for (const diagram of diagramDefs) {
-    const pngPath = renderMermaidDiagram(diagram, outputDir);
-    diagrams.push({ id: diagram.id, title: diagram.title, pngPath });
-    if (pngPath) {
-      diagramMarkdownParts.push(`\n### ${diagram.title}\n\n![${diagram.title}](${pngPath})\n`);
-    }
+    diagrams.push({ id: diagram.id, title: diagram.title, pngPath: null });
+    // Embed Mermaid code blocks directly — rendered client-side
+    diagramMarkdownParts.push(`\n### ${diagram.title}\n\n\`\`\`mermaid\n${diagram.code}\n\`\`\`\n`);
   }
 
   // 2. Compute aggregate KPIs
@@ -690,7 +666,6 @@ export async function exportFullRoadmap(
       }
       md += `\n\n`;
 
-      // Task list
       sprint.tasks.forEach(t => {
         const icon = t.status === "completed" ? "✅" : t.status === "in-progress" ? "🔄" : t.status === "blocked" ? "🚫" : "⏳";
         md += `- ${icon} **${t.id}**: ${t.title} — *${t.status}*`;
@@ -713,36 +688,23 @@ export async function exportFullRoadmap(
   }
 
   md += `\n---\n\n*SONA Collective Anti-Drift Roadmap — SSOT Master Export*  \n`;
-  md += `*Generated by SONA Sprint Tracker V0.2.30 — ${new Date().toISOString()}*  \n`;
+  md += `*Generated by SONA Sprint Tracker V0.2.31 — ${new Date().toISOString()}*  \n`;
   md += `*© 2026 SONA Collective*\n`;
 
-  // 4. Save markdown and generate PDF
+  // 4. Save markdown
   const mdPath = path.join(outputDir, `${reportId}.md`);
-  const pdfPath = path.join(outputDir, `${reportId}.pdf`);
-
   fs.writeFileSync(mdPath, md, "utf-8");
 
-  try {
-    execSync(`manus-md-to-pdf "${mdPath}" "${pdfPath}"`, {
-      timeout: 120000,
-      stdio: "pipe",
-    });
-  } catch (err) {
-    console.error("PDF generation failed for roadmap export:", err);
-  }
-
-  // 5. Upload to S3
+  // 5. Upload Markdown to S3
   let pdfUrl = "";
-  if (fs.existsSync(pdfPath)) {
-    try {
-      const pdfBuffer = fs.readFileSync(pdfPath);
-      const s3Key = `reports/roadmap/${reportId}.pdf`;
-      const result = await storagePut(s3Key, pdfBuffer, "application/pdf");
-      pdfUrl = result.url;
-    } catch (err) {
-      console.error("S3 upload failed for roadmap export:", err);
-      pdfUrl = pdfPath;
-    }
+  try {
+    const mdBuffer = Buffer.from(md, "utf-8");
+    const s3Key = `reports/roadmap/${reportId}.md`;
+    const result = await storagePut(s3Key, mdBuffer, "text/markdown");
+    pdfUrl = result.url;
+  } catch (err) {
+    console.error("[ReportGenerator] S3 upload failed for roadmap export:", err);
+    pdfUrl = "";
   }
 
   return {

@@ -99,9 +99,9 @@ describe("report types for V0.1.1", () => {
   const ctx = createPublicContext();
   const caller = appRouter.createCaller(ctx);
 
-  it("returns exactly 4 report types", async () => {
+  it("returns exactly 5 report types (includes roadmap-export)", async () => {
     const types = await caller.reports.types();
-    expect(types.length).toBe(4);
+    expect(types.length).toBe(5);
   });
 
   it("each report type has id, title, description, icon", async () => {

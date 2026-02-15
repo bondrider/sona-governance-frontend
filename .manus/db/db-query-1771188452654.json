@@ -1,0 +1,115 @@
+{
+  "query": "SELECT externalId, title, versionTag, status, documentType FROM documents ORDER BY createdAt DESC LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT externalId, title, versionTag, status, documentType FROM documents ORDER BY createdAt DESC LIMIT 20;",
+  "rows": [
+    {
+      "externalId": "DOC-V0228",
+      "title": "V0.2.28 Execution Report — Brain/Wand Overlap Fix, Push-to-Task Webhook, Sprint Documentation",
+      "versionTag": "V0.2.28",
+      "status": "current",
+      "documentType": "report"
+    },
+    {
+      "externalId": "DOC-V0229",
+      "title": "V0.2.29 Execution Report — Version Badge Fix, Responsive Sprint Grid",
+      "versionTag": "V0.2.29",
+      "status": "current",
+      "documentType": "report"
+    },
+    {
+      "externalId": "DOC-V0230",
+      "title": "V0.2.30 Execution Report — KPI Audit, SSOT Dynamic, Export Roadmap, Search Filter",
+      "versionTag": "V0.2.30",
+      "status": "current",
+      "documentType": "report"
+    },
+    {
+      "externalId": "DOC-V0227",
+      "title": "V0.2.27 Execution Report — S1 DB Fix, Brain/Wand Layout, KPI Separation, Mermaid Diagrams",
+      "versionTag": "V0.2.27",
+      "status": "current",
+      "documentType": "report"
+    },
+    {
+      "externalId": "DOC-011",
+      "title": "Sprint S1 Execution Report — Intent Engine v2 Unified Architecture",
+      "versionTag": "v2.0-S1",
+      "status": "current",
+      "documentType": "report"
+    },
+    {
+      "externalId": "DOC-006",
+      "title": "SharedOntology — Common Vocabulary & Type System",
+      "versionTag": "v2.0-collective",
+      "status": "current",
+      "documentType": "architecture"
+    },
+    {
+      "externalId": "DOC-009",
+      "title": "Executive Summary — SONA Collective for Investors",
+      "versionTag": "v2.0-collective",
+      "status": "current",
+      "documentType": "presentation"
+    },
+    {
+      "externalId": "DOC-005",
+      "title": "Agent Taxonomy — Canonical Classification of 38 Agents",
+      "versionTag": "v2.0-collective",
+      "status": "draft",
+      "documentType": "architecture"
+    },
+    {
+      "externalId": "DOC-008",
+      "title": "SONA Sprint Tracker — Technical Architecture",
+      "versionTag": "v2.0-collective",
+      "status": "current",
+      "documentType": "architecture"
+    },
+    {
+      "externalId": "DOC-004",
+      "title": "VORA Engine — 8-Dimension Emotional Analysis Specification",
+      "versionTag": "v2.0-collective",
+      "status": "current",
+      "documentType": "specification"
+    },
+    {
+      "externalId": "DOC-002",
+      "title": "Anti-Drift Roadmap — 16 Sprint Consolidation Plan",
+      "versionTag": "V0.2.30",
+      "status": "current",
+      "documentType": "specification"
+    },
+    {
+      "externalId": "DOC-010",
+      "title": "Context Keeper — Anti-Drift Monitoring Protocol",
+      "versionTag": "v2.0-collective",
+      "status": "current",
+      "documentType": "guide"
+    },
+    {
+      "externalId": "DOC-007",
+      "title": "IP & Patent Strategy — SONA Collective Innovations",
+      "versionTag": "v2.0-collective",
+      "status": "draft",
+      "documentType": "whitepaper"
+    },
+    {
+      "externalId": "DOC-003",
+      "title": "PRISMA HiC — Human in Control Governance Framework",
+      "versionTag": "v2.1-prisma",
+      "status": "current",
+      "documentType": "specification"
+    },
+    {
+      "externalId": "DOC-001",
+      "title": "SONA Collective — Strategic Audit Report (AEGIS-1)",
+      "versionTag": "v2.0-collective",
+      "status": "current",
+      "documentType": "analysis"
+    }
+  ],
+  "messages": [],
+  "stdout": "externalId\ttitle\tversionTag\tstatus\tdocumentType\nDOC-V0228\tV0.2.28 Execution Report — Brain/Wand Overlap Fix, Push-to-Task Webhook, Sprint Documentation\tV0.2.28\tcurrent\treport\nDOC-V0229\tV0.2.29 Execution Report — Version Badge Fix, Responsive Sprint Grid\tV0.2.29\tcurrent\treport\nDOC-V0230\tV0.2.30 Execution Report — KPI Audit, SSOT Dynamic, Export Roadmap, Search Filter\tV0.2.30\tcurrent\treport\nDOC-V0227\tV0.2.27 Execution Report — S1 DB Fix, Brain/Wand Layout, KPI Separation, Mermaid Diagrams\tV0.2.27\tcurrent\treport\nDOC-011\tSprint S1 Execution Report — Intent Engine v2 Unified Architecture\tv2.0-S1\tcurrent\treport\nDOC-006\tSharedOntology — Common Vocabulary & Type System\tv2.0-collective\tcurrent\tarchitecture\nDOC-009\tExecutive Summary — SONA Collective for Investors\tv2.0-collective\tcurrent\tpresentation\nDOC-005\tAgent Taxonomy — Canonical Classification of 38 Agents\tv2.0-collective\tdraft\tarchitecture\nDOC-008\tSONA Sprint Tracker — Technical Architecture\tv2.0-collective\tcurrent\tarchitecture\nDOC-004\tVORA Engine — 8-Dimension Emotional Analysis Specification\tv2.0-collective\tcurrent\tspecification\nDOC-002\tAnti-Drift Roadmap — 16 Sprint Consolidation Plan\tV0.2.30\tcurrent\tspecification\nDOC-010\tContext Keeper — Anti-Drift Monitoring Protocol\tv2.0-collective\tcurrent\tguide\nDOC-007\tIP & Patent Strategy — SONA Collective Innovations\tv2.0-collective\tdraft\twhitepaper\nDOC-003\tPRISMA HiC — Human in Control Governance Framework\tv2.1-prisma\tcurrent\tspecification\nDOC-001\tSONA Collective — Strategic Audit Report (AEGIS-1)\tv2.0-collective\tcurrent\tanalysis\n",
+  "stderr": "",
+  "execution_time_ms": 65
+}

@@ -61,7 +61,7 @@ export function DashboardKPI() {
     const completedTasks = allTasks.filter(t => t.status === 'completed').length;
     const blockedTasks = allTasks.filter(t => t.status === 'blocked').length;
     const inProgressTasks = allTasks.filter(t => t.status === 'in-progress').length;
-    const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    const taskProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
     const horizonMetrics = (['stabilization', 'consolidation', 'evolution'] as const).map(horizon => {
       const tasks = allTasks.filter(t => t.horizon === horizon);
@@ -70,19 +70,22 @@ export function DashboardKPI() {
       return { horizon, completed, total, pct: total > 0 ? Math.round((completed / total) * 100) : 0 };
     });
 
+    // Sprint completion: a sprint is "done" only when ALL its tasks are completed
     const completedSprints = sprints.filter(s => {
       if (s.tasks.length === 0) return false;
       return s.tasks.every(t => t.status === 'completed');
     }).length;
+    const totalSprints = sprints.length;
+    const sprintProgress = totalSprints > 0 ? Math.round((completedSprints / totalSprints) * 100) : 0;
 
     const criticalSprints = sprints.filter(s => s.priority === 'critical').length;
     const highSprints = sprints.filter(s => s.priority === 'high').length;
 
     return {
       totalTasks, completedTasks, blockedTasks, inProgressTasks,
-      overallProgress, horizonMetrics, completedSprints,
+      taskProgress, sprintProgress, horizonMetrics, completedSprints,
       criticalSprints, highSprints,
-      totalSprints: sprints.length,
+      totalSprints,
     };
   }, [sprints]);
 
@@ -139,13 +142,13 @@ export function DashboardKPI() {
         </div>
       </div>
 
-      {/* Row 1: Sprint Execution */}
+      {/* Row 1: Sprint Execution — FIXED: separate sprint % from task % */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KPICard
           title="Sprint Progress"
-          value={`${dynamic.overallProgress}%`}
+          value={`${dynamic.sprintProgress}%`}
           icon={<Activity className="w-4 h-4 text-primary" />}
-          trend={dynamic.overallProgress > 10 ? 'up' : 'neutral'}
+          trend={dynamic.completedSprints > 0 ? 'up' : 'neutral'}
           trendLabel={`${dynamic.completedSprints}/${dynamic.totalSprints} sprints done`}
           color="text-primary"
         />
@@ -153,6 +156,8 @@ export function DashboardKPI() {
           title="Tasks Done"
           value={`${dynamic.completedTasks}/${dynamic.totalTasks}`}
           icon={<CheckCircle2 className="w-4 h-4 text-green-400" />}
+          trend={dynamic.taskProgress > 10 ? 'up' : 'neutral'}
+          trendLabel={`${dynamic.taskProgress}% complete`}
           subtitle={`${dynamic.inProgressTasks} in progress`}
           color="text-green-400"
         />

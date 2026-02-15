@@ -112,13 +112,14 @@ describe("reports", () => {
   it("returns available report types", async () => {
     const types = await caller.reports.types();
     expect(Array.isArray(types)).toBe(true);
-    expect(types.length).toBe(4);
+    expect(types.length).toBe(5);
 
     const typeIds = types.map((t: any) => t.id);
     expect(typeIds).toContain("executive");
     expect(typeIds).toContain("technical");
     expect(typeIds).toContain("detailed");
     expect(typeIds).toContain("project-management");
+    expect(typeIds).toContain("roadmap-export");
   });
 
   it("each report type has required fields", async () => {
