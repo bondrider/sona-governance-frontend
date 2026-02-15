@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { pollDbJob } from "./dbJobQueue";
 
 /**
  * Tests for v4.5 features:
@@ -98,12 +99,25 @@ describe("context.generateGapPrompt", () => {
     sprintFocus: "Unify the 3 parallel Intent Engines into a single canonical implementation.",
   };
 
-  // These tests call the LLM which may take 30+ seconds; use 60s timeout
+  // V0.2.14: Mutation now returns { jobId }, LLM runs in background
   it("generates a sophisticated prompt for a known gap (DRIFT-3)", async () => {
-    const result = await caller.context.generateGapPrompt(baseInput);
+    const submitResult = await caller.context.generateGapPrompt(baseInput);
 
-    // Should return a structured prompt object (either LLM or fallback)
-    expect(result).toBeDefined();
+    expect(submitResult).toBeDefined();
+    expect(submitResult.jobId).toBeDefined();
+
+    // Poll until job completes
+    let result: any = null;
+    const deadline = Date.now() + 115_000;
+    while (Date.now() < deadline) {
+      const job = await pollDbJob(submitResult.jobId);
+      if (job && job.status === 'completed') { result = job.result; break; }
+      if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (!result) throw new Error('Job did not complete within timeout');
+
+    // Should return a structured prompt object
     expect(typeof result.title).toBe("string");
     expect(typeof result.prompt).toBe("string");
     expect(typeof result.methodology).toBe("string");
@@ -112,37 +126,56 @@ describe("context.generateGapPrompt", () => {
     expect(Array.isArray(result.antiDriftChecks)).toBe(true);
     expect(typeof result.estimatedComplexity).toBe("string");
 
-    // Prompt should be substantial (at least 100 chars — fallback still counts)
+    // Prompt should be substantial
     expect(result.prompt.length).toBeGreaterThan(100);
-
-    // Should mention the gap ID
     expect(result.prompt).toContain("DRIFT-3");
-  }, 60_000);
+  }, 120_000);
 
   it("generates a prompt for a recommendation gap (R3)", async () => {
-    const result = await caller.context.generateGapPrompt({
+    const submitResult = await caller.context.generateGapPrompt({
       ...baseInput,
       gapId: "R3",
       gapTitle: "Unified Intent Engine Interface (IIntentEngine)",
       gapDescription: "Create a TypeScript interface IIntentEngine that defines the canonical contract for intent extraction.",
     });
 
-    expect(result).toBeDefined();
+    expect(submitResult.jobId).toBeDefined();
+
+    let result: any = null;
+    const deadline = Date.now() + 115_000;
+    while (Date.now() < deadline) {
+      const job = await pollDbJob(submitResult.jobId);
+      if (job && job.status === 'completed') { result = job.result; break; }
+      if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (!result) throw new Error('Job did not complete within timeout');
+
     expect(result.prompt.length).toBeGreaterThan(100);
     expect(result.prompt).toContain("R3");
-  }, 60_000);
+  }, 120_000);
 
   it("handles unknown gap IDs gracefully with all required fields", async () => {
-    const result = await caller.context.generateGapPrompt({
+    const submitResult = await caller.context.generateGapPrompt({
       ...baseInput,
       gapId: "UNKNOWN-99",
       gapTitle: "Unknown Gap",
       gapDescription: "An unknown gap for testing.",
     });
 
-    // Should still return a valid prompt structure
-    expect(result).toBeDefined();
+    expect(submitResult.jobId).toBeDefined();
+
+    let result: any = null;
+    const deadline = Date.now() + 115_000;
+    while (Date.now() < deadline) {
+      const job = await pollDbJob(submitResult.jobId);
+      if (job && job.status === 'completed') { result = job.result; break; }
+      if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (!result) throw new Error('Job did not complete within timeout');
+
     expect(typeof result.prompt).toBe("string");
     expect(result.prompt.length).toBeGreaterThan(50);
-  }, 60_000);
+  }, 120_000);
 });

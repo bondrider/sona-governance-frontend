@@ -18,6 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.17",
+    date: "2026-02-15",
+    commitHash: "pending",
+    changes: [
+      "BIDIRECTIONAL GITHUB SYNC: Task status changes in Tracker → auto-update GitHub issues (close/reopen/relabel)",
+      "New githubSync.ts module: findIssueByTaskId(), closeIssue(), reopenIssue(), updateStatusLabels()",
+      "Loop prevention: Changes from GitHub webhook (updatedBy: 'github:*') are NOT synced back",
+      "Sprint-to-repo mapping: S* → bondrider/sonamusic, ST* → bondrider/sona-governance-frontend",
+      "Batch sync support: batchSyncToGitHub() for bulk operations with rate-limit delay",
+      "V0.2.15: GitHub Sprint Sync — 136 issues, 20 milestones, 18 labels across 2 repos",
+      "V0.2.16: GitHub Webhook (GitHub → Tracker) with HMAC SHA-256 verification",
+      "13 new githubSync tests + 8 test fixes for async job pattern compatibility",
+      "143 total tasks across 20 sprints (was 137)",
+    ],
+  },
+  {
     version: "V0.2.14",
     date: "2026-02-15",
     commitHash: "pending",

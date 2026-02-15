@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { pollDbJob } from "./dbJobQueue";
 
 /**
  * V0.1.2 ALPHA Feature Tests:
@@ -32,7 +33,8 @@ describe("aiInsights.analyzeIntegrationImpact", () => {
   const caller = appRouter.createCaller(ctx);
 
   it("generates integration impact analysis with all required sections", async () => {
-    const result = await caller.aiInsights.analyzeIntegrationImpact({
+    // V0.2.14: Mutation now returns { jobId }, LLM runs in background
+    const submitResult = await caller.aiInsights.analyzeIntegrationImpact({
       recommendationTitle: "Core Cognitive Engine Fragmentation",
       recommendationText: "The existence of 3 parallel Intent Engines represents critical architectural fragmentation.",
       recommendationAnalysis: "Prioritize a comprehensive architectural review for a single, extensible Intent Engine and Socratic Engine.",
@@ -41,48 +43,43 @@ describe("aiInsights.analyzeIntegrationImpact", () => {
       scientificBasis: "Complex adaptive systems theory suggests unmanaged redundancy increases entropy.",
     });
 
-    expect(result).toBeDefined();
+    expect(submitResult).toBeDefined();
+    expect(submitResult.jobId).toBeDefined();
+    expect(typeof submitResult.jobId).toBe("string");
+
+    // Poll until job completes (max 120s)
+    let result: any = null;
+    const deadline = Date.now() + 115_000;
+    while (Date.now() < deadline) {
+      const job = await pollDbJob(submitResult.jobId);
+      if (job && job.status === 'completed') { result = job.result; break; }
+      if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (!result) throw new Error('Job did not complete within timeout');
+
     // Must have alignment score
     expect(typeof result.alignmentScore).toBe("number");
-
-    // Must have alignment verdict
     expect(result.alignmentVerdict).toBeTruthy();
-
-    // Must have overall assessment
     expect(result.overallAssessment).toBeTruthy();
-
-    // Must have impacted sprints
     expect(Array.isArray(result.impactedSprints)).toBe(true);
     expect(result.impactedSprints.length).toBeGreaterThan(0);
-
-    // Each sprint impact must have sprintId
     const impact = result.impactedSprints[0];
     expect(impact.sprintId).toBeTruthy();
-
-    // Must have drift risks
     expect(Array.isArray(result.driftRisks)).toBe(true);
     expect(result.driftRisks.length).toBeGreaterThan(0);
-
-    // Must have integration strategy
     expect(result.integrationStrategy).toBeTruthy();
-
-    // Must have anti-drift guards
     expect(Array.isArray(result.antiDriftGuards)).toBe(true);
     expect(result.antiDriftGuards.length).toBeGreaterThan(0);
-
-    // Must have verification checklist
     expect(Array.isArray(result.verificationChecklist)).toBe(true);
     expect(result.verificationChecklist.length).toBeGreaterThan(0);
-
-    // Must have scientific rationale
     expect(result.scientificRationale).toBeTruthy();
-
-    // Must have manus prompt
     expect(result.manusPrompt).toBeTruthy();
   }, 120000);
 
   it("anti-drift prompt contains context and anti-drift principles", async () => {
-    const result = await caller.aiInsights.analyzeIntegrationImpact({
+    // V0.2.14: Mutation now returns { jobId }
+    const submitResult = await caller.aiInsights.analyzeIntegrationImpact({
       recommendationTitle: "Naming Convention Standardization",
       recommendationText: "22 inconsistent Intelligence Cell names need standardization.",
       recommendationAnalysis: "Establish strict naming conventions across all 38 agents.",
@@ -91,8 +88,20 @@ describe("aiInsights.analyzeIntegrationImpact", () => {
       scientificBasis: "Cognitive psychology shows consistent naming reduces cognitive load.",
     });
 
+    expect(submitResult.jobId).toBeDefined();
+
+    // Poll until job completes
+    let result: any = null;
+    const deadline = Date.now() + 115_000;
+    while (Date.now() < deadline) {
+      const job = await pollDbJob(submitResult.jobId);
+      if (job && job.status === 'completed') { result = job.result; break; }
+      if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (!result) throw new Error('Job did not complete within timeout');
+
     const prompt = result.manusPrompt;
-    // Prompt must exist and have content
     expect(prompt).toBeTruthy();
     expect(prompt.length).toBeGreaterThan(50);
   }, 120000);

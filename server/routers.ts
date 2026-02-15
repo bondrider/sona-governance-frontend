@@ -23,6 +23,7 @@ import {
   createBroadcastNotification, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead,
   createErrorLog, getErrorLogs, getErrorLogById, updateErrorLog, deleteErrorLog, clearAllErrorLogs, getErrorLogStats,
 } from "./db";
+import { syncTaskStatusToGitHub } from "./githubSync";
 import { generateReport, type ReportType } from "./reportGenerator";
 import { broadcastNotification } from "./sseServer";
 import { seedSprintsToDatabase } from "./seedSprints";
@@ -784,6 +785,17 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
         event: `Task ${input.taskId} → ${input.status}`,
         data: notifPayload,
       });
+      // ── Bidirectional GitHub Sync (V0.2.17) ──
+      // Fire-and-forget: sync to GitHub without blocking the response
+      const updatedBy = (ctx as any)?.user?.name || 'anonymous';
+      syncTaskStatusToGitHub(
+        input.taskId,
+        input.sprintId,
+        input.status,
+        input.previousStatus,
+        updatedBy
+      ).catch(err => console.error('[GitHubSync] Background sync failed:', err.message));
+
       return { success: true, taskId: input.taskId, newStatus: input.status };
     }),
     reset: publicProcedure.input(z.object({ taskId: z.string() })).mutation(async ({ input }) => {
@@ -1905,6 +1917,14 @@ Return JSON:
               updatedBy: ctx.user.openId,
             });
             results.push({ taskId: suggestion.taskId, success: true });
+            // Bidirectional GitHub Sync (V0.2.17) — fire-and-forget
+            syncTaskStatusToGitHub(
+              suggestion.taskId,
+              suggestion.toSprintId,
+              'pending',
+              'pending',
+              ctx.user.openId
+            ).catch(err => console.error('[GitHubSync] Bulk sync failed:', err.message));
           } catch (err) {
             results.push({ taskId: suggestion.taskId, success: false, error: String(err) });
           }

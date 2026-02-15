@@ -1015,4 +1015,19 @@
 - [x] Register webhooks on bondrider/sona-governance-frontend (ping OK)
 - [x] Write vitest tests for webhook handler (16 tests pass)
 - [x] Update sprint data: 6 new tasks added to ST1 and ST4
-- [ ] Save checkpoint V0.2.16 — publish via UI
+- [x] Save checkpoint V0.2.16 (2cf391f2) — publish via UI
+
+## V0.2.17 — Bidirectional GitHub Webhook
+- [x] Analyze current task status update flow in routers.ts
+- [x] Create githubSync.ts module (syncTaskStatusToGitHub, findIssueByTaskId, closeIssue, reopenIssue, updateStatusLabels)
+- [x] Hook into taskStatus.update mutation to trigger GitHub issue sync (fire-and-forget)
+- [x] Hook into applyRebalancing.applyChanges mutation for bulk sync
+- [x] Add loop prevention (skip if updatedBy starts with 'github:')
+- [x] Map task status → GitHub issue state (completed → closed, in-progress/pending → open, blocked → open+blocked label)
+- [x] Batch sync support: batchSyncToGitHub() with rate-limit delay
+- [x] Sprint-to-repo mapping: S* → bondrider/sonamusic, ST* → bondrider/sona-governance-frontend
+- [x] Write 13 vitest tests for githubSync module (loop prevention, mapping, batch, integration)
+- [x] Fix 8 failing tests (async job pattern: poll for results instead of expecting direct return)
+- [x] Update task count test from 137 to 143
+- [x] Update version badge to V0.2.17 and changelog
+- [x] Save checkpoint V0.2.17 — publish via UI

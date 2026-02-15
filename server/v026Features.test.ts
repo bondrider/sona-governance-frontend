@@ -16,6 +16,7 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { pollDbJob } from "./dbJobQueue";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -236,9 +237,24 @@ describe("gapAnalysis", () => {
         // Version may already exist, continue
       }
 
-      const result = await caller.gapAnalysis.analyzeVersion({
+      // V0.2.14: Mutation now returns { jobId }, LLM runs in background
+      const submitResult = await caller.gapAnalysis.analyzeVersion({
         versionTag: testVersionTag,
       });
+
+      expect(submitResult).toBeDefined();
+      expect(submitResult.jobId).toBeDefined();
+
+      // Poll until job completes (max 120s)
+      let result: any = null;
+      const deadline = Date.now() + 115_000;
+      while (Date.now() < deadline) {
+        const job = await pollDbJob(submitResult.jobId);
+        if (job && job.status === 'completed') { result = job.result; break; }
+        if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+        await new Promise(r => setTimeout(r, 3000));
+      }
+      if (!result) throw new Error('Job did not complete within timeout');
 
       // Verify the response structure
       expect(result).toHaveProperty("overallScore");
@@ -266,7 +282,7 @@ describe("gapAnalysis", () => {
         expect(typeof dim.score).toBe("number");
         expect(Array.isArray(dim.gaps)).toBe(true);
       }
-    }, 60000); // 60s timeout for LLM call
+    }, 120000);
 
     it("each gap has required fields including prompt", async () => {
       // Ensure a version exists in DB for testing
@@ -282,9 +298,22 @@ describe("gapAnalysis", () => {
         // Version may already exist, continue
       }
 
-      const result = await caller.gapAnalysis.analyzeVersion({
+      // V0.2.14: Mutation now returns { jobId }
+      const submitResult = await caller.gapAnalysis.analyzeVersion({
         versionTag: testVersionTag,
       });
+
+      expect(submitResult.jobId).toBeDefined();
+
+      let result: any = null;
+      const deadline = Date.now() + 115_000;
+      while (Date.now() < deadline) {
+        const job = await pollDbJob(submitResult.jobId);
+        if (job && job.status === 'completed') { result = job.result; break; }
+        if (job && job.status === 'failed') throw new Error(`Job failed: ${job.error}`);
+        await new Promise(r => setTimeout(r, 3000));
+      }
+      if (!result) throw new Error('Job did not complete within timeout');
 
       const allGaps = result.dimensions.flatMap((d: any) => d.gaps);
 
@@ -300,7 +329,7 @@ describe("gapAnalysis", () => {
         expect(gap.prompt.length).toBeGreaterThan(10);
         expect(["critical", "high", "medium", "low"]).toContain(gap.severity);
       }
-    }, 60000);
+    }, 120000);
 
     it("throws NOT_FOUND for non-existent version", async () => {
       await expect(
@@ -336,10 +365,10 @@ describe("SSE configuration (V0.2.10)", () => {
 
 // ─── AppLayout Tests ───────────────────────────────────────────────────
 describe("AppLayout V0.2.6 features", () => {
-  it("displays V0.2.10-α version badge", () => {
+  it("displays V0.2.17 version badge", () => {
     const layoutPath = path.join(__dirname, "../client/src/components/AppLayout.tsx");
     const content = fs.readFileSync(layoutPath, "utf-8");
-    expect(content).toContain("V0.2.10-α");
+    expect(content).toContain("V0.2.17");
   });
 
   it("includes Error Log in navigation", () => {
@@ -385,14 +414,14 @@ describe("Global error capture system", () => {
 
 // ─── Sprint Data Validation ────────────────────────────────────────────
 describe("Sprint data V0.2.6 updates", () => {
-  it("has 137 total tasks across 20 sprints", () => {
+  it("has 143 total tasks across 20 sprints", () => {
     const sprintsPath = path.join(__dirname, "../client/src/lib/sprints.ts");
     const content = fs.readFileSync(sprintsPath, "utf-8");
 
     // Count task IDs (pattern: id: 'SX-TY' or id: 'STX-TY')
     const taskMatches = content.match(/id:\s*'S[^']*-T\d+'/g);
     expect(taskMatches).not.toBeNull();
-    expect(taskMatches!.length).toBe(137);
+    expect(taskMatches!.length).toBe(143);
 
     // Count sprint IDs
     const sprintMatches = content.match(/^\s*id:\s*'S(?:T?\d+)'\s*,\s*$/gm);
