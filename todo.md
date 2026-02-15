@@ -1111,3 +1111,10 @@
 - [x] Test SprintPromptGenerator (Wand button): dialog opens with Supreme Genius Mode, Generate Sprint Prompt button
 - [x] Test AI Insights page (/insights): Run Analysis generates insights with risk score and proposed tasks
 - [x] Save checkpoint V0.2.23
+
+## V0.2.24 — Fix JSON Parsing Error in Sprint Prompt Generator
+- [x] Fix "Bad control character in string literal in JSON" error when parsing LLM response
+- [x] Rewrite safeParseLLM: character-by-character walk to escape raw \n, \t, \r inside JSON strings
+- [x] 12 new unit tests for safeParseLLM (all passing)
+- [x] 128 total tests passing (12 safeParseLLM + 115 sprints + 1 auth)
+- [x] Save checkpoint V0.2.24

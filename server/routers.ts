@@ -54,12 +54,47 @@ function safeParseLLM(raw: string | null | undefined): any {
   if (!raw || typeof raw !== 'string') throw new Error('Empty LLM response');
   // Strip markdown code fences
   let cleaned = raw.replace(/```json\n?|```\n?/g, '').trim();
-  // Remove control characters inside string values (tabs, newlines, etc.)
-  // but preserve the JSON structure
-  cleaned = cleaned.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ');
   // Fix common LLM JSON issues: trailing commas before } or ]
   cleaned = cleaned.replace(/,\s*([}\]])/g, '$1');
-  return JSON.parse(cleaned);
+  // Sanitize control characters INSIDE JSON string values.
+  // JSON spec allows \n, \t, \r as escape sequences but raw literal
+  // newlines/tabs/CRs inside string values are illegal.
+  // Strategy: walk through the string, track whether we're inside a JSON
+  // string literal, and replace raw control chars with their escape sequences.
+  let result = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    const code = cleaned.charCodeAt(i);
+    if (escaped) {
+      result += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      result += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      result += ch;
+      continue;
+    }
+    if (inString && code < 0x20) {
+      // Replace raw control characters with their JSON escape sequences
+      switch (code) {
+        case 0x09: result += '\\t'; break;   // tab
+        case 0x0a: result += '\\n'; break;   // newline
+        case 0x0d: result += '\\r'; break;   // carriage return
+        default:   result += ' '; break;      // other control chars → space
+      }
+      continue;
+    }
+    result += ch;
+  }
+  return JSON.parse(result);
 }
 
 // ═══════════════════════════════════════════════════════
