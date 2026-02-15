@@ -877,4 +877,18 @@
 - [x] errorLogs.test.ts: 11 tests passing (router procedures + input validation)
 - [x] auth.logout.test.ts: 1 test passing
 - [x] 0 TypeScript errors
-- [ ] Save checkpoint V0.2.8-α
+- [x] Save checkpoint V0.2.8-α (a6a302dc)
+
+## V0.2.8 — Seed Database Propagation (133 Tasks)
+- [ ] Audit current DB state (count sprints + tasks)
+- [ ] Audit seed script vs. sprints.ts data (identify 113→133 gap)
+- [ ] Execute seed propagation to sync all 133 tasks to DB
+- [ ] Verify KPIs reflect 133 tasks on dashboard
+- [ ] Save checkpoint
+
+## V0.2.8 — Service Unavailable Fix & Production DB Sync
+- [x] Fix notifications.list 503 "Service Unavailable" tRPC error (resilient fetch with retry)
+- [x] Propagate 136 tasks to production DB (133 original + 3 resilience tasks)
+- [x] Add fix task to S10 sprint (S10-T23/T24/T25)
+- [x] Update sprint state and documentation (changelog, seed, tests)
+- [ ] Run tests, save checkpoint (in progress)

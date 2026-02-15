@@ -241,6 +241,9 @@ export const sprints: Sprint[] = [
       { id: 'S10-T20', title: 'Fix WebSocket production disconnect — changed path from /ws to /api/ws (Cloudflare proxy only forwards /api/*)', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
       { id: 'S10-T21', title: 'Error Log Viewer: source type filter (8 types) + date range filter (from/to) + share button per error', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
       { id: 'S10-T22', title: 'Vitest tests for errorLogs + gapAnalysis endpoints (32 tests, real LLM calls, no mocks)', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
+      { id: 'S10-T23', title: 'tRPC client resilient fetch with exponential backoff retry (502/503/504) — eliminates "Service Unavailable" JSON parse errors', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T24', title: 'WS reconnect backoff increased (5s→60s ceiling) — reduces server load when proxy unavailable', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling frequency for production stability', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
     ]
   },
   {

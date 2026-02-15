@@ -19,16 +19,18 @@ interface VersionEntry {
 const CHANGELOG: VersionEntry[] = [
   {
     version: "V0.2.8-α",
-    date: "2026-02-14",
+    date: "2026-02-15",
     commitHash: "pending",
     changes: [
+      "tRPC client resilient fetch: exponential backoff retry for 502/503/504 (S10-T23)",
+      "WS reconnect backoff: 5s→60s ceiling, reduces server load in production (S10-T24)",
+      "Notification queries: retry:2 + staleTime + reduced polling frequency (S10-T25)",
       "WS indicator stability: 4s grace period + debounced transitions (ST4/S10)",
       "Error Log: delete, archive, export JSON, multi-criteria sorting (S10)",
       "Error Log: full timestamps with HH:MM:SS (S10)",
       "Error auto-capture: catches AI engine failures + tRPC errors (S10)",
       "AI engine production fix: improved error handling in LLM calls",
-      "Version badge updated to V0.2.8-α",
-      "Sprint data: 20 sprints, 133 tasks across 3 horizons",
+      "Sprint data: 20 sprints, 136 tasks across 3 horizons (+3 resilience tasks)",
     ],
   },
   {

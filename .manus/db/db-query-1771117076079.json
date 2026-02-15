@@ -1,0 +1,64 @@
+{
+  "query": "SHOW TABLES;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SHOW TABLES;",
+  "rows": [
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "__drizzle_migrations"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "ai_insights_history"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "bucket_list"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "context_snapshots"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "daily_progress_log"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "documents"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "error_logs"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "notifications"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "objectives"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "prompt_history"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "prompt_templates"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "sprints_dynamic"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "task_comments"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "task_status_overrides"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "tasks_dynamic"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "users"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "version_snapshots"
+    },
+    {
+      "Tables_in_ZNpjSFmST7eWqpHednDNEF": "versions"
+    }
+  ],
+  "messages": [],
+  "stdout": "Tables_in_ZNpjSFmST7eWqpHednDNEF\n__drizzle_migrations\nai_insights_history\nbucket_list\ncontext_snapshots\ndaily_progress_log\ndocuments\nerror_logs\nnotifications\nobjectives\nprompt_history\nprompt_templates\nsprints_dynamic\ntask_comments\ntask_status_overrides\ntasks_dynamic\nusers\nversion_snapshots\nversions\n",
+  "stderr": "",
+  "execution_time_ms": 350
+}

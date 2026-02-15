@@ -126,8 +126,9 @@ export function WsStatusIndicator() {
           wsRef.current = null;
           transitionTo("disconnected");
 
-          // Auto-reconnect with exponential backoff (max 30s)
-          const delay = Math.min(3000 * Math.pow(1.5, retryRef.current), 30000);
+          // Auto-reconnect with exponential backoff (max 60s, start 5s)
+          // Higher ceiling reduces server load when WS proxy is unavailable (production)
+          const delay = Math.min(5000 * Math.pow(1.5, retryRef.current), 60000);
           retryRef.current++;
           retryTimerRef.current = setTimeout(() => {
             if (mountedRef.current) {

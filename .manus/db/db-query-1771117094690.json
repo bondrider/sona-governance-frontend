@@ -1,0 +1,18 @@
+{
+  "query": "SELECT 'sprints_dynamic' as entity, COUNT(*) as total FROM sprints_dynamic UNION ALL SELECT 'tasks_dynamic' as entity, COUNT(*) as total FROM tasks_dynamic;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT 'sprints_dynamic' as entity, COUNT(*) as total FROM sprints_dynamic UNION ALL SELECT 'tasks_dynamic' as entity, COUNT(*) as total FROM tasks_dynamic;",
+  "rows": [
+    {
+      "entity": "sprints_dynamic",
+      "total": "20"
+    },
+    {
+      "entity": "tasks_dynamic",
+      "total": "113"
+    }
+  ],
+  "messages": [],
+  "stdout": "entity\ttotal\nsprints_dynamic\t20\ntasks_dynamic\t113\n",
+  "stderr": "",
+  "execution_time_ms": 359
+}

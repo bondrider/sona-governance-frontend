@@ -1,0 +1,19 @@
+{
+  "query": "SELECT COUNT(*) as sprint_count FROM sprints_dynamic; SELECT COUNT(*) as task_count FROM tasks_dynamic;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT COUNT(*) as sprint_count FROM sprints_dynamic; SELECT COUNT(*) as task_count FROM tasks_dynamic;",
+  "rows": [
+    {
+      "sprint_count": "20"
+    },
+    {
+      "sprint_count": "task_count"
+    },
+    {
+      "sprint_count": "133"
+    }
+  ],
+  "messages": [],
+  "stdout": "sprint_count\n20\ntask_count\n133\n",
+  "stderr": "",
+  "execution_time_ms": 394
+}

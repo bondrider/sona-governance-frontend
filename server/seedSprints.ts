@@ -1,7 +1,7 @@
 /**
  * SONA Sprint Tracker — Sprint & Task Seed Script
  * 
- * Migrates all 20 sprints and 113 tasks from the static sprints.ts
+ * Migrates all 20 sprints and 136 tasks from the static sprints.ts
  * into the sprints_dynamic and tasks_dynamic database tables.
  * 
  * This script is idempotent: it uses INSERT IGNORE semantics
@@ -180,6 +180,16 @@ const STATIC_SPRINTS: StaticSprint[] = [
       { id: 'S10-T13', title: 'UAT: StyleArchitect genre analysis functional', status: 'completed', assignee: 'Manus', source: 'UAT-Delegation' },
       { id: 'S10-T14', title: 'Known limitation: Maestro only delegates Phase 1 tasks', status: 'pending', source: 'UAT-Delegation' },
       { id: 'S10-T15', title: 'Known limitation: DB schema lacks inputData column', status: 'pending', source: 'UAT-Delegation' },
+      { id: 'S10-T16', title: 'Error Log system: auto-capture frontend errors + manual submit + AI analysis', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T17', title: 'Error Log Viewer: severity badges, status workflow, expandable detail, AI analysis trigger', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T18', title: 'Error Log: delete/archive/export JSON + multi-criteria sorting + full HH:MM:SS timestamps', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T19', title: 'Error auto-capture: tRPC query/mutation errors + AI failure classification', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T20', title: 'WebSocket status indicator: debounce + grace period to prevent flickering', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'S10-T21', title: 'Error Log Viewer: source type filter (8 types) + date range filter (from/to) + share button per error', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
+      { id: 'S10-T22', title: 'Vitest tests for errorLogs + gapAnalysis endpoints (32 tests, real LLM calls, no mocks)', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
+      { id: 'S10-T23', title: 'tRPC client resilient fetch with exponential backoff retry (502/503/504)', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T24', title: 'WS reconnect backoff increased (5s→60s ceiling)', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
+      { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
     ]
   },
   {
@@ -277,6 +287,13 @@ const STATIC_SPRINTS: StaticSprint[] = [
       { id: 'ST1-T8', title: 'Apply Rebalancing Suggestions — auto-move tasks between sprints', status: 'pending', assignee: 'Manus' },
       { id: 'ST1-T9', title: 'Cross-action Dependency Resolver with conflict detection', status: 'pending', assignee: 'Manus' },
       { id: 'ST1-T10', title: 'Product Line Separation — dual-track filtering and navigation', status: 'in-progress', assignee: 'Manus' },
+      { id: 'ST1-T11', title: 'Hamburger menu as default navigation (all screen sizes)', status: 'completed', assignee: 'Manus', source: 'V0.2.3' },
+      { id: 'ST1-T12', title: 'AI Insights error state with retry button', status: 'completed', assignee: 'Manus', source: 'V0.2.3' },
+      { id: 'ST1-T13', title: 'Persistent AppLayout with header (branding, WS, notifications, user) across all routes', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T14', title: 'PageHeader component — reusable sub-header with back arrow, title, badge', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T15', title: 'Remove duplicate headers from 17 pages + duplicate footers from 7 pages', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T16', title: 'Fallback system: getFullSprintData() returns isFallback when DB empty + amber banner + Seed DB button', status: 'completed', assignee: 'Manus', source: 'V0.2.5' },
+      { id: 'ST1-T17', title: 'Fix Rebalancing page: useMemo dependency, task counts, Analyze & Rebalance button', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
     ]
   },
   {
@@ -291,6 +308,8 @@ const STATIC_SPRINTS: StaticSprint[] = [
       { id: 'ST2-T4', title: 'Document-to-Sprint linking with bidirectional references', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T5', title: 'AI-powered document summarization for quick review', status: 'pending', assignee: 'Manus' },
       { id: 'ST2-T6', title: 'Export to RFC button on action items', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
+      { id: 'ST2-T7', title: 'Version Gap Analysis (/gap-analysis) — 5-dimension AI analysis with score rings and Manus prompts', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
+      { id: 'ST2-T8', title: 'Share/Copy buttons per prompt in Gap Analysis — Web Share API + clipboard fallback', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
     ]
   },
   {
@@ -319,6 +338,10 @@ const STATIC_SPRINTS: StaticSprint[] = [
       { id: 'ST4-T4', title: 'Sprint event timeline with activity feed', status: 'pending', assignee: 'Manus' },
       { id: 'ST4-T5', title: 'Export roadmap state to Markdown/PDF for stakeholder sharing', status: 'pending', assignee: 'Manus' },
       { id: 'ST4-T6', title: 'Deployment History section', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
+      { id: 'ST4-T7', title: 'GitHub commit sync with version-linked changelog', status: 'completed', assignee: 'Manus', source: 'V0.2.4' },
+      { id: 'ST4-T8', title: 'Notification persistence in DB (survive page reloads)', status: 'completed', assignee: 'Manus', source: 'V0.2.4' },
+      { id: 'ST4-T9', title: 'Export roadmap state to Markdown/PDF for stakeholder sharing', status: 'pending', assignee: 'Manus' },
+      { id: 'ST4-T10', title: 'Deployment History section — Railway commits, build status, and deploy timeline via API', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
     ]
   },
 ];

@@ -97,11 +97,11 @@ export function NotificationBell() {
   // Persistent notifications from DB
   const { data: dbNotifs } = trpc.notifications.list.useQuery(
     { limit: 30 },
-    { refetchInterval: 30000, retry: false }
+    { refetchInterval: 60000, retry: 2, retryDelay: (n) => Math.min(2000 * Math.pow(2, n), 10000), staleTime: 30000 }
   );
   const { data: dbUnread } = trpc.notifications.unreadCount.useQuery(
     undefined,
-    { refetchInterval: 15000, retry: false }
+    { refetchInterval: 30000, retry: 2, retryDelay: (n) => Math.min(2000 * Math.pow(2, n), 10000), staleTime: 15000 }
   );
   const markAllReadMutation = trpc.notifications.markAllRead.useMutation();
   const utils = trpc.useUtils();
