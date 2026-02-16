@@ -56,7 +56,7 @@ const SPRINT_PREFIX_MAP: Record<string, string> = {
   'ST': 'sona-tracker',
 };
 
-const STATUS_LABELS = ['status:pending', 'status:in-progress', 'status:completed', 'status:blocked'];
+const STATUS_LABELS = ['status:new', 'status:pending', 'status:in-progress', 'status:completed', 'status:blocked'];
 
 const GITHUB_API_BASE = 'https://api.github.com';
 

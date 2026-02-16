@@ -555,7 +555,7 @@ export async function getFullSprintData(): Promise<{ sprints: typeof staticSprin
     const tasks = sprintTasks.map(t => ({
       id: t.taskId,
       title: t.title,
-      status: (overrideMap.get(t.taskId) ?? t.status ?? 'pending') as 'pending' | 'in-progress' | 'completed' | 'blocked',
+      status: (overrideMap.get(t.taskId) ?? t.status ?? 'pending') as 'pending' | 'new' | 'in-progress' | 'completed' | 'blocked',
       assignee: t.assignee ?? undefined,
       source: t.source ?? undefined,
     }));

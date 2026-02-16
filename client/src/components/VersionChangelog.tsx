@@ -18,6 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.41",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FIX: Production crash on sprint pages — 'new' status missing from TaskStatus type and statusConfig objects",
+      "FIX: Added 'new' status to TaskStatus union type in shared/sprintTypes.ts and client/src/lib/sprints.ts",
+      "FIX: Added 'new' entry to statusConfig in SprintDetail.tsx with Sparkles icon and cyan styling",
+      "FIX: Added 'new' to z.enum validators in task create/update tRPC procedures",
+      "FIX: Added 'new' to bulk update and dropdown status selectors in SprintDetail.tsx",
+      "FIX: Added 'status:new' to GitHub sync STATUS_LABELS",
+      "TEST: Increased timeout for prompt evolution DB-dependent tests (5s → 15s)",
+      "TEST: Made feedback metrics assertion resilient to clean DB state",
+    ],
+  },
+  {
     version: "V0.2.40",
     date: "2026-02-16",
     commitHash: "pending",

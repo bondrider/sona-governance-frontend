@@ -1002,7 +1002,7 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
     update: publicProcedure.input(z.object({
       taskId: z.string(),
       sprintId: z.string(),
-      status: z.enum(['pending', 'in-progress', 'completed', 'blocked']),
+      status: z.enum(['pending', 'new', 'in-progress', 'completed', 'blocked']),
       previousStatus: z.string().optional(),
     })).mutation(async ({ input, ctx }) => {
       const result = await upsertTaskStatusOverride({
@@ -3010,7 +3010,7 @@ Analyze and return JSON:
       taskId: z.string(),
       sprintId: z.string(),
       title: z.string(),
-      status: z.enum(['pending', 'in-progress', 'completed', 'blocked']).default('pending'),
+      status: z.enum(['new', 'pending', 'in-progress', 'completed', 'blocked']).default('pending'),
       assignee: z.string().optional(),
       source: z.string().optional(),
       description: z.string().optional(),
@@ -3026,7 +3026,7 @@ Analyze and return JSON:
       taskId: z.string(),
       title: z.string().optional(),
       sprintId: z.string().optional(),
-      status: z.enum(['pending', 'in-progress', 'completed', 'blocked']).optional(),
+      status: z.enum(['new', 'pending', 'in-progress', 'completed', 'blocked']).optional(),
       assignee: z.string().optional(),
       source: z.string().optional(),
       description: z.string().optional(),

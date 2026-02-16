@@ -48,6 +48,7 @@ const statusConfig: Record<Task['status'], { icon: typeof CheckCircle2; color: s
   'in-progress': { icon: Clock, color: 'text-primary', label: 'In Progress' },
   blocked: { icon: Lock, color: 'text-red-400', label: 'Blocked' },
   pending: { icon: Circle, color: 'text-muted-foreground', label: 'Pending' },
+  new: { icon: Sparkles, color: 'text-cyan-400', label: 'New' },
 };
 
 const gapTypeConfig: Record<GapDescription['type'], { color: string; borderColor: string; bgColor: string; icon: typeof AlertTriangle; label: string }> = {
@@ -958,7 +959,7 @@ export default function SprintDetail() {
                     {bulkMode && selectedTasks.size > 0 && (
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground">{selectedTasks.size} selected →</span>
-                        {(['pending', 'in-progress', 'completed', 'blocked'] as const).map(s => {
+                        {(['new', 'pending', 'in-progress', 'completed', 'blocked'] as const).map(s => {
                           const cfg = statusConfig[s];
                           const Icon = cfg.icon;
                           return (
@@ -1036,7 +1037,7 @@ export default function SprintDetail() {
                               </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" className="w-44">
-                              {(['pending', 'in-progress', 'completed', 'blocked'] as const).map(s => {
+                              {(['new', 'pending', 'in-progress', 'completed', 'blocked'] as const).map(s => {
                                 const cfg = statusConfig[s];
                                 const Icon = cfg.icon;
                                 return (

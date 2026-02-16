@@ -1,4 +1,4 @@
-export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'blocked';
+export type TaskStatus = 'pending' | 'new' | 'in-progress' | 'completed' | 'blocked';
 
 export type SprintHorizon = 'stabilization' | 'consolidation' | 'evolution';
 
