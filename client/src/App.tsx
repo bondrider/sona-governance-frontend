@@ -26,6 +26,7 @@ import Agents from "./pages/Agents";
 import Activity from "./pages/Activity";
 import ErrorLogViewer from "./pages/ErrorLogViewer";
 import VersionGapAnalysis from "./pages/VersionGapAnalysis";
+import CriticalPath from "./pages/CriticalPath";
 import { useErrorCapture } from "./hooks/useErrorCapture";
 import { SseProvider } from "./contexts/SseContext";
 
@@ -58,6 +59,7 @@ function Router() {
         <Route path={"/activity"} component={Activity} />
         <Route path={"/errors"} component={ErrorLogViewer} />
         <Route path={"/gap-analysis"} component={VersionGapAnalysis} />
+        <Route path={"/critical-path"} component={CriticalPath} />
         <Route path={"/404"} component={NotFound} />
         <Route component={NotFound} />
       </Switch>

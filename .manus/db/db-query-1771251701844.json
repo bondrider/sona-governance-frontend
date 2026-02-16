@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO documents (externalId, title, documentType, status, versionTag, relatedSprints, tags, description, createdAt, updatedAt)\nVALUES (\n  'DOC-V0245',\n  'V0.2.45 — Critical Path Visualization + VORA Foundation Architecture',\n  'specification',\n  'current',\n  'V0.2.45',\n  '[\"ST1\",\"S2\"]',\n  '[\"critical-path\",\"vora\",\"eventbus\",\"visualization\"]',\n  'Technical architecture document for Critical Path Visualization (SVG force-directed graph with Kahn topological sort, bottleneck detection, conflict sidebar) and VORA Foundation (5 EventBus topics, VoraAgentRealtime spec, UnifiedVoraService, 8 canonical voice dimensions). Includes 4 Mermaid diagrams and gap resolution table.',\n  NOW(),\n  NOW()\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO documents (externalId, title, documentType, status, versionTag, relatedSprints, tags, description, createdAt, updatedAt)\nVALUES (\n  'DOC-V0245',\n  'V0.2.45 — Critical Path Visualization + VORA Foundation Architecture',\n  'specification',\n  'current',\n  'V0.2.45',\n  '[\"ST1\",\"S2\"]',\n  '[\"critical-path\",\"vora\",\"eventbus\",\"visualization\"]',\n  'Technical architecture document for Critical Path Visualization (SVG force-directed graph with Kahn topological sort, bottleneck detection, conflict sidebar) and VORA Foundation (5 EventBus topics, VoraAgentRealtime spec, UnifiedVoraService, 8 canonical voice dimensions). Includes 4 Mermaid diagrams and gap resolution table.',\n  NOW(),\n  NOW()\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 65
+}

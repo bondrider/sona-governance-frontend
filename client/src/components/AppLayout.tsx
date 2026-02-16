@@ -23,7 +23,7 @@ import { trpc } from "@/lib/trpc";
 import {
   Activity, LayoutDashboard, Brain, ListTodo, Package, FileText, Terminal,
   Cpu, Scale, Shield, Rocket, Github, Zap, Menu, X, LogIn, LogOut, AlertTriangle,
-  Gauge, Database
+  Gauge, Database, Network
 } from "lucide-react";
 import { getLoginUrl } from "@/const";
 import { useState } from "react";
@@ -48,6 +48,7 @@ const NAV_ITEMS = [
   { href: "/activity", label: "Activity", icon: Zap, color: "hover:text-purple-400" },
   { href: "/errors", label: "Error Log", icon: AlertTriangle, color: "hover:text-red-400" },
   { href: "/gap-analysis", label: "Gap Analysis", icon: Gauge, color: "hover:text-cyan-400" },
+  { href: "/critical-path", label: "Critical Path", icon: Network, color: "hover:text-red-400" },
 ];
 
 interface AppLayoutProps {

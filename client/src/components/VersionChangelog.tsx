@@ -18,6 +18,23 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.45",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FEAT: Critical Path Visualization — /critical-path page with SVG force-directed graph",
+      "FEAT: Sprint node coloring by status (green/cyan/gray) + critical path in red",
+      "FEAT: Bottleneck detection with dashed yellow outlines + top-5 table",
+      "FEAT: Conflict sidebar with 42 dependency conflicts and health score",
+      "FEAT: S2 VORA Foundation — 5 EventBus topics (vora:recommendation/selection/compatibility/synthesis/feedback)",
+      "FEAT: VoraAgentRealtime spec — THE_SOUL cell, 5 capabilities, health check config",
+      "FEAT: UnifiedVoraService spec — 5 methods with EventBus integration + LRU caching",
+      "FEAT: 8 canonical VORA voice dimensions (temperature/presence/texture/spectralRange/etc.)",
+      "FEAT: VORA architecture document with 4 Mermaid diagrams + gap resolution table",
+      "TEST: 41 new VORA Foundation tests, 777 total passing",
+    ],
+  },
+  {
     version: "V0.2.44",
     date: "2026-02-16",
     commitHash: "pending",

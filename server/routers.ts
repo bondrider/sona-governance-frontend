@@ -41,6 +41,7 @@ import { runAsDbJob, pollDbJob } from "./dbJobQueue";
 import { runL2MSCPipeline, selfConsistencyMerge, type SprintStateInput, type L2MSCFullResult } from "./leastToMostSC";
 import { analyzeCriticalPath, type SprintNode } from "./criticalPath";
 import { resolveDependencies } from "./dependencyResolver";
+import { VORA_TOPICS, VORA_DIMENSIONS, VORA_AGENT_SPEC, UNIFIED_VORA_SERVICE_SPEC, getVoraIntegrationStatus, generateVoraArchitectureDoc } from "./voraFoundation";
 // V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
 import { z } from "zod";
 
@@ -3739,6 +3740,31 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
       }
 
       return resolveDependencies(sprintNodes);
+    }),
+  }),
+  // ═══════════════════════════════════════════════════════
+  // VORA FOUNDATION (Sprint S2)
+  // ═══════════════════════════════════════════════════════
+  voraFoundation: router({
+    /** Get VORA integration status for all S2 tasks */
+    status: publicProcedure.query(() => {
+      return {
+        tasks: getVoraIntegrationStatus(),
+        topics: VORA_TOPICS,
+        dimensions: VORA_DIMENSIONS,
+        agentSpec: VORA_AGENT_SPEC,
+        serviceSpec: {
+          name: UNIFIED_VORA_SERVICE_SPEC.name,
+          description: UNIFIED_VORA_SERVICE_SPEC.description,
+          methodCount: UNIFIED_VORA_SERVICE_SPEC.methods.length,
+          methods: UNIFIED_VORA_SERVICE_SPEC.methods.map(m => ({ name: m.name, description: m.description })),
+          caching: UNIFIED_VORA_SERVICE_SPEC.caching,
+        },
+      };
+    }),
+    /** Get the full VORA architecture document with Mermaid diagrams */
+    architectureDoc: publicProcedure.query(() => {
+      return { content: generateVoraArchitectureDoc() };
     }),
   }),
   // ═══════════════════════════════════════════════════════

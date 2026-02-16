@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO task_status_overrides (taskId, sprintId, status, updatedAt)\nVALUES \n  ('S2-T1', 'S2', 'completed', NOW()),\n  ('S2-T2', 'S2', 'completed', NOW()),\n  ('S2-T3', 'S2', 'completed', NOW()),\n  ('S2-T4', 'S2', 'completed', NOW()),\n  ('S2-T5', 'S2', 'completed', NOW()),\n  ('S2-T6', 'S2', 'in-progress', NOW()),\n  ('S2-T7', 'S2', 'in-progress', NOW()),\n  ('S2-T8', 'S2', 'in-progress', NOW())\nON DUPLICATE KEY UPDATE status = VALUES(status), updatedAt = NOW();",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO task_status_overrides (taskId, sprintId, status, updatedAt)\nVALUES \n  ('S2-T1', 'S2', 'completed', NOW()),\n  ('S2-T2', 'S2', 'completed', NOW()),\n  ('S2-T3', 'S2', 'completed', NOW()),\n  ('S2-T4', 'S2', 'completed', NOW()),\n  ('S2-T5', 'S2', 'completed', NOW()),\n  ('S2-T6', 'S2', 'in-progress', NOW()),\n  ('S2-T7', 'S2', 'in-progress', NOW()),\n  ('S2-T8', 'S2', 'in-progress', NOW())\nON DUPLICATE KEY UPDATE status = VALUES(status), updatedAt = NOW();",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 114
+}
