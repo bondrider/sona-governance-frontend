@@ -1499,5 +1499,24 @@
 - [x] Update ST4 task statuses in SSOT (sprints.ts) — all 15 tasks completed, progress 100%
 - [x] Update version to V0.2.46, changelog entry (13 changes)
 - [x] Run full test suite — 892 passed, 1 fixed (v022Features WsNotification interface)
-- [ ] Save checkpoint V0.2.46 (pending)
+- [x] Save checkpoint V0.2.46 (version: 7e120c96)
 - [ ] Generate next sprint prompt (ST5: Emotional Intelligence Module) (pending)
+
+## V0.2.47 — Generate Manus Prompt Button on Task Cards (Anti-Drift Engine)
+### Backend: Task Prompt Generator
+- [x] Create generateTaskPrompt tRPC endpoint with full context injection (sprint, task, dependencies, architecture)
+- [x] Enhance GENIUS_SYSTEM_PROMPT with 20 theoretical frameworks (neuroscience, PNL, cognitive load, meta-prompting, etc.)
+- [x] Include 10 anti-drift guards: file tracking, tech debt prevention, documentation sync, ADR logging, regression guard, etc.
+- [x] Include 8 post-execution obligations: update tracker DB, save prompt, run tests, update version, etc.
+- [x] Include inter-sprint dependency rules, sibling task context, related gaps, cross-repo awareness
+- [x] Reuse existing prompt_history table (gapId field stores taskId for task prompts)
+### Frontend: Generate Prompt Button + Viewer
+- [x] Add "Generate Manus Prompt" (Sparkles icon) button to each task row in SprintDetail tasks table
+- [x] Create TaskPromptDialog component with 4-tab viewer (Prompt/Methodology/Anti-Drift/Validation), copy button, execution status selector
+- [x] Show prompt generation progress using existing useAsyncJob pattern with AEGIS-1 brain animation
+- [x] Auto-save generated prompts to prompt_history with taskId as gapId (auto on generation complete)
+### Testing & Version
+- [x] Write vitest tests for task prompt generation endpoint (58 tests)
+- [x] Run full test suite — 950 passed, 2 fixed (v031Features version/assignee assertions)
+- [x] Update version to V0.2.47 + changelog entry (12 changes)
+- [ ] Save checkpoint V0.2.47 (pending)

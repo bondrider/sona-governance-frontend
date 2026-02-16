@@ -23,6 +23,7 @@ import {
 import { gapDescriptions } from "@/lib/gapDescriptions";
 import { Link, useParams } from "wouter";
 import { TaskComments, CommentCountBadge } from "@/components/TaskComments";
+import { TaskPromptDialog } from "@/components/TaskPromptDialog";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useAsyncJob } from "@/hooks/useAsyncJob";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -732,6 +733,8 @@ export default function SprintDetail() {
   // ── Bulk Status Update ──
   const [selectedTasks, setSelectedTasks] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
+  const [promptDialogOpen, setPromptDialogOpen] = useState(false);
+  const [promptDialogTask, setPromptDialogTask] = useState<Task | null>(null);
 
   const toggleTask = useCallback((taskId: string) => {
     setSelectedTasks(prev => {
@@ -1004,6 +1007,7 @@ export default function SprintDetail() {
                       <TableHead className="w-[120px]">Status</TableHead>
                       <TableHead className="w-[100px]">Assignee</TableHead>
                       <TableHead className="w-[80px]">Source</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1088,6 +1092,20 @@ export default function SprintDetail() {
                             <span className="text-muted-foreground text-xs">Original</span>
                           )}
                         </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 hover:bg-primary/10"
+                            title="Generate Manus Prompt"
+                            onClick={() => {
+                              setPromptDialogTask(task);
+                              setPromptDialogOpen(true);
+                            }}
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-primary/70 hover:text-primary" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1170,6 +1188,16 @@ export default function SprintDetail() {
 
         </Tabs>
       </main>
+
+      {/* Task Prompt Generator Dialog */}
+      {promptDialogTask && sprint && (
+        <TaskPromptDialog
+          open={promptDialogOpen}
+          onOpenChange={setPromptDialogOpen}
+          task={promptDialogTask}
+          sprint={sprint}
+        />
+      )}
     </>
   );
 }

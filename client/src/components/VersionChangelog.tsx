@@ -18,6 +18,25 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.47",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FEAT: Generate Manus Prompt button (✨) on every task row in SprintDetail",
+      "FEAT: TaskPromptDialog with 4-tab viewer (Full Prompt / Methodology / Anti-Drift / Validation)",
+      "FEAT: AEGIS-1 Anti-Drift Prompt Engine — 20 theoretical frameworks (neuroscience, PNL, systems theory, game theory)",
+      "FEAT: 10 anti-drift mechanisms (architectural anchoring, dependency chain validation, file evolution tracking, etc.)",
+      "FEAT: 8 post-execution obligations (update tracker DB, save prompt, run tests, update version, etc.)",
+      "FEAT: 8 prompt engineering methodologies (CoT, ToT, ReAct, Meta-Prompting, KERNEL, etc.)",
+      "FEAT: Execution status tracking (generated → copied → executed → verified/failed) with DB persistence",
+      "FEAT: Auto-save generated prompts to prompt_history with full metadata",
+      "FEAT: Copy-to-clipboard with toast notification for Manus dialogue paste",
+      "FEAT: Context preview panel showing sprint, horizon, dependencies, sibling tasks, related gaps",
+      "FIX: v031Features tests updated for evolving version and assignee patterns",
+      "TEST: 58 new vitest tests for task prompt generation (input validation, context building, anti-drift, frameworks)",
+    ],
+  },
+  {
     version: "V0.2.46",
     date: "2026-02-16",
     commitHash: "pending",

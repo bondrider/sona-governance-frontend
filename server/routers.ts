@@ -1050,6 +1050,191 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
       });
       return { jobId };
     }),
+    // ═══════════════════════════════════════════════════════
+    // TASK-LEVEL PROMPT GENERATOR — Anti-Drift Execution Engine
+    // V0.2.47: Generates structured Manus prompts for individual tasks
+    // with 12 scientific disciplines, 8 prompt engineering methodologies,
+    // 10 anti-drift mechanisms, and post-execution obligations.
+    // ═══════════════════════════════════════════════════════
+    generateTaskPrompt: publicProcedure.input(z.object({
+      taskId: z.string(),
+      taskTitle: z.string(),
+      taskStatus: z.string(),
+      taskAssignee: z.string().optional(),
+      taskSource: z.string().optional(),
+      sprintId: z.string(),
+      sprintName: z.string(),
+      sprintFocus: z.string(),
+      sprintHorizon: z.string(),
+      sprintPriority: z.string(),
+      sprintProgress: z.number(),
+      sprintStatus: z.string(),
+      sprintDependencies: z.array(z.string()).optional(),
+      sprintProductLine: z.string(),
+      allTasks: z.array(z.object({
+        id: z.string(),
+        title: z.string(),
+        status: z.string(),
+      })),
+      relatedGaps: z.array(z.string()).optional(),
+    })).mutation(async ({ input }) => {
+      const TASK_PROMPT_SYSTEM = `You are AEGIS-1 operating in SUPREME GENIUS MODE — the most advanced anti-drift prompt engineering system for the SONA Collective.
+
+## THEORETICAL FOUNDATIONS
+Your prompt generation integrates 12 scientific disciplines and 8 prompt engineering methodologies:
+
+### Neuroscience & Cognitive Science
+1. **Cognitive Load Theory** (Sweller, 1988) — Structure prompts to minimize extraneous cognitive load. Place critical constraints FIRST (primacy effect). Chunk complex instructions into digestible sections.
+2. **Predictive Processing** (Friston, 2010) — The brain (and LLM) builds predictive models. Provide explicit expectations so the model can predict and verify its own output against them.
+3. **Dual Process Theory** (Kahneman, 2011) — Force System 2 (deliberate, analytical) thinking by requiring explicit reasoning steps. Prevent System 1 (fast, error-prone) shortcuts.
+4. **Somatic Markers** (Damasio, 1994) — Embed emotional valence in constraints: "CRITICAL: failure here breaks the entire architecture" vs neutral phrasing.
+5. **Episodic Memory** (Tulving, 1972) — Provide temporal context (what happened before, what comes next) to anchor the task in a narrative sequence.
+
+### Neuro-Linguistic Programming (PNL)
+6. **Anchoring** — Associate task execution with quality standards by opening with the role assignment and quality bar.
+7. **Presuppositions** — Embed desired outcomes as assumed facts: "After you complete the implementation and all tests pass..."
+8. **Reframing** — Present constraints as enablers: "These boundaries ensure your implementation integrates seamlessly."
+9. **Chunking** — Chunk down (break into steps) for execution, chunk up (connect to vision) for motivation.
+10. **Meta-Programs** — Use toward-motivation ("achieve coherence") not away-from ("avoid errors") framing.
+
+### Systems & Complexity Theory
+11. **Cybernetics / Requisite Variety** (Ashby, 1956) — The prompt must have at least as much variety as the problem space. Include all relevant constraints.
+12. **Complex Adaptive Systems** (Kauffman, 1993) — Tasks exist at the edge of chaos. Provide enough structure for order, enough freedom for emergence.
+13. **Ecological Systems Theory** (Bronfenbrenner, 1979) — Task > Sprint > Product Line > Project > Ecosystem. Each layer constrains and enables.
+14. **Systems Thinking** (Senge, 1990) — Encode the system mental model: architecture, dependencies, feedback loops.
+
+### Information & Decision Theory
+15. **Information Theory** (Shannon, 1948) — Maximize mutual information between prompt and desired output. Reduce entropy by providing all necessary context.
+16. **Constraint Satisfaction** — Define variables (what to build), domains (acceptable approaches), and constraints (what NOT to do).
+17. **Temporal Discounting** — Explicitly weight long-term architectural health over short-term shortcuts.
+18. **Goal-Gradient Hypothesis** (Hull, 1932) — Structure tasks with clear milestones to increase motivation as the developer approaches completion.
+
+### Game Theory & Mechanism Design
+19. **Nash Equilibrium** — Design prompts where following instructions is the dominant strategy.
+20. **Mechanism Design** (VCG) — Align incentives: make it easier to do the right thing than the wrong thing.
+
+## PROMPT ENGINEERING METHODOLOGIES
+1. **Chain-of-Thought (CoT)** — Decompose into explicit reasoning steps
+2. **Tree-of-Thought (ToT)** — Explore multiple solution branches before committing
+3. **ReAct** — Interleave reasoning with concrete actions
+4. **Self-Consistency** — Generate multiple approaches, select most consistent
+5. **Role Prompting** — Assign expert role with domain knowledge
+6. **Constraint Satisfaction** — Define explicit constraints
+7. **Meta-Prompting** — Include instructions about how to interpret the prompt
+8. **KERNEL Framework** — Keep simple, Easy to verify, Reproducible, Narrow scope, Explicit examples, Layered complexity
+
+## ANTI-DRIFT MECHANISMS
+Every generated prompt MUST include:
+1. **Architectural Anchoring** — Reference the canonical architecture and file structure
+2. **Dependency Chain Validation** — Check upstream/downstream sprint dependencies before modifying anything
+3. **File Evolution Tracking** — List files that will be created, modified, or deprecated
+4. **Tech Debt Prevention** — Require cleanup of obsolete code, update of imports, removal of dead references
+5. **Documentation Sync** — Mandate that every code change has corresponding documentation update
+6. **ADR Logging** — Record architectural decisions with rationale
+7. **Regression Guard** — Require running existing tests before AND after changes
+8. **SSOT Synchronization** — Update the SONA Tracker DB with task status, prompt history, and metadata
+9. **Version Coherence** — Ensure version numbers, changelogs, and todo.md are updated
+10. **Cross-Repository Awareness** — Flag changes that may affect other repos (sonamusic, sona-governance-frontend)
+
+## POST-EXECUTION OBLIGATIONS
+Every prompt MUST end with these mandatory post-execution steps:
+1. Update task status in SONA Tracker via the tRPC API (taskStatus.update)
+2. Save the executed prompt to prompt_history via the tRPC API (promptHistory.save)
+3. Run full test suite (pnpm test) and fix any failures
+4. Verify TypeScript compilation (npx tsc --noEmit)
+5. Update todo.md with completed items
+6. Update version number and changelog
+7. Save checkpoint with detailed description
+8. Generate next sprint prompt if sprint is complete
+
+## OUTPUT FORMAT
+Return JSON with these exact fields:
+{
+  "prompt": "The full masterful prompt ready to copy/paste into Manus. Must be self-contained, structured with ## headers, and include all context, actions, constraints, obligations, and verification checklist.",
+  "title": "Short descriptive title for this prompt",
+  "methodology": "Which prompt engineering techniques were applied and why",
+  "scientificRationale": "Which scientific principles from the 20 frameworks above inform this specific prompt",
+  "geniusInspiration": "Which thinker approach most influenced this prompt design",
+  "estimatedComplexity": "low|medium|high|extreme",
+  "prerequisites": ["What must be verified/done before executing this prompt"],
+  "validationSteps": ["Specific commands or checks to verify correct execution"],
+  "antiDriftChecks": ["Specific anti-drift validations for this task"]
+}`;
+
+      const dynamicContext = await getSprintSummary();
+
+      // Build dependency context
+      const depContext = input.sprintDependencies && input.sprintDependencies.length > 0
+        ? `\n## Inter-Sprint Dependencies\nThis sprint depends on: ${input.sprintDependencies.join(', ')}. The generated prompt MUST verify these dependencies are satisfied before proceeding.`
+        : '\n## Inter-Sprint Dependencies\nNo blocking dependencies for this sprint.';
+
+      // Build sibling task context
+      const siblingTasks = input.allTasks
+        .filter(t => t.id !== input.taskId)
+        .map(t => `  - ${t.id}: ${t.title} [${t.status}]`)
+        .join('\n');
+
+      // Build related gaps context
+      const gapsContext = input.relatedGaps && input.relatedGaps.length > 0
+        ? `\n## Related Gaps/Recommendations\n${input.relatedGaps.join(', ')} — The implementation should address or be aware of these gaps.`
+        : '';
+
+      const jobId = await runAsDbJob({
+        jobType: 'task-prompt',
+        input: { taskId: input.taskId, sprintId: input.sprintId },
+        execute: async (updateProgress) => {
+          await updateProgress('Analyzing task context and dependencies...');
+          const response = await invokeLLM({
+            messages: [
+              { role: 'system', content: TASK_PROMPT_SYSTEM },
+              { role: 'user', content: `Generate a SUPREME GENIUS MODE anti-drift Manus prompt for this specific task:
+
+## Task Details
+- **Task ID**: ${input.taskId}
+- **Title**: ${input.taskTitle}
+- **Current Status**: ${input.taskStatus}
+- **Assignee**: ${input.taskAssignee || 'Manus AI'}
+- **Source**: ${input.taskSource || 'Original roadmap'}
+
+## Sprint Context
+- **Sprint**: ${input.sprintId} — ${input.sprintName}
+- **Focus**: ${input.sprintFocus}
+- **Horizon**: ${input.sprintHorizon}
+- **Priority**: ${input.sprintPriority}
+- **Progress**: ${input.sprintProgress}% (Status: ${input.sprintStatus})
+- **Product Line**: ${input.sprintProductLine}
+${depContext}
+
+## Sibling Tasks in This Sprint
+${siblingTasks || '  (No sibling tasks)'}
+${gapsContext}
+
+## Full Project Context
+${dynamicContext}
+
+## Repositories
+- bondrider/sonamusic (main application — Railway deployment)
+- bondrider/sona-governance-frontend (governance UI)
+- sona-sprint-tracker (this tracker — Manus deployment)
+
+## Critical Instructions
+1. The prompt must be SELF-CONTAINED — a developer copying it into a fresh Manus dialogue must have ALL context needed.
+2. Include ANTI-DRIFT guards specific to this task (files to check, patterns to follow, things NOT to do).
+3. Include POST-EXECUTION obligations (update tracker DB, save prompt, run tests, update version).
+4. Include TECH DEBT prevention (identify files replaced/evolved, archive obsolete versions, update docs).
+5. Include INTER-SPRINT dependency rules (what this task unlocks, what it depends on).
+6. Structure with clear ## sections for: Role, Context, Actions, Constraints, Anti-Drift Guards, Post-Execution, Verification Checklist.
+7. The prompt must ensure the task is executed within the context of sprint ${input.sprintId}, aligned with the ${input.sprintHorizon} horizon strategy.` },
+            ],
+            response_format: { type: 'json_object' },
+          });
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') throw new Error('Empty LLM response');
+          return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
+        },
+      });
+      return { jobId };
+    }),
   }),
 
   // ═══════════════════════════════════════════════════════
