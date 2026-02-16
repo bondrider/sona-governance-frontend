@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAsyncJob } from "@/hooks/useAsyncJob";
 import { Button } from "@/components/ui/button";
@@ -110,6 +110,9 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
   const [executing, setExecuting] = useState(false);
   const [executed, setExecuted] = useState(false);
 
+  // Ref to prevent double-save (the root cause of the infinite loop bug)
+  const isSavingRef = useRef(false);
+
   const generateJob = useAsyncJob<{
     prompt: string;
     title: string;
@@ -128,7 +131,15 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
   const updateStatusMutation = trpc.promptHistory.updateStatus.useMutation();
   const notifyMutation = trpc.system.notifyOwner.useMutation();
 
+  // Keep a stable ref to saveMutation to avoid stale closures
+  const saveMutationRef = useRef(saveMutation);
+  saveMutationRef.current = saveMutation;
+
   const handleGenerate = useCallback(() => {
+    // Reset save state for new generation
+    setSavedPromptId(null);
+    isSavingRef.current = false;
+
     generateJob.submit(() =>
       generateMutation.mutateAsync({
         taskId: task.id,
@@ -152,10 +163,13 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
   }, [task, sprint, generateJob, generateMutation]);
 
   // Auto-save prompt to history when generation completes
+  // FIX: Removed saveMutation from deps (caused infinite re-render loop).
+  // Using isSavingRef guard + saveMutationRef for stable reference.
   useEffect(() => {
-    if (generateJob.data && !savedPromptId) {
+    if (generateJob.data && !savedPromptId && !isSavingRef.current) {
+      isSavingRef.current = true;
       const data = generateJob.data;
-      saveMutation.mutateAsync({
+      saveMutationRef.current.mutateAsync({
         gapId: task.id, // reuse gapId field for taskId
         sprintId: sprint.id,
         title: data.title || `Task Prompt: ${task.title}`,
@@ -173,10 +187,12 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
         }
         toast.success("Prompt saved to history");
       }).catch(() => {
+        isSavingRef.current = false; // Allow retry on failure
         toast.error("Failed to save prompt to history");
       });
     }
-  }, [generateJob.data, savedPromptId, task.id, sprint.id, task.title, saveMutation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generateJob.data, savedPromptId, task.id, sprint.id, task.title]);
 
   const handleCopy = useCallback(async () => {
     if (!generateJob.data?.prompt) return;
@@ -264,8 +280,10 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
       setShowExecuteConfirm(false);
       setExecuting(false);
       setExecuted(false);
+      isSavingRef.current = false;
       generateJob.reset();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const data = generateJob.data;
@@ -613,6 +631,7 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
               <p className="text-[10px] text-muted-foreground">
                 Generated at {data.generatedAt ? new Date(data.generatedAt).toLocaleString() : "—"}
                 {savedPromptId && <span className="ml-2">• Saved as #{savedPromptId}</span>}
+                {!savedPromptId && isSavingRef.current && <span className="ml-2">• Saving...</span>}
               </p>
               <Button onClick={handleGenerate} variant="ghost" size="sm" className="text-xs gap-1.5">
                 <Sparkles className="w-3 h-3" />

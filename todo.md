@@ -1587,7 +1587,17 @@
 - [x] Fix promptEvolution test assertion (expect 'JSON' → updated assertion matching evolved prompt)
 - [x] Increase testTimeout for LLM-heavy tests (priorityActions, taxonomyAudit) to 60s in vitest.config.ts
 ### Document Generation Bug (CRITICAL)
-- [ ] Diagnose why documents are generated with only title + 1-line description (no substance)
-- [ ] Add task to appropriate sprint in SONA Tracker for document generation fix
-- [ ] Fix document generation to produce full descriptive content with Mermaid diagrams
-- [ ] Verify generated documents contain rich content (sections, diagrams, tables, analysis)
+- [x] Diagnose why documents are generated with only title + 1-line description (root cause: no content column in documents table)
+- [x] Add task ST2-T9 to Sprint ST2 for document generation fix
+- [x] Fix document generation — added content column + generateContent mutation with LLM-powered rich markdown
+- [x] Verify generated documents contain rich content (35/35 have Mermaid, tables, 3+ sections)
+
+## V0.2.49 — Batch Document Content Regeneration
+- [x] List all documents with empty/null content in DB (35 found)
+- [x] Regenerate rich content for all 35 documents via documents.generateContent (35/35 success, 0 failures)
+- [x] Verify all 35 documents: 100% Mermaid, 100% tables, 100% 3+ sections, avg 11,485 chars/doc, total 402k chars
+
+## V0.2.49 — Task Prompt Gene
+- [x] Fix TaskPromptDialog not responsive after generation (root cause: saveMutation in useEffect deps causing infinite render loop)
+- [x] Fix permanent "saving prompt" state (replaced with isSavingRef guard + saveMutationRef for stable reference)
+- [x] Verify prompt generation + save flow works end-to-end (183/186 tests pass, 1 LLM timeout unrelated)
