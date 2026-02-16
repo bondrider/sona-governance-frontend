@@ -200,11 +200,14 @@ describe("V0.2.30: Version Badge", () => {
     expect(content).toContain("TRACKER_VERSION");
   });
 
-  it("should have V0.2.37 as first changelog entry", async () => {
+  it("should have current version as first changelog entry", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersionMatch = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersionMatch?.[1]).toBe("V0.2.37");
+    // Dynamic check: first entry should match TRACKER_VERSION from version.ts
+    const versionTs = fs.readFileSync("shared/version.ts", "utf-8");
+    const currentVersion = versionTs.match(/TRACKER_VERSION\s*=\s*"(V[\d.]+)"/);
+    expect(firstVersionMatch?.[1]).toBe(currentVersion?.[1]);
   });
 });
 

@@ -1,0 +1,16 @@
+{
+  "query": "SELECT id, sprintId, title, status FROM tasks_dynamic WHERE title LIKE '%TRACKER%' LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT id, sprintId, title, status FROM tasks_dynamic WHERE title LIKE '%TRACKER%' LIMIT 10;",
+  "rows": [
+    {
+      "id": "71",
+      "sprintId": "S13",
+      "title": "Migrate sona-sprint-tracker to consume shared package",
+      "status": "pending"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tsprintId\ttitle\tstatus\n71\tS13\tMigrate sona-sprint-tracker to consume shared package\tpending\n",
+  "stderr": "",
+  "execution_time_ms": 53
+}

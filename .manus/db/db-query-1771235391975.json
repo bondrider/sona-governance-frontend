@@ -1,0 +1,30 @@
+{
+  "query": "SELECT id, name, gapsResolved FROM sprints_dynamic WHERE gapsResolved LIKE '%TRACKER%';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT id, name, gapsResolved FROM sprints_dynamic WHERE gapsResolved LIKE '%TRACKER%';",
+  "rows": [
+    {
+      "id": "17",
+      "name": "Tracker Core & AI Engine",
+      "gapsResolved": "[\"TRACKER-1\"]"
+    },
+    {
+      "id": "18",
+      "name": "Governance RFC & Document Intelligence",
+      "gapsResolved": "[\"TRACKER-2\"]"
+    },
+    {
+      "id": "19",
+      "name": "Analytics & Predictive Intelligence",
+      "gapsResolved": "[\"TRACKER-3\"]"
+    },
+    {
+      "id": "20",
+      "name": "Collaboration & Notifications",
+      "gapsResolved": "[\"TRACKER-4\"]"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tgapsResolved\n17\tTracker Core & AI Engine\t[\"TRACKER-1\"]\n18\tGovernance RFC & Document Intelligence\t[\"TRACKER-2\"]\n19\tAnalytics & Predictive Intelligence\t[\"TRACKER-3\"]\n20\tCollaboration & Notifications\t[\"TRACKER-4\"]\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}

@@ -1,0 +1,8 @@
+{
+  "query": "SELECT id, sprint_id, title, status FROM tasks_dynamic WHERE title LIKE '%TRACKER-1%' OR title LIKE '%tracker-1%' LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT id, sprint_id, title, status FROM tasks_dynamic WHERE title LIKE '%TRACKER-1%' OR title LIKE '%tracker-1%' LIMIT 10;",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'sprint_id' in 'field list'"
+  ]
+}

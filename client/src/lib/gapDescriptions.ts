@@ -490,6 +490,62 @@ export const gapDescriptions: Record<string, GapDescription> = {
     relatedAgents: ['VORAEngine', 'NexusAgent'],
     relatedFiles: ['voraEngine.ts', 'NexusAgent.ts'],
   },
+
+  // ═══════════════════════════════════════════════════════
+  // TRACKER — Sprint Tracker strategic gaps
+  // ═══════════════════════════════════════════════════════
+  'TRACKER-1': {
+    id: 'TRACKER-1',
+    type: 'gap',
+    title: 'Tracker Core & AI Engine — Self-Evolving Intelligence',
+    severity: 'critical',
+    description: 'The SONA Sprint Tracker\'s AI engine operates with static prompts, flat text context injection, and no feedback loop. The MoSCoW generator, drift assessor, and entry refiner all use hardcoded system prompts that never evolve based on user acceptance/rejection patterns. The getSprintSummary() function compresses 20 sprints, 224+ tasks, and 29 documents into a ~2KB flat string, losing 95% of relational context (dependencies, blocking chains, cross-sprint impacts). There is no real-time synchronization with the sonamusic repository — version detection relies on on-demand GitHub API calls that fail when tokens expire.',
+    codebaseLocation: 'sona-sprint-tracker — server/routers.ts (AI endpoints), client/src/lib/gapDescriptions.ts',
+    impact: 'MoSCoW suggestions become increasingly generic as the roadmap grows. The AI cannot learn from user feedback, cannot detect stale governance windows, and cannot proactively alert on drift patterns. Production shows "unknown" for SONA Music version when GitHub token expires. The Tracker remains a passive reporting tool rather than an active governance partner.',
+    resolutionPath: 'Five independent resolution paths: (A) Self-Evolving Prompt Engine using SCOPE pattern — track acceptance/rejection to evolve prompts; (B) Structured Context Graph — replace flat getSprintSummary() with multi-dimensional context; (C) Real-time SSoT Sync via GitHub Webhooks — push events on sonamusic commits; (D) Agent Prompt Registry for sonamusic — centralize 38 agent prompts; (E) SharedOntology → Living Knowledge Graph.',
+    scientificBasis: 'SCOPE Framework (Pei et al., 2025) for self-evolving prompts. Least-to-Most Prompting (Zhou et al., 2022) for multi-step reasoning. Self-Consistency (Wang et al., 2022) for robust outputs. TrustGraph pattern for living context. Friston\'s Predictive Processing for minimizing governance surprise.',
+    relatedAgents: ['MaestroSquadCoordinator', 'NexusAgent', 'PromptAlchemistAgent', 'SocraticEngine', 'IntentEngine'],
+    relatedFiles: ['server/routers.ts', 'server/githubIntegration.ts', 'client/src/lib/gapDescriptions.ts', 'shared/version.ts'],
+  },
+  'TRACKER-2': {
+    id: 'TRACKER-2',
+    type: 'gap',
+    title: 'Governance RFC & Document Intelligence',
+    severity: 'high',
+    description: 'The Sprint Tracker lacks a formal Request for Comments (RFC) workflow for governance decisions. Documents are stored as static markdown blobs without version control, approval workflows, or automated generation from bucket list items. There is no mechanism to convert action items into formal governance documents with tracked review cycles.',
+    codebaseLocation: 'sona-sprint-tracker — server/routers.ts (documents endpoints), client/src/pages/Documents.tsx',
+    impact: 'Governance decisions are made informally without audit trails. Documents cannot be auto-generated from roadmap data. There is no structured review/approval process for strategic changes.',
+    resolutionPath: 'Implement RFC workflow with draft→review→approved→archived lifecycle. Add document generation from bucket list items and sprint data. Create approval routing with notification triggers.',
+    scientificBasis: 'IETF RFC Process (RFC 2026) for structured governance. Document lifecycle management (ISO 15489) for records management.',
+    relatedAgents: [],
+    relatedFiles: ['server/routers.ts', 'client/src/pages/Documents.tsx'],
+  },
+  'TRACKER-3': {
+    id: 'TRACKER-3',
+    type: 'gap',
+    title: 'Analytics & Predictive Intelligence',
+    severity: 'medium',
+    description: 'The Sprint Tracker provides basic progress percentages but lacks predictive analytics. There is no sprint velocity calculator, no burndown chart with AI-powered completion date prediction, no drift prediction model for scope creep detection, and no cross-sprint dependency impact analysis visualization.',
+    codebaseLocation: 'sona-sprint-tracker — client/src/pages/Home.tsx (KPI section), server/routers.ts (analytics endpoints)',
+    impact: 'Project managers cannot predict completion dates, cannot detect scope creep early, and cannot visualize the impact of delays in one sprint on dependent sprints. Decision-making relies on current-state snapshots rather than trend analysis.',
+    resolutionPath: 'Implement sprint velocity calculator using historical task completion data. Add burndown charts with linear regression for completion prediction. Create drift prediction model using task addition rate vs completion rate. Build cross-sprint dependency impact visualization.',
+    scientificBasis: 'Agile velocity metrics (Schwaber & Sutherland, 2020). Monte Carlo simulation for project completion prediction. Time series analysis for drift detection.',
+    relatedAgents: [],
+    relatedFiles: ['server/routers.ts', 'client/src/pages/Home.tsx'],
+  },
+  'TRACKER-4': {
+    id: 'TRACKER-4',
+    type: 'gap',
+    title: 'Collaboration & Notifications',
+    severity: 'medium',
+    description: 'The Sprint Tracker is currently a single-user tool with no multi-user collaboration features. There is no real-time notification system for task status changes, no @mention capability in comments, no role-based access control for different team members, and no activity feed showing recent changes across the roadmap.',
+    codebaseLocation: 'sona-sprint-tracker — server/routers.ts, client/src/contexts/SSEContext.tsx',
+    impact: 'Team members cannot collaborate on the roadmap in real-time. There is no notification when critical tasks are completed or blocked. The SSE infrastructure exists but is only used for data refresh, not for collaborative features.',
+    resolutionPath: 'Extend SSE to broadcast task-level change events. Add notification preferences per user. Implement @mention in task comments. Create activity feed component. Add role-based permissions for edit vs view access.',
+    scientificBasis: 'CSCW (Computer-Supported Cooperative Work) principles. Real-time collaboration patterns (Operational Transformation). Notification fatigue research (Bailey & Konstan, 2006).',
+    relatedAgents: [],
+    relatedFiles: ['server/routers.ts', 'client/src/contexts/SSEContext.tsx'],
+  },
 };
 
 /**
@@ -504,6 +560,7 @@ export function getGapDescription(gapId: string): GapDescription {
     gapId.startsWith('Insight') ? 'insight' :
     gapId.startsWith('§') ? 'scientific' :
     gapId.startsWith('Patent') ? 'patent' :
+    gapId.startsWith('TRACKER') ? 'gap' :
     gapId.startsWith('G') ? 'gap' : 'gap';
 
   return {

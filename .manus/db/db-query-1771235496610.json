@@ -1,0 +1,19 @@
+{
+  "query": "SELECT id, name, status, gapsResolved, focus, horizon, priority FROM sprints_dynamic WHERE gapsResolved LIKE '%TRACKER-1%' OR name LIKE '%TRACKER%' OR focus LIKE '%TRACKER%';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT id, name, status, gapsResolved, focus, horizon, priority FROM sprints_dynamic WHERE gapsResolved LIKE '%TRACKER-1%' OR name LIKE '%TRACKER%' OR focus LIKE '%TRACKER%';",
+  "rows": [
+    {
+      "id": "17",
+      "name": "Tracker Core & AI Engine",
+      "status": "active",
+      "gapsResolved": "[\"TRACKER-1\"]",
+      "focus": "Enhance the SONA Sprint Tracker with smarter AI analysis, improved prompt engineering for MoSCoW generation, and real-time SSoT synchronization",
+      "horizon": "stabilization",
+      "priority": "critical"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tstatus\tgapsResolved\tfocus\thorizon\tpriority\n17\tTracker Core & AI Engine\tactive\t[\"TRACKER-1\"]\tEnhance the SONA Sprint Tracker with smarter AI analysis, improved prompt engineering for MoSCoW generation, and real-time SSoT synchronization\tstabilization\tcritical\n",
+  "stderr": "",
+  "execution_time_ms": 50
+}
