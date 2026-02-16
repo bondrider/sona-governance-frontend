@@ -159,7 +159,11 @@ export const sprints: Sprint[] = [
       { id: 'S6-T3', title: 'Implement cold-start and warm-start recommendation logic', status: 'pending' },
       { id: 'S6-T4', title: 'Create ProactiveCreativeSquad template', status: 'pending' },
       { id: 'S6-T5', title: 'Implement vector-based episodic memory store using QdrantService', status: 'pending', source: 'Insight-1' },
-      { id: 'S6-T6', title: 'Connect UserProfileAgent to episodic memory for warm-start personalization', status: 'pending', source: 'Insight-1' },
+      { id: 'S6-T6', title: 'RAG Migration: Upgrade Qdrant collection from 384-dim to 3072-dim (text-embedding-3-large)', status: 'in-progress', source: 'RAG-MIG-001' },
+      { id: 'S6-T7', title: 'RAG Migration: Vectorize keyword_ontology (760+ terms) and musical_genres (52 genres) into Qdrant', status: 'pending', source: 'RAG-MIG-001' },
+      { id: 'S6-T8', title: 'RAG Migration: Migrate SocraticEngine and BaseAutonomousAgent from Python subprocess to OpenAI API embeddings', status: 'completed', source: 'RAG-MIG-001' },
+      { id: 'S6-T9', title: 'Archive 22 superseded/duplicate documents to docs/archive/', status: 'completed', source: 'DOC-CONS-001' },
+      { id: 'S6-T10', title: 'Connect UserProfileAgent to episodic memory for warm-start personalization', status: 'pending', source: 'Insight-1' },
       { id: 'S6-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },

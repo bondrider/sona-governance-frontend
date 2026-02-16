@@ -1225,3 +1225,25 @@
 - [x] Push documentation to /documents in production (DOC-CONS-001, ID 30015)
 - [x] Run tests — 15/15 advisory-context tests passing
 - [x] Remove CLAUDE_API_KEY from SONA Tracker (env.ts, llm.ts provider chain, tests updated)
+
+## V0.2.35 — Qdrant RAG Fix + Document Archival + Sonamusic Commit
+- [x] Fix rag-auto-ingest.ts embedding dimension — UPGRADED to 3072 (text-embedding-3-large)
+- [x] Create keyword_ontology vectorization script for Qdrant (rag-ingest-keywords.ts, 760+ terms)
+- [x] Create musical_genres vectorization script for Qdrant (included in rag-ingest-keywords.ts, 52 genres)
+- [x] Archive 6 superseded PRISMA HiC docs + 16 UAT reports to docs/archive/ (22 total)
+- [x] Consolidated 22 docs to docs/archive/ with README.md explaining rationale
+- [x] Create RAG migration document RAG-MIG-001 with Mermaid diagrams
+- [x] Update SONA Tracker sprints S6 with RAG migration tasks (S6-T6 through S6-T9)
+- [x] Push documentation to /documents in production (RAG-MIG-001, ID 30016)
+- [x] Commit sonamusic e223db6 — 31 files changed, 1107 insertions, pushed to GitHub
+
+## V0.2.35b — Qdrant Upgrade to 3072-dim (text-embedding-3-large)
+- [x] Revert TS scripts to 3072 (text-embedding-3-large) — rag-auto-ingest.ts, rag-ingestion.ts, rag-ingestion.mjs
+- [x] Python scripts kept as-is (legacy reference) — TS scripts are the canonical pipeline
+- [x] Update EmbeddingService default from local (384) to OpenAI text-embedding-3-large (3072)
+- [x] Fix SocraticEngine and BaseAutonomousAgent — migrated from Python subprocess to OpenAI API (3072-dim)
+- [x] Create rag-migrate-to-3072.ts — backup, delete, recreate collection, re-ingest all docs
+- [x] Create rag-ingest-keywords.ts — 760+ keywords + 52 genres with semantic enrichment
+- [x] Re-ingestion included in rag-migrate-to-3072.ts (PENDING EXECUTION on production)
+- [x] Create RAG-MIG-001 document with 10 Mermaid diagrams (pushed to /documents)
+- [x] Update SONA Tracker sprints S6-T6/T7/T8/T9 + pushed RAG-MIG-001 to /documents
