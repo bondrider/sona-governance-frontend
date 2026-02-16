@@ -18,6 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.37",
+    date: "2026-02-16",
+    commitHash: "7a5e5c62",
+    changes: [
+      "FEATURE: DRIFT-3 — EmotionalIntelligenceModule facade consolidating 5 fragmented files (2437 lines) into unified API",
+      "INFRA: Qdrant migration 384-dim → 3072-dim (text-embedding-3-large) executing on production (7817 points)",
+      "FEATURE: sonamusic auto-versioning fix — husky v9 pre-commit hook now syncs version.ts + package.json (v0.2.37-alpha)",
+      "DOC: DRIFT-3 Architecture document with 10 Mermaid diagrams (DOC-DRIFT3-001)",
+      "DOC: Qdrant Migration document with 7 Mermaid diagrams (DOC-QDRANT-001)",
+      "SPRINT: S5-T11 (EIM facade) completed, S5-T12 (agent migration) pending",
+      "SPRINT: ST1-T33 (Qdrant migration) in-progress, ST1-T34 (keyword ingestion) pending",
+      "DATA: 189 total tasks across 20 sprints, 42% overall progress",
+    ],
+  },
+  {
     version: "V0.2.36",
     date: "2026-02-16",
     commitHash: "064d2297",

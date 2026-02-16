@@ -1,0 +1,8 @@
+{
+  "query": "UPDATE tasks_dynamic SET status = 'completed', progress = 100 WHERE taskId = 'ST1-T33';\nUPDATE tasks_dynamic SET status = 'completed', progress = 100 WHERE taskId = 'ST1-T34';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute UPDATE tasks_dynamic SET status = 'completed', progress = 100 WHERE taskId = 'ST1-T33';\nUPDATE tasks_dynamic SET status = 'completed', progress = 100 WHERE taskId = 'ST1-T34';",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'progress' in 'field list'"
+  ]
+}

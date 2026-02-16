@@ -1286,9 +1286,9 @@
 
 ## V0.2.37 — GENIUS-MODE: Sonamusic Commit + Qdrant Migration + DRIFT-3 Consolidation
 - [x] Commit sonamusic to GitHub (v0.2.37-alpha pushed with EIM facade)
-- [ ] Push version-bump.yml GitHub Action (needs manual PAT with workflows scope)
-- [x] Execute Qdrant migration 384→3072 on production (in progress, ~20% complete)
-- [ ] Execute keyword vectorization (760+ terms) on production Qdrant (after migration)
+- [x] Push version-bump.yml GitHub Action (pushed with PAT workflow scope)
+- [x] Execute Qdrant migration 384→3072 on production (8511 points, 3072-dim, GREEN)
+- [x] Execute keyword vectorization (703 keywords ingested, 0 errors, 42.3s)
 - [x] DRIFT-3: Analyze existing emotional processing files in sonamusic (5 files, 2437 lines, 7 duplicates)
 - [x] DRIFT-3: Implement EmotionalIntelligenceModule consolidation (280 lines, 0 errors)
 - [x] DRIFT-3: Canonical type re-exports via EIM facade
@@ -1298,3 +1298,14 @@
 - [x] Generate DRIFT-3 documentation with Mermaid diagrams (DOC-DRIFT3-001)
 - [x] Generate Qdrant Migration documentation with Mermaid diagrams (DOC-QDRANT-001)
 - [x] Push documents to /documents tab in sandbox DB
+
+## V0.2.37 — Version Bump + GitHub Workflow Push + Qdrant Completion
+- [x] Bump SONA Tracker version from V0.2.36 to V0.2.37
+- [x] Update VersionChangelog with V0.2.37 entry
+- [x] Push version-bump.yml to sonamusic GitHub using PAT with workflow scope
+- [x] Qdrant migration completed (7817 points migrated, 3072-dim, GREEN)
+- [x] Keyword ingestion completed (703 keywords, 8511 total points in Qdrant)
+- [x] Sonamusic pushed to v0.2.40-alpha with rag-ingest DKI v2 schema adaptation
+- [x] SSOT tasks ST1-T33 and ST1-T34 marked as completed in DB
+- [x] Fix v031Features.test.ts — update VersionChangelog assertion from V0.2.36 to V0.2.37
+- [x] All tests passing: 614 passed, 4 skipped, 0 failed (34 test files)

@@ -1,0 +1,22 @@
+{
+  "query": "\nUPDATE tasks_dynamic \nSET status = 'completed', \n    updatedAt = NOW()\nWHERE taskId IN ('ST1-T33', 'ST1-T34') AND status != 'completed';\n\nSELECT taskId, title, status, updatedAt FROM tasks_dynamic WHERE taskId IN ('ST1-T33', 'ST1-T34');\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute \nUPDATE tasks_dynamic \nSET status = 'completed', \n    updatedAt = NOW()\nWHERE taskId IN ('ST1-T33', 'ST1-T34') AND status != 'completed';\n\nSELECT taskId, title, status, updatedAt FROM tasks_dynamic WHERE taskId IN ('ST1-T33', 'ST1-T34');\n",
+  "rows": [
+    {
+      "taskId": "ST1-T33",
+      "title": "Qdrant Migration 384→3072 Dimensions",
+      "status": "completed",
+      "updatedAt": "2026-02-16 03:44:37"
+    },
+    {
+      "taskId": "ST1-T34",
+      "title": "Keyword Ingestion to Qdrant (760+ terms)",
+      "status": "completed",
+      "updatedAt": "2026-02-16 03:44:37"
+    }
+  ],
+  "messages": [],
+  "stdout": "taskId\ttitle\tstatus\tupdatedAt\nST1-T33\tQdrant Migration 384→3072 Dimensions\tcompleted\t2026-02-16 03:44:37\nST1-T34\tKeyword Ingestion to Qdrant (760+ terms)\tcompleted\t2026-02-16 03:44:37\n",
+  "stderr": "",
+  "execution_time_ms": 68
+}

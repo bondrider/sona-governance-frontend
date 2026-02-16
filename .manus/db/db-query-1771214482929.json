@@ -1,0 +1,15 @@
+{
+  "query": "\nSELECT \n  COUNT(*) as total_tasks,\n  SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,\n  ROUND(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) as pct\nFROM tasks_dynamic;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute \nSELECT \n  COUNT(*) as total_tasks,\n  SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,\n  ROUND(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) as pct\nFROM tasks_dynamic;\n",
+  "rows": [
+    {
+      "total_tasks": "189",
+      "completed": "80",
+      "pct": "42.3"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_tasks\tcompleted\tpct\n189\t80\t42.3\n",
+  "stderr": "",
+  "execution_time_ms": 57
+}
