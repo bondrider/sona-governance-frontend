@@ -18,6 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.48",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FEAT: Execute button (▶) next to Copy in TaskPromptDialog — sends prompt directly to Manus",
+      "FEAT: 3-step execution flow: Copy to clipboard → Notify project owner → Open Manus deep-link",
+      "FEAT: AlertDialog confirmation with visual step-by-step explanation before execution",
+      "FEAT: Execution status auto-updates prompt_history record (generated → executed)",
+      "FEAT: Tooltips on Copy and Execute buttons with descriptive action summaries",
+      "FEAT: Owner notification with task context (sprint, complexity, methodology)",
+      "FEAT: Button state management: Play → Loader2 spinner → CheckCircle2 (Sent)",
+      "FEAT: Security: noopener/noreferrer on Manus deep-link, best-effort notification",
+      "TEST: 35 new vitest tests for execute prompt flow (confirmation, steps, states, security)",
+    ],
+  },
+  {
     version: "V0.2.47",
     date: "2026-02-16",
     commitHash: "pending",

@@ -25,6 +25,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Sparkles,
   Copy,
   Check,
@@ -39,6 +55,9 @@ import {
   BookOpen,
   ListChecks,
   X,
+  Play,
+  ExternalLink,
+  Bell,
 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { toast } from "sonner";
@@ -87,6 +106,9 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
   const [copied, setCopied] = useState(false);
   const [savedPromptId, setSavedPromptId] = useState<number | null>(null);
   const [executionStatus, setExecutionStatus] = useState<string>("generated");
+  const [showExecuteConfirm, setShowExecuteConfirm] = useState(false);
+  const [executing, setExecuting] = useState(false);
+  const [executed, setExecuted] = useState(false);
 
   const generateJob = useAsyncJob<{
     prompt: string;
@@ -104,6 +126,7 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
   const generateMutation = trpc.context.generateTaskPrompt.useMutation();
   const saveMutation = trpc.promptHistory.save.useMutation();
   const updateStatusMutation = trpc.promptHistory.updateStatus.useMutation();
+  const notifyMutation = trpc.system.notifyOwner.useMutation();
 
   const handleGenerate = useCallback(() => {
     generateJob.submit(() =>
@@ -171,6 +194,56 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
     }
   }, [generateJob.data, savedPromptId, updateStatusMutation]);
 
+  // ── Execute: Copy + Open Manus + Notify + Update Status ──
+  const handleExecute = useCallback(async () => {
+    if (!generateJob.data?.prompt) return;
+    setExecuting(true);
+    try {
+      // Step 1: Copy prompt to clipboard
+      await navigator.clipboard.writeText(generateJob.data.prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+
+      // Step 2: Send notification to project owner with the prompt summary
+      const notifTitle = `\u26a1 Execute Prompt: ${task.id} — ${task.title}`;
+      const notifContent = [
+        `Sprint: ${sprint.id} (${sprint.name})`,
+        `Task: ${task.id} — ${task.title}`,
+        `Complexity: ${generateJob.data.estimatedComplexity || 'medium'}`,
+        `Methodology: ${generateJob.data.geniusInspiration || 'Multi-framework'}`,
+        `---`,
+        `The prompt has been copied to clipboard and is ready for execution.`,
+        `Open the SONA project in Manus and paste the prompt to begin.`,
+      ].join('\n');
+      try {
+        await notifyMutation.mutateAsync({ title: notifTitle, content: notifContent });
+      } catch {
+        // Notification is best-effort, don't block execution
+      }
+
+      // Step 3: Open Manus in a new tab (project deep-link)
+      const manusUrl = `https://manus.im/projects/YzFuXJ5UQHnucUHVv5uSCb`;
+      window.open(manusUrl, '_blank', 'noopener,noreferrer');
+
+      // Step 4: Update execution status
+      setExecutionStatus('executed');
+      setExecuted(true);
+      if (savedPromptId) {
+        updateStatusMutation.mutate({ id: savedPromptId, status: 'executed' as any });
+      }
+
+      toast.success(
+        'Prompt copied & Manus opened — paste the prompt in the new dialogue to execute',
+        { duration: 6000 }
+      );
+    } catch (err) {
+      toast.error('Failed to execute — please copy manually and open Manus');
+    } finally {
+      setExecuting(false);
+      setShowExecuteConfirm(false);
+    }
+  }, [generateJob.data, task, sprint, savedPromptId, updateStatusMutation, notifyMutation]);
+
   const handleStatusChange = useCallback((newStatus: string) => {
     setExecutionStatus(newStatus);
     if (savedPromptId) {
@@ -188,6 +261,9 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
       setSavedPromptId(null);
       setCopied(false);
       setExecutionStatus("generated");
+      setShowExecuteConfirm(false);
+      setExecuting(false);
+      setExecuted(false);
       generateJob.reset();
     }
   }, [open]);
@@ -371,15 +447,49 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
                     })}
                   </SelectContent>
                 </Select>
-                <Button
-                  onClick={handleCopy}
-                  variant="default"
-                  size="sm"
-                  className="gap-1.5 bg-gradient-to-r from-primary to-purple-600"
-                >
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  {copied ? "Copied!" : "Copy Prompt"}
-                </Button>
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        onClick={handleCopy}
+                        variant="default"
+                        size="sm"
+                        className="gap-1.5 bg-gradient-to-r from-primary to-purple-600"
+                      >
+                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        {copied ? "Copied!" : "Copy"}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      <p className="text-xs">Copy prompt to clipboard</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        onClick={() => setShowExecuteConfirm(true)}
+                        variant="default"
+                        size="sm"
+                        disabled={executing || executed}
+                        className="gap-1.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white"
+                      >
+                        {executing ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : executed ? (
+                          <CheckCircle2 className="w-4 h-4" />
+                        ) : (
+                          <Play className="w-4 h-4" />
+                        )}
+                        {executing ? "Sending..." : executed ? "Sent" : "Execute"}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      <p className="text-xs">Copy prompt, notify owner, and open Manus to execute</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             </div>
 
@@ -512,6 +622,58 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
           </div>
         )}
       </DialogContent>
+
+      {/* Execute Confirmation Dialog */}
+      <AlertDialog open={showExecuteConfirm} onOpenChange={setShowExecuteConfirm}>
+        <AlertDialogContent className="bg-background border-white/10">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Play className="w-5 h-5 text-green-400" />
+              Execute Prompt in Manus
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              <p>This action will:</p>
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <Copy className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <span><strong>Copy</strong> the full prompt to your clipboard</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Bell className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
+                  <span><strong>Notify</strong> the project owner with task context</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <ExternalLink className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                  <span><strong>Open</strong> the SONA project in Manus (new tab)</span>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground pt-1">
+                You will need to <strong>paste the prompt</strong> into the new Manus dialogue to start execution.
+              </p>
+              <div className="glass-panel rounded p-2 mt-2">
+                <p className="text-[10px] text-muted-foreground font-mono">
+                  Task: {task.id} — {task.title}
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-white/10">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleExecute}
+              disabled={executing}
+              className="gap-1.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white"
+            >
+              {executing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Play className="w-4 h-4" />
+              )}
+              {executing ? "Executing..." : "Confirm & Execute"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

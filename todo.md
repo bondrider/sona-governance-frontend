@@ -1519,4 +1519,14 @@
 - [x] Write vitest tests for task prompt generation endpoint (58 tests)
 - [x] Run full test suite — 950 passed, 2 fixed (v031Features version/assignee assertions)
 - [x] Update version to V0.2.47 + changelog entry (12 changes)
-- [ ] Save checkpoint V0.2.47 (pending)
+- [x] Save checkpoint V0.2.47 (version: 0e5d71d1)
+
+## V0.2.48 — Execute Prompt Button (Send to Manus)
+- [x] Add "Executar" (Play icon) button next to "Copiar" in TaskPromptDialog
+- [x] Implement Manus integration: clipboard copy + owner notification + deep-link open
+- [x] Add AlertDialog confirmation with 3-step explanation (Copy/Notify/Open)
+- [x] Track execution status in prompt_history (generated → executed) with auto-update
+- [x] Add loading state (Sending...), success state (Sent), tooltips, and toast notifications
+- [x] Write vitest tests (35 tests, all passing)
+- [x] Update version to V0.2.48 + changelog (9 changes)
+- [ ] Save checkpoint V0.2.48 (pending)
