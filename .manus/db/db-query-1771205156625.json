@@ -1,0 +1,82 @@
+{
+  "query": "SELECT COUNT(*) as sprint_count FROM sprints_dynamic; SELECT COUNT(*) as task_count FROM tasks_dynamic; SELECT sd.sprintId, sd.name, COUNT(td.id) as task_count FROM sprints_dynamic sd LEFT JOIN tasks_dynamic td ON sd.sprintId = td.sprintId GROUP BY sd.sprintId, sd.name ORDER BY sd.sprintId;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT COUNT(*) as sprint_count FROM sprints_dynamic; SELECT COUNT(*) as task_count FROM tasks_dynamic; SELECT sd.sprintId, sd.name, COUNT(td.id) as task_count FROM sprints_dynamic sd LEFT JOIN tasks_dynamic td ON sd.sprintId = td.sprintId GROUP BY sd.sprintId, sd.name ORDER BY sd.sprintId;",
+  "rows": [
+    {
+      "sprint_count": "20"
+    },
+    {
+      "sprint_count": "task_count"
+    },
+    {
+      "sprint_count": "183"
+    },
+    {
+      "sprint_count": "sprintId\tname\ttask_count"
+    },
+    {
+      "sprint_count": "S1\tIntent Engine v2\t13"
+    },
+    {
+      "sprint_count": "S10\tQuality, Observability & Hardening\t28"
+    },
+    {
+      "sprint_count": "S11\tIP Protection\t5"
+    },
+    {
+      "sprint_count": "S12\tAgent Rationalization & Taxonomy\t9"
+    },
+    {
+      "sprint_count": "S13\tShared Component Library\t5"
+    },
+    {
+      "sprint_count": "S14\tCognitive Architecture Enhancement\t6"
+    },
+    {
+      "sprint_count": "S15\tEvolutionary Fitness & Governance\t6"
+    },
+    {
+      "sprint_count": "S16\tAutopoietic Self-Governance\t5"
+    },
+    {
+      "sprint_count": "S2\tVORA Foundation\t4"
+    },
+    {
+      "sprint_count": "S3\tVORA Integration\t5"
+    },
+    {
+      "sprint_count": "S4\tVORA Experience + PNL\t6"
+    },
+    {
+      "sprint_count": "S5\tEmotional Intelligence Module\t7"
+    },
+    {
+      "sprint_count": "S6\tUser Profile, PIE & Agent Memory\t11"
+    },
+    {
+      "sprint_count": "S7\tPro Musician UI\t3"
+    },
+    {
+      "sprint_count": "S8\tSONA API: Core + Contracts\t5"
+    },
+    {
+      "sprint_count": "S9\tSONA API: DevEx\t3"
+    },
+    {
+      "sprint_count": "ST1\tTracker Core & AI Engine\t31"
+    },
+    {
+      "sprint_count": "ST2\tGovernance RFC & Document Intelligence\t9"
+    },
+    {
+      "sprint_count": "ST3\tAnalytics & Predictive Intelligence\t7"
+    },
+    {
+      "sprint_count": "ST4\tCollaboration & Notifications\t15"
+    }
+  ],
+  "messages": [],
+  "stdout": "sprint_count\n20\ntask_count\n183\nsprintId\tname\ttask_count\nS1\tIntent Engine v2\t13\nS10\tQuality, Observability & Hardening\t28\nS11\tIP Protection\t5\nS12\tAgent Rationalization & Taxonomy\t9\nS13\tShared Component Library\t5\nS14\tCognitive Architecture Enhancement\t6\nS15\tEvolutionary Fitness & Governance\t6\nS16\tAutopoietic Self-Governance\t5\nS2\tVORA Foundation\t4\nS3\tVORA Integration\t5\nS4\tVORA Experience + PNL\t6\nS5\tEmotional Intelligence Module\t7\nS6\tUser Profile, PIE & Agent Memory\t11\nS7\tPro Musician UI\t3\nS8\tSONA API: Core + Contracts\t5\nS9\tSONA API: DevEx\t3\nST1\tTracker Core & AI Engine\t31\nST2\tGovernance RFC & Document Intelligence\t9\nST3\tAnalytics & Predictive Intelligence\t7\nST4\tCollaboration & Notifications\t15\n",
+  "stderr": "",
+  "execution_time_ms": 112
+}

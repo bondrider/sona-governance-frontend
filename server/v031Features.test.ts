@@ -169,15 +169,16 @@ describe("V0.2.31: PDF/Roadmap Export Production-Compatible", () => {
 // ═══════════════════════════════════════════════════════
 
 describe("V0.2.31: Version Badge", () => {
-  it("shared/version.ts exports V0.2.32", () => {
+  it("shared/version.ts exports current TRACKER_VERSION", () => {
     const content = fs.readFileSync("shared/version.ts", "utf-8");
-    expect(content).toContain("V0.2.32");
+    // Version is dynamic — just verify it exports a valid version string
+    expect(content).toMatch(/TRACKER_VERSION\s*=\s*"V0\.2\.\d+"/);
   });
 
-  it("VersionChangelog has V0.2.32 as first entry", () => {
+  it("VersionChangelog has V0.2.36 as first entry", () => {
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersion = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersion?.[1]).toBe("V0.2.32");
+    expect(firstVersion?.[1]).toBe("V0.2.36");
   });
 });
 
@@ -250,9 +251,9 @@ describe("V0.2.31: Sprint Approval Gates", () => {
     }
   });
 
-  it("total tasks is 176 (154 original + 20 approval gates + 2 V0.2.32 tasks)", () => {
+  it("total tasks is 183 (163 tasks + 20 approval gates)", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(176);
+    expect(totalTasks).toBe(183);
   });
 });
 

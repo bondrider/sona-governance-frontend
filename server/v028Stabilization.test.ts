@@ -200,19 +200,19 @@ describe("V0.2.30: Version Badge", () => {
     expect(content).toContain("TRACKER_VERSION");
   });
 
-  it("should have V0.2.31 as first changelog entry", async () => {
+  it("should have V0.2.36 as first changelog entry", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersionMatch = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersionMatch?.[1]).toBe("V0.2.32");
+    expect(firstVersionMatch?.[1]).toBe("V0.2.36");
   });
 });
 
 // ── 9. Sprint Data Integrity ──
 describe("V0.2.18: Sprint Data Integrity", () => {
-  it("should have 176 total tasks across all sprints (154 original + 20 approval gates + 2 V0.2.32 tasks)", () => {
+  it("should have 183 total tasks across all sprints (163 tasks + 20 approval gates)", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(176);
+    expect(totalTasks).toBe(183);
   });
 
   it("should have 20 sprints", () => {

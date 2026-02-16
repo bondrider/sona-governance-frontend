@@ -1,0 +1,35 @@
+{
+  "query": "SELECT taskId, title, status FROM tasks_dynamic WHERE sprintId = 'ST1' ORDER BY CAST(SUBSTRING(taskId, 5) AS UNSIGNED) DESC LIMIT 5",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT taskId, title, status FROM tasks_dynamic WHERE sprintId = 'ST1' ORDER BY CAST(SUBSTRING(taskId, 5) AS UNSIGNED) DESC LIMIT 5",
+  "rows": [
+    {
+      "taskId": "ST1-T2",
+      "title": "Custom Prompt Analyzer with deep architecture analysis",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T3",
+      "title": "AI Refinement Engine for anti-drift alignment",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T4",
+      "title": "Approval workflow for AI-generated bucket list items",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T5",
+      "title": "Version snapshot system with immutable state capture",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T1",
+      "title": "AI MoSCoW Generator with roadmap-aware context injection",
+      "status": "completed"
+    }
+  ],
+  "messages": [],
+  "stdout": "taskId\ttitle\tstatus\nST1-T2\tCustom Prompt Analyzer with deep architecture analysis\tcompleted\nST1-T3\tAI Refinement Engine for anti-drift alignment\tcompleted\nST1-T4\tApproval workflow for AI-generated bucket list items\tcompleted\nST1-T5\tVersion snapshot system with immutable state capture\tcompleted\nST1-T1\tAI MoSCoW Generator with roadmap-aware context injection\tcompleted\n",
+  "stderr": "",
+  "execution_time_ms": 93
+}

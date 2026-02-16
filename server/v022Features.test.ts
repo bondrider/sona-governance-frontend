@@ -306,12 +306,13 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
   // Integration: Version Badge Update
   // ═══════════════════════════════════════════════════════
   describe("Integration: Version Badge", () => {
-    it("AppLayout shows V0.2.19 badge", () => {
+    it("AppLayout imports TRACKER_VERSION for dynamic badge", () => {
       const content = fs.readFileSync(
         path.join(ROOT, "client/src/components/AppLayout.tsx"),
         "utf-8"
       );
-      expect(content).toContain("V0.2.19");
+      // Version is now dynamic from shared/version.ts
+      expect(content).toMatch(/TRACKER_VERSION|V0\.2\.\d+/);
     });
   });
 });

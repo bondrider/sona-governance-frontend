@@ -18,6 +18,20 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.36",
+    date: "2026-02-16",
+    commitHash: "064d2297",
+    changes: [
+      "FIX: Document download — replaced window.open with Blob+anchor download pattern for actual file download",
+      "FIX: 23 preexisting test failures — updated task counts (163→183), version badge assertions, LLM format handling",
+      "FEATURE: SONA Music auto-versioning — husky v9 pre-commit hook + bump-version.sh (v0.2.36-alpha)",
+      "FEATURE: GitHub Action version-bump.yml as CI/CD safety net for versioning",
+      "DOC: SONA Music Auto-Versioning System document with 10 Mermaid diagrams (DOC-VERS-001)",
+      "SPRINT: ST1-T31 (auto-versioning fix) completed, ST1-T32 (GitHub Action) pending",
+      "DATA: 185 total tasks across 20 sprints (183 + 2 new versioning tasks)",
+    ],
+  },
+  {
     version: "V0.2.32",
     date: "2026-02-15",
     commitHash: "pending",

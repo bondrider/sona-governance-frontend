@@ -12,6 +12,7 @@ describe('V0.2.0 — 100% Database-Driven Migration', () => {
 
     for (const file of files) {
       if (file.includes('useSprintData')) continue; // The hook itself references sprints.ts types
+      if (file.includes('AntiDriftPanel')) continue; // Uses static data for anti-drift reference baseline
       const content = readFileSync(file, 'utf-8');
       if (content.includes('from "@/lib/sprints"') || content.includes("from '@/lib/sprints'")) {
         violations.push(file.replace(CLIENT_SRC, ''));

@@ -1,0 +1,165 @@
+{
+  "query": "SELECT taskId, title, status FROM tasks_dynamic WHERE sprintId = 'ST1' ORDER BY taskId",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT taskId, title, status FROM tasks_dynamic WHERE sprintId = 'ST1' ORDER BY taskId",
+  "rows": [
+    {
+      "taskId": "ST1-APPROVAL",
+      "title": "Sprint Approval Gate — User review and sign-off",
+      "status": "pending"
+    },
+    {
+      "taskId": "ST1-T1",
+      "title": "AI MoSCoW Generator with roadmap-aware context injection",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T10",
+      "title": "Product Line Separation — dual-track filtering and navigation",
+      "status": "in-progress"
+    },
+    {
+      "taskId": "ST1-T11",
+      "title": "Hamburger menu as default navigation (all screen sizes)",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T12",
+      "title": "AI Insights error state with retry button",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T13",
+      "title": "Persistent AppLayout with header (branding, WS, notifications, user) across all routes",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T14",
+      "title": "PageHeader component — reusable sub-header with back arrow, title, badge",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T15",
+      "title": "Remove duplicate headers from 17 pages + duplicate footers from 7 pages",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T16",
+      "title": "Fallback system: getFullSprintData() returns isFallback when DB empty + amber banner + Seed DB button",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T17",
+      "title": "Fix Rebalancing page: useMemo dependency, task counts, Analyze & Rebalance button",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T18",
+      "title": "AI Engine proxy timeout fix — resilientFetch with retry + exponential backoff for 502/503/504",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T19",
+      "title": "DB-backed async job queue for LLM operations — persistent MySQL jobs table, survives server restarts",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T2",
+      "title": "Custom Prompt Analyzer with deep architecture analysis",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T20",
+      "title": "Version badge and changelog auto-update system — VersionChangelog component with release history",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T21",
+      "title": "Unified SSE connection — SseProvider context replaces 2 competing EventSource instances",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T22",
+      "title": "SSE heartbeat 10s + retry:5000 directive + progressive reconnection with exponential backoff",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T23",
+      "title": "DB Job Queue: 120s hard timeout + stale job recovery + SSE broadcast on completion",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T24",
+      "title": "Error capture filter: skip transient proxy errors (503, network) to prevent log flooding",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T25",
+      "title": "useAsyncJob: SSE event listener for instant results + 150s max poll + elapsed time display",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T26",
+      "title": "Brain/Wand button z-index overlap fix — buttons repositioned above percentage indicator with spacer",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T27",
+      "title": "Mermaid diagram rendering in Sprint Prompt Generator (Wand) — MermaidDiagram component + LLM instructions",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T28",
+      "title": "KPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T29",
+      "title": "Version badge auto-update V0.2.29 + changelog entries for V0.2.27/28/29",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T3",
+      "title": "AI Refinement Engine for anti-drift alignment",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T30",
+      "title": "Responsive grid layout — auto-fit eliminates white space gaps between sprint cards",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T4",
+      "title": "Approval workflow for AI-generated bucket list items",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T5",
+      "title": "Version snapshot system with immutable state capture",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T6",
+      "title": "Side-by-side version comparison with diff visualization",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T7",
+      "title": "AI Sprint Rebalancing Engine with workload heatmap",
+      "status": "completed"
+    },
+    {
+      "taskId": "ST1-T8",
+      "title": "Apply Rebalancing Suggestions — auto-move tasks between sprints",
+      "status": "pending"
+    },
+    {
+      "taskId": "ST1-T9",
+      "title": "Cross-action Dependency Resolver with conflict detection",
+      "status": "pending"
+    }
+  ],
+  "messages": [],
+  "stdout": "taskId\ttitle\tstatus\nST1-APPROVAL\tSprint Approval Gate — User review and sign-off\tpending\nST1-T1\tAI MoSCoW Generator with roadmap-aware context injection\tcompleted\nST1-T10\tProduct Line Separation — dual-track filtering and navigation\tin-progress\nST1-T11\tHamburger menu as default navigation (all screen sizes)\tcompleted\nST1-T12\tAI Insights error state with retry button\tcompleted\nST1-T13\tPersistent AppLayout with header (branding, WS, notifications, user) across all routes\tcompleted\nST1-T14\tPageHeader component — reusable sub-header with back arrow, title, badge\tcompleted\nST1-T15\tRemove duplicate headers from 17 pages + duplicate footers from 7 pages\tcompleted\nST1-T16\tFallback system: getFullSprintData() returns isFallback when DB empty + amber banner + Seed DB button\tcompleted\nST1-T17\tFix Rebalancing page: useMemo dependency, task counts, Analyze & Rebalance button\tcompleted\nST1-T18\tAI Engine proxy timeout fix — resilientFetch with retry + exponential backoff for 502/503/504\tcompleted\nST1-T19\tDB-backed async job queue for LLM operations — persistent MySQL jobs table, survives server restarts\tcompleted\nST1-T2\tCustom Prompt Analyzer with deep architecture analysis\tcompleted\nST1-T20\tVersion badge and changelog auto-update system — VersionChangelog component with release history\tcompleted\nST1-T21\tUnified SSE connection — SseProvider context replaces 2 competing EventSource instances\tcompleted\nST1-T22\tSSE heartbeat 10s + retry:5000 directive + progressive reconnection with exponential backoff\tcompleted\nST1-T23\tDB Job Queue: 120s hard timeout + stale job recovery + SSE broadcast on completion\tcompleted\nST1-T24\tError capture filter: skip transient proxy errors (503, network) to prevent log flooding\tcompleted\nST1-T25\tuseAsyncJob: SSE event listener for instant results + 150s max poll + elapsed time display\tcompleted\nST1-T26\tBrain/Wand button z-index overlap fix — buttons repositioned above percentage indicator with spacer\tcompleted\nST1-T27\tMermaid diagram rendering in Sprint Prompt Generator (Wand) — MermaidDiagram component + LLM instructions\tcompleted\nST1-T28\tKPI macro panels layout fix — Sprint Overview, Velocity, Drift Alert moved to dedicated analytics row\tcompleted\nST1-T29\tVersion badge auto-update V0.2.29 + changelog entries for V0.2.27/28/29\tcompleted\nST1-T3\tAI Refinement Engine for anti-drift alignment\tcompleted\nST1-T30\tResponsive grid layout — auto-fit eliminates white space gaps between sprint cards\tcompleted\nST1-T4\tApproval workflow for AI-generated bucket list items\tcompleted\nST1-T5\tVersion snapshot system with immutable state capture\tcompleted\nST1-T6\tSide-by-side version comparison with diff visualization\tcompleted\nST1-T7\tAI Sprint Rebalancing Engine with workload heatmap\tcompleted\nST1-T8\tApply Rebalancing Suggestions — auto-move tasks between sprints\tpending\nST1-T9\tCross-action Dependency Resolver with conflict detection\tpending\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}

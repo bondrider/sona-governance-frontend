@@ -1,0 +1,22 @@
+{
+  "query": "SELECT COUNT(*) as total_tasks FROM tasks_dynamic; SELECT taskId, title, status FROM tasks_dynamic WHERE taskId IN ('ST1-T31', 'ST1-T32')",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT COUNT(*) as total_tasks FROM tasks_dynamic; SELECT taskId, title, status FROM tasks_dynamic WHERE taskId IN ('ST1-T31', 'ST1-T32')",
+  "rows": [
+    {
+      "total_tasks": "185"
+    },
+    {
+      "total_tasks": "taskId\ttitle\tstatus"
+    },
+    {
+      "total_tasks": "ST1-T31\tFix SONA Music auto-versioning — husky v9 pre-commit hook + bump-version.sh syncs version.ts and package.json\tcompleted"
+    },
+    {
+      "total_tasks": "ST1-T32\tGitHub Action version-bump.yml — CI/CD safety net for auto-versioning (requires workflows permission on GitHub token)\tpending"
+    }
+  ],
+  "messages": [],
+  "stdout": "total_tasks\n185\ntaskId\ttitle\tstatus\nST1-T31\tFix SONA Music auto-versioning — husky v9 pre-commit hook + bump-version.sh syncs version.ts and package.json\tcompleted\nST1-T32\tGitHub Action version-bump.yml — CI/CD safety net for auto-versioning (requires workflows permission on GitHub token)\tpending\n",
+  "stderr": "",
+  "execution_time_ms": 60
+}

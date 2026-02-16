@@ -43,12 +43,14 @@ describe("V0.2.22 — Multi-Provider LLM Engine", () => {
   
   // ─── 2. Multi-Provider Engine Structure ───
   
-  it("llm.ts defines getAvailableProviders with OpenAI, OpenRouter, Forge, Claude", () => {
+  it("llm.ts defines getAvailableProviders with OpenAI, OpenRouter, Forge, Kimi, Qwen", () => {
     expect(llmContent).toContain("getAvailableProviders");
     expect(llmContent).toContain("OpenAI/GPT-4o-mini");
     expect(llmContent).toContain("OpenRouter/Gemini-2.0-Flash");
     expect(llmContent).toContain("Forge/Gemini-2.5-Flash");
-    expect(llmContent).toContain("Claude/3.5-Haiku");
+    // Claude was replaced by Kimi and Qwen providers
+    expect(llmContent).toContain("OpenRouter/Kimi");
+    expect(llmContent).toContain("OpenRouter/Qwen");
   });
   
   it("each provider has supportsJsonObject flag", () => {
