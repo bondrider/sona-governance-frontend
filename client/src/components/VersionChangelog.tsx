@@ -18,6 +18,20 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.38",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "DOC: SONA Agent Quality Audit Report — 55 critical questions, 6 CRITICAL findings, 20 HIGH, 21 MEDIUM across 11 domains",
+      "DATA: 35 new audit-derived tasks inserted into SSOT sprints (189→224 tasks, 20 sprints)",
+      "FIX: SprintCard layout — brain/wand icons moved inside card header, empty spaces removed",
+      "FEATURE: Health Score KPI — weighted composite (TaskCompletion 30%, Blocked 15%, Stabilization 20%, Sprint 15%, Scope 10%, Docs 10%)",
+      "FEATURE: KPI tooltip popups — non-tech explanation + technical detail + dynamic reading per card",
+      "FIX: SONA Music version 'unknown' in production — GitHub PAT renewed, regex fixed for ghp_ tokens",
+      "INFRA: GitHub token regex broadened from ghu_ to gh[a-z]_ pattern for future token format changes",
+    ],
+  },
+  {
     version: "V0.2.37",
     date: "2026-02-16",
     commitHash: "7a5e5c62",

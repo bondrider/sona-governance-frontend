@@ -1309,3 +1309,14 @@
 - [x] SSOT tasks ST1-T33 and ST1-T34 marked as completed in DB
 - [x] Fix v031Features.test.ts — update VersionChangelog assertion from V0.2.36 to V0.2.37
 - [x] All tests passing: 614 passed, 4 skipped, 0 failed (34 test files)
+
+## V0.2.38 — Agent Audit + SSOT Tasks + UI Fixes
+- [x] Produce SONA Agent Quality Audit Report (55 questions, 6 CRITICAL findings)
+- [x] Insert audit report as DOC-AUDIT-AGENTS-001 into SSOT documents table
+- [x] Insert 35 new audit-derived tasks into SSOT sprints (189→224 tasks)
+- [x] Fix SprintCard layout — move brain/wand icons inside card header, remove empty spaces
+- [x] Implement Health Score calculation — weighted composite (TaskCompletion 30%, Blocked 15%, Stabilization 20%, Sprint 15%, Scope 10%, Docs 10%)
+- [x] Add KPI tooltip popups — non-tech explanation + tech detail + dynamic reading per KPI card
+- [x] Fix SONA Music version "unknown" in production — new GitHub PAT configured, regex fixed to match ghp_ tokens
+- [x] Run full test suite — 614 passed, 4 skipped, 0 failed (34 files)
+- [x] Save checkpoint V0.2.38

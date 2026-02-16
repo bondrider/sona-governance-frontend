@@ -28,7 +28,7 @@ function getGitHubToken(): string {
     const configPath = join(homedir(), '.config', 'gh', 'hosts.yml');
     const content = readFileSync(configPath, 'utf-8');
     // Parse the oauth_token from the YAML-like config
-    const match = content.match(/oauth_token:\s*(ghu_[a-zA-Z0-9]+)/);
+    const match = content.match(/oauth_token:\s*(gh[a-z]_[a-zA-Z0-9]+)/);
     if (match && match[1] && match[1].length > 20) {
       _cachedToken = match[1];
       console.log(`[GitHub] Using gh config file token (${_cachedToken.length} chars)`);

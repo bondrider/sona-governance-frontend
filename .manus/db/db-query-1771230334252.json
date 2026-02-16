@@ -1,0 +1,170 @@
+{
+  "query": "SELECT s.sprintId, s.name, s.horizon, s.priority, s.productLine, COUNT(t.id) as taskCount FROM sprints_dynamic s LEFT JOIN tasks_dynamic t ON t.sprintId = s.sprintId GROUP BY s.sprintId, s.name, s.horizon, s.priority, s.productLine ORDER BY s.sprintId;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT s.sprintId, s.name, s.horizon, s.priority, s.productLine, COUNT(t.id) as taskCount FROM sprints_dynamic s LEFT JOIN tasks_dynamic t ON t.sprintId = s.sprintId GROUP BY s.sprintId, s.name, s.horizon, s.priority, s.productLine ORDER BY s.sprintId;",
+  "rows": [
+    {
+      "sprintId": "S1",
+      "name": "Intent Engine v2",
+      "horizon": "stabilization",
+      "priority": "critical",
+      "productLine": "sona-music",
+      "taskCount": "13"
+    },
+    {
+      "sprintId": "S10",
+      "name": "Quality, Observability & Hardening",
+      "horizon": "evolution",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "28"
+    },
+    {
+      "sprintId": "S11",
+      "name": "IP Protection",
+      "horizon": "evolution",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "5"
+    },
+    {
+      "sprintId": "S12",
+      "name": "Agent Rationalization & Taxonomy",
+      "horizon": "evolution",
+      "priority": "critical",
+      "productLine": "sona-music",
+      "taskCount": "9"
+    },
+    {
+      "sprintId": "S13",
+      "name": "Shared Component Library",
+      "horizon": "evolution",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "5"
+    },
+    {
+      "sprintId": "S14",
+      "name": "Cognitive Architecture Enhancement",
+      "horizon": "evolution",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "6"
+    },
+    {
+      "sprintId": "S15",
+      "name": "Evolutionary Fitness & Governance",
+      "horizon": "evolution",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "6"
+    },
+    {
+      "sprintId": "S16",
+      "name": "Autopoietic Self-Governance",
+      "horizon": "evolution",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "5"
+    },
+    {
+      "sprintId": "S2",
+      "name": "VORA Foundation",
+      "horizon": "stabilization",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "4"
+    },
+    {
+      "sprintId": "S3",
+      "name": "VORA Integration",
+      "horizon": "stabilization",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "5"
+    },
+    {
+      "sprintId": "S4",
+      "name": "VORA Experience + PNL",
+      "horizon": "consolidation",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "6"
+    },
+    {
+      "sprintId": "S5",
+      "name": "Emotional Intelligence Module",
+      "horizon": "consolidation",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "9"
+    },
+    {
+      "sprintId": "S6",
+      "name": "User Profile, PIE & Agent Memory",
+      "horizon": "consolidation",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "11"
+    },
+    {
+      "sprintId": "S7",
+      "name": "Pro Musician UI",
+      "horizon": "consolidation",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "3"
+    },
+    {
+      "sprintId": "S8",
+      "name": "SONA API: Core + Contracts",
+      "horizon": "consolidation",
+      "priority": "high",
+      "productLine": "sona-music",
+      "taskCount": "5"
+    },
+    {
+      "sprintId": "S9",
+      "name": "SONA API: DevEx",
+      "horizon": "evolution",
+      "priority": "medium",
+      "productLine": "sona-music",
+      "taskCount": "3"
+    },
+    {
+      "sprintId": "ST1",
+      "name": "Tracker Core & AI Engine",
+      "horizon": "stabilization",
+      "priority": "critical",
+      "productLine": "sona-tracker",
+      "taskCount": "35"
+    },
+    {
+      "sprintId": "ST2",
+      "name": "Governance RFC & Document Intelligence",
+      "horizon": "consolidation",
+      "priority": "high",
+      "productLine": "sona-tracker",
+      "taskCount": "9"
+    },
+    {
+      "sprintId": "ST3",
+      "name": "Analytics & Predictive Intelligence",
+      "horizon": "consolidation",
+      "priority": "medium",
+      "productLine": "sona-tracker",
+      "taskCount": "7"
+    },
+    {
+      "sprintId": "ST4",
+      "name": "Collaboration & Notifications",
+      "horizon": "evolution",
+      "priority": "medium",
+      "productLine": "sona-tracker",
+      "taskCount": "15"
+    }
+  ],
+  "messages": [],
+  "stdout": "sprintId\tname\thorizon\tpriority\tproductLine\ttaskCount\nS1\tIntent Engine v2\tstabilization\tcritical\tsona-music\t13\nS10\tQuality, Observability & Hardening\tevolution\thigh\tsona-music\t28\nS11\tIP Protection\tevolution\tmedium\tsona-music\t5\nS12\tAgent Rationalization & Taxonomy\tevolution\tcritical\tsona-music\t9\nS13\tShared Component Library\tevolution\tmedium\tsona-music\t5\nS14\tCognitive Architecture Enhancement\tevolution\thigh\tsona-music\t6\nS15\tEvolutionary Fitness & Governance\tevolution\tmedium\tsona-music\t6\nS16\tAutopoietic Self-Governance\tevolution\tmedium\tsona-music\t5\nS2\tVORA Foundation\tstabilization\thigh\tsona-music\t4\nS3\tVORA Integration\tstabilization\thigh\tsona-music\t5\nS4\tVORA Experience + PNL\tconsolidation\thigh\tsona-music\t6\nS5\tEmotional Intelligence Module\tconsolidation\thigh\tsona-music\t9\nS6\tUser Profile, PIE & Agent Memory\tconsolidation\tmedium\tsona-music\t11\nS7\tPro Musician UI\tconsolidation\tmedium\tsona-music\t3\nS8\tSONA API: Core + Contracts\tconsolidation\thigh\tsona-music\t5\nS9\tSONA API: DevEx\tevolution\tmedium\tsona-music\t3\nST1\tTracker Core & AI Engine\tstabilization\tcritical\tsona-tracker\t35\nST2\tGovernance RFC & Document Intelligence\tconsolidation\thigh\tsona-tracker\t9\nST3\tAnalytics & Predictive Intelligence\tconsolidation\tmedium\tsona-tracker\t7\nST4\tCollaboration & Notifications\tevolution\tmedium\tsona-tracker\t15\n",
+  "stderr": "",
+  "execution_time_ms": 50
+}

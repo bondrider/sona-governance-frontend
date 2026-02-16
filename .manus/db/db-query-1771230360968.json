@@ -1,0 +1,110 @@
+{
+  "query": "SELECT sprintId, MAX(taskId) as maxTaskId, COUNT(*) as cnt FROM tasks_dynamic GROUP BY sprintId ORDER BY sprintId;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT sprintId, MAX(taskId) as maxTaskId, COUNT(*) as cnt FROM tasks_dynamic GROUP BY sprintId ORDER BY sprintId;",
+  "rows": [
+    {
+      "sprintId": "S1",
+      "maxTaskId": "S1-T9",
+      "cnt": "13"
+    },
+    {
+      "sprintId": "S10",
+      "maxTaskId": "S10-T9",
+      "cnt": "28"
+    },
+    {
+      "sprintId": "S11",
+      "maxTaskId": "S11-T4",
+      "cnt": "5"
+    },
+    {
+      "sprintId": "S12",
+      "maxTaskId": "S12-T8",
+      "cnt": "9"
+    },
+    {
+      "sprintId": "S13",
+      "maxTaskId": "S13-T4",
+      "cnt": "5"
+    },
+    {
+      "sprintId": "S14",
+      "maxTaskId": "S14-T5",
+      "cnt": "6"
+    },
+    {
+      "sprintId": "S15",
+      "maxTaskId": "S15-T5",
+      "cnt": "6"
+    },
+    {
+      "sprintId": "S16",
+      "maxTaskId": "S16-T4",
+      "cnt": "5"
+    },
+    {
+      "sprintId": "S2",
+      "maxTaskId": "S2-T3",
+      "cnt": "4"
+    },
+    {
+      "sprintId": "S3",
+      "maxTaskId": "S3-T4",
+      "cnt": "5"
+    },
+    {
+      "sprintId": "S4",
+      "maxTaskId": "S4-T5",
+      "cnt": "6"
+    },
+    {
+      "sprintId": "S5",
+      "maxTaskId": "S5-T6",
+      "cnt": "9"
+    },
+    {
+      "sprintId": "S6",
+      "maxTaskId": "S6-T9",
+      "cnt": "11"
+    },
+    {
+      "sprintId": "S7",
+      "maxTaskId": "S7-T2",
+      "cnt": "3"
+    },
+    {
+      "sprintId": "S8",
+      "maxTaskId": "S8-T4",
+      "cnt": "5"
+    },
+    {
+      "sprintId": "S9",
+      "maxTaskId": "S9-T2",
+      "cnt": "3"
+    },
+    {
+      "sprintId": "ST1",
+      "maxTaskId": "ST1-T9",
+      "cnt": "35"
+    },
+    {
+      "sprintId": "ST2",
+      "maxTaskId": "ST2-T8",
+      "cnt": "9"
+    },
+    {
+      "sprintId": "ST3",
+      "maxTaskId": "ST3-T6",
+      "cnt": "7"
+    },
+    {
+      "sprintId": "ST4",
+      "maxTaskId": "ST4-T9",
+      "cnt": "15"
+    }
+  ],
+  "messages": [],
+  "stdout": "sprintId\tmaxTaskId\tcnt\nS1\tS1-T9\t13\nS10\tS10-T9\t28\nS11\tS11-T4\t5\nS12\tS12-T8\t9\nS13\tS13-T4\t5\nS14\tS14-T5\t6\nS15\tS15-T5\t6\nS16\tS16-T4\t5\nS2\tS2-T3\t4\nS3\tS3-T4\t5\nS4\tS4-T5\t6\nS5\tS5-T6\t9\nS6\tS6-T9\t11\nS7\tS7-T2\t3\nS8\tS8-T4\t5\nS9\tS9-T2\t3\nST1\tST1-T9\t35\nST2\tST2-T8\t9\nST3\tST3-T6\t7\nST4\tST4-T9\t15\n",
+  "stderr": "",
+  "execution_time_ms": 78
+}
