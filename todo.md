@@ -1328,3 +1328,15 @@
 - [x] TRACKER-1 analysis document produced with 8 Mermaid diagrams and code snippets
 - [x] 15 tasks inserted into SSOT (10 ST1, 5 S12), TRACKER-1..4 gap definitions added, DOC-TRACKER-1-ANALYSIS in DB
 - [x] Tests: 614 passed, 4 skipped, 0 failed. v028Stabilization version test made dynamic. Checkpoint V0.2.39 saved.
+
+## V0.2.40 — Resolution Path A: Self-Evolving Prompt Engine + Publish
+- [x] Analyze current prompt_templates table, prompt_history, and AI endpoints
+- [x] Implement Self-Evolving Prompt Engine — SCOPE Framework with prompt versioning and auto-evolution
+- [x] Implement buildStructuredContext() replacing flat getSprintSummary()
+- [x] Add accept/reject/modify feedback buttons on MoSCoW suggestion cards with prompt version badge
+- [x] Prompt evolution trigger after 10 feedback events (auto-skip when accept rate > 85%)
+- [x] Write vitest tests — 24 tests for prompt evolution engine (all passing)
+- [x] Update SSOT sprints — Resolution Path A tasks marked completed
+- [x] Update documents in DB — DOC-RESOLUTION-PATH-A inserted
+- [x] Run full tests, save checkpoint V0.2.40
+- [x] Publish to production (user to click Publish button)

@@ -464,3 +464,55 @@ export const errorLogArchives = mysqlTable("error_log_archives", {
 });
 export type ErrorLogArchive = typeof errorLogArchives.$inferSelect;
 export type InsertErrorLogArchive = typeof errorLogArchives.$inferInsert;
+
+/**
+ * Prompt Evolution Versions — tracks versioned system prompts for each AI endpoint.
+ * Implements the SCOPE Framework (Pei et al., 2025) self-evolving pattern:
+ * prompts evolve based on aggregated accept/reject feedback from users.
+ * Each version stores the full prompt content, metrics, and lineage.
+ *
+ * Scientific basis:
+ * - SCOPE: Dual-Stream prompt optimization (tactical + strategic)
+ * - Friston: Free-energy minimization — prompts reduce prediction error over time
+ * - Ashby: Law of Requisite Variety — prompt complexity matches task complexity
+ */
+export const promptEvolutionVersions = mysqlTable("prompt_evolution_versions", {
+  id: int("id").autoincrement().primaryKey(),
+  templateId: varchar("templateId", { length: 64 }).notNull(), // e.g. 'moscow-generator', 'prompt-analyzer', 'entry-refiner'
+  version: int("version").notNull().default(1),
+  content: text("content").notNull(), // Full system prompt text
+  active: int("active").notNull().default(1), // 1 = active, 0 = superseded
+  parentVersion: int("parentVersion"), // Previous version this evolved from (null for v1)
+  evolutionReason: text("evolutionReason"), // Why this version was created
+  metrics: json("metrics"), // { acceptRate, rejectRate, totalUsages, avgAlignmentScore }
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type PromptEvolutionVersion = typeof promptEvolutionVersions.$inferSelect;
+export type InsertPromptEvolutionVersion = typeof promptEvolutionVersions.$inferInsert;
+
+/**
+ * Prompt Feedback — records user accept/reject/modify signals for AI suggestions.
+ * Aggregated feedback drives prompt evolution via the SCOPE pattern.
+ * After N feedback events (threshold: 10), the system evaluates whether
+ * to evolve the active prompt version.
+ *
+ * Scientific basis:
+ * - Cybernetics: Error-correcting feedback loop (Wiener, 1948)
+ * - PNL: Reframing — rejected suggestions inform what NOT to generate
+ * - CAS: Emergent prompt quality from accumulated micro-decisions
+ */
+export const promptFeedback = mysqlTable("prompt_feedback", {
+  id: int("id").autoincrement().primaryKey(),
+  templateId: varchar("templateId", { length: 64 }).notNull(), // Which prompt template was used
+  promptVersionId: int("promptVersionId").notNull(), // Which version was active when generated
+  suggestionId: varchar("suggestionId", { length: 64 }).notNull(), // Unique ID of the suggestion
+  outcome: varchar("outcome", { length: 32 }).notNull(), // 'accepted' | 'rejected' | 'modified'
+  originalTitle: varchar("originalTitle", { length: 500 }),
+  modifiedTitle: varchar("modifiedTitle", { length: 500 }), // If user modified before accepting
+  moscowPriority: varchar("moscowPriority", { length: 32 }), // 'must-have' | 'should-have' | 'nice-to-have'
+  userNotes: text("userNotes"), // Optional user explanation
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+export type PromptFeedbackRecord = typeof promptFeedback.$inferSelect;
+export type InsertPromptFeedbackRecord = typeof promptFeedback.$inferInsert;

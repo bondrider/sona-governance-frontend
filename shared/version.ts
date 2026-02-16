@@ -8,6 +8,6 @@
  * - Report footers
  * - API responses
  */
-export const TRACKER_VERSION = "V0.2.39";
+export const TRACKER_VERSION = "V0.2.40";
 export const TRACKER_VERSION_DATE = "2026-02-16";
-export const TRACKER_VERSION_TAG = "v0.2.39-alpha";
+export const TRACKER_VERSION_TAG = "v0.2.40-alpha";

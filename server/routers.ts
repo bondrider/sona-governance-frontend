@@ -28,6 +28,14 @@ import { syncTaskStatusToGitHub } from "./githubSync";
 import { generateReport, type ReportType, exportFullRoadmap } from "./reportGenerator";
 import { broadcastNotification } from "./sseServer";
 import { seedSprintsToDatabase } from "./seedSprints";
+import {
+  getActiveSystemPrompt, submitFeedbackAndCheckEvolution,
+  buildStructuredContext, getEvolutionDashboard, TEMPLATE_IDS,
+} from "./promptEvolution";
+import {
+  getActivePromptVersion, getPromptVersionHistory,
+  getPromptFeedbackMetrics, recordPromptFeedback,
+} from "./db";
 import * as ghIntegration from "./githubIntegration";
 import { runAsDbJob, pollDbJob } from "./dbJobQueue";
 // V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
@@ -1157,127 +1165,110 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
   // CAS, cybernetics, and gamification principles
   // ═══════════════════════════════════════════════════════
   aiBucketList: router({
-    // Generate MoSCoW-prioritized suggestions based on SSoT roadmap analysis
+    // Generate MoSCoW-prioritized suggestions — SELF-EVOLVING PROMPT ENGINE (Resolution Path A)
     generateMoSCoW: publicProcedure.input(z.object({
-      focusArea: z.string().optional(), // e.g. 'architecture', 'ux', 'performance', 'governance'
+      focusArea: z.string().optional(),
     })).mutation(async ({ input }) => {
       try {
+        // Get the active evolved prompt (auto-seeds V1 if none exists)
+        const { content: systemPrompt, versionId, version } = await getActiveSystemPrompt(TEMPLATE_IDS.MOSCOW_GENERATOR);
+        const context = await buildStructuredContext(await getSprintSummary(), TEMPLATE_IDS.MOSCOW_GENERATOR);
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — the strategic AI advisor for the SONA Collective.
-
-You apply MoSCoW prioritization (Must Have / Should Have / Nice to Have) combined with:
-- **Neuroscience**: Predictive processing (Friston), dopamine-driven motivation loops
-- **PNL/NLP**: Reframing, anchoring, representational systems for clear communication
-- **Complex Adaptive Systems**: Emergence, self-organization, edge of chaos (Kauffman)
-- **Cybernetics**: Requisite variety (Ashby), feedback loops (Wiener)
-- **Game Theory**: Nash equilibrium for resource allocation
-- **Gamification**: Progress bars, achievement unlocks, streak mechanics
-
-Analyze the SONA Collective roadmap and generate a comprehensive set of suggestions categorized by MoSCoW priority.
-Each suggestion must be:
-1. Aligned with the SSoT roadmap (reference specific sprints)
-2. Anti-drift (does not introduce scope creep)
-3. Actionable (can be converted to a task)
-4. Measurable (has clear acceptance criteria)
-
-Return JSON: {
-  "mustHave": [{ "title": "string", "description": "string", "category": "technical|product|governance|ux|performance", "targetSprint": "SN", "rationale": "string", "alignmentScore": <0-100>, "effort": "small|medium|large", "impact": "low|medium|high|critical" }],
-  "shouldHave": [same structure],
-  "niceToHave": [same structure],
-  "analysisContext": "Brief explanation of the analysis approach",
-  "roadmapGaps": ["Gaps in the current roadmap that these suggestions address"]
-}` },
-            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${await getSprintSummary()}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
+            { role: 'system', content: systemPrompt || 'You are AEGIS-1. Generate MoSCoW suggestions as JSON.' },
+            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${context}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
           ],
           response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString(), promptVersion: version, promptVersionId: versionId };
       } catch {
-        return { mustHave: [], shouldHave: [], niceToHave: [], analysisContext: 'AI generation temporarily unavailable', roadmapGaps: [], generatedAt: new Date().toISOString() };
+        return { mustHave: [], shouldHave: [], niceToHave: [], analysisContext: 'AI generation temporarily unavailable', roadmapGaps: [], generatedAt: new Date().toISOString(), promptVersion: 0, promptVersionId: 0 };
       }
     }),
 
-    // Analyze a custom user prompt and generate aligned suggestions
+    // Analyze a custom user prompt — SELF-EVOLVING (Resolution Path A)
     analyzePrompt: publicProcedure.input(z.object({
       userPrompt: z.string(),
     })).mutation(async ({ input }) => {
       try {
+        const { content: systemPrompt, versionId, version } = await getActiveSystemPrompt(TEMPLATE_IDS.PROMPT_ANALYZER);
+        const context = await buildStructuredContext(await getSprintSummary(), TEMPLATE_IDS.PROMPT_ANALYZER);
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — Deep Prompt Analyzer for the SONA Collective.
-
-The user will provide a free-form prompt describing what they want to add or change in the SONA project.
-Your job is to:
-1. Deeply analyze the request against the SSoT roadmap
-2. Identify alignment and potential drift risks
-3. Generate MoSCoW-categorized suggestions that fulfill the request while staying aligned
-4. Auto-fill all fields (title, description, category, priority, target sprint)
-5. Provide a drift risk assessment
-
-Apply neuroscience (predictive processing), PNL (reframing), and CAS (emergence) principles.
-
-Return JSON: {
-  "interpretation": "Your understanding of what the user wants",
-  "alignmentAssessment": { "score": <0-100>, "verdict": "ALIGNED|PARTIAL_DRIFT|HIGH_DRIFT", "explanation": "string" },
-  "suggestions": [{ "title": "string", "description": "string", "category": "technical|product|governance|ux|performance", "moscowPriority": "must-have|should-have|nice-to-have", "targetSprint": "SN", "rationale": "string", "alignmentScore": <0-100>, "effort": "small|medium|large", "impact": "low|medium|high|critical", "driftRisk": "none|low|medium|high" }],
-  "driftWarnings": ["Potential drift risks if implemented without care"],
-  "antiDriftGuards": ["Specific guards to prevent drift during implementation"]
-}` },
-            { role: 'user', content: `Analyze this request and generate aligned suggestions:\n\n"${input.userPrompt}"\n\nProject context: ${await getSprintSummary()}` },
+            { role: 'system', content: systemPrompt || 'You are AEGIS-1. Analyze the prompt and return JSON.' },
+            { role: 'user', content: `Analyze this request and generate aligned suggestions:\n\n"${input.userPrompt}"\n\nProject context: ${context}` },
           ],
           response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString(), promptVersion: version, promptVersionId: versionId };
       } catch {
-        return { interpretation: 'Analysis unavailable', alignmentAssessment: { score: 0, verdict: 'PARTIAL_DRIFT', explanation: 'AI analysis temporarily unavailable' }, suggestions: [], driftWarnings: [], antiDriftGuards: [], generatedAt: new Date().toISOString() };
+        return { interpretation: 'Analysis unavailable', alignmentAssessment: { score: 0, verdict: 'PARTIAL_DRIFT', explanation: 'AI analysis temporarily unavailable' }, suggestions: [], driftWarnings: [], antiDriftGuards: [], generatedAt: new Date().toISOString(), promptVersion: 0, promptVersionId: 0 };
       }
     }),
 
-    // Refine a manual entry to align with roadmap and prevent drift
+    // Refine a manual entry — SELF-EVOLVING (Resolution Path A)
     refineEntry: publicProcedure.input(z.object({
       title: z.string(),
       description: z.string().optional(),
     })).mutation(async ({ input }) => {
       try {
+        const { content: systemPrompt, versionId, version } = await getActiveSystemPrompt(TEMPLATE_IDS.ENTRY_REFINER);
+        const context = await buildStructuredContext(await getSprintSummary(), TEMPLATE_IDS.ENTRY_REFINER);
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1 — Anti-Drift Refinement Engine for the SONA Collective.
-
-The user has manually entered a bucket list suggestion. Your job is to:
-1. Analyze it against the SSoT roadmap
-2. Refine the title and description to be more specific and aligned
-3. Auto-suggest category, priority (MoSCoW), target sprint, and tags
-4. Identify any drift risks in the original request
-5. Provide a refined version that maintains the user's intent but aligns with architecture
-
-Return JSON: {
-  "refinedTitle": "string",
-  "refinedDescription": "string",
-  "category": "technical|product|governance|ux|performance",
-  "moscowPriority": "must-have|should-have|nice-to-have",
-  "priority": "critical|high|medium|low",
-  "targetSprint": "SN or null",
-  "tags": ["string"],
-  "alignmentScore": <0-100>,
-  "driftRisk": "none|low|medium|high",
-  "refinementNotes": "What was changed and why",
-  "originalAnalysis": "Analysis of the original entry"
-}` },
-            { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${await getSprintSummary()}` },
+            { role: 'system', content: systemPrompt || 'You are AEGIS-1. Refine the entry and return JSON.' },
+            { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${context}` },
           ],
           response_format: { type: 'json_object' },
         });
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error('Empty');
-        return { ...safeParseLLM(content), generatedAt: new Date().toISOString() };
+        return { ...safeParseLLM(content), generatedAt: new Date().toISOString(), promptVersion: version, promptVersionId: versionId };
       } catch {
-        return { refinedTitle: input.title, refinedDescription: input.description || '', category: 'general', moscowPriority: 'should-have', priority: 'medium', targetSprint: '', tags: [], alignmentScore: 50, driftRisk: 'medium', refinementNotes: 'AI refinement unavailable', originalAnalysis: 'Analysis pending', generatedAt: new Date().toISOString() };
+        return { refinedTitle: input.title, refinedDescription: input.description || '', category: 'general', moscowPriority: 'should-have', priority: 'medium', targetSprint: '', tags: [], alignmentScore: 50, driftRisk: 'medium', refinementNotes: 'AI refinement unavailable', originalAnalysis: 'Analysis pending', generatedAt: new Date().toISOString(), promptVersion: 0, promptVersionId: 0 };
       }
+    }),
+
+    // ─── FEEDBACK LOOP (SCOPE Framework) ─────────────────────────────────
+    // Records accept/reject/modify signals. After 10 events, triggers prompt evolution.
+    submitFeedback: publicProcedure.input(z.object({
+      templateId: z.string(),
+      promptVersionId: z.number(),
+      suggestionId: z.string(),
+      outcome: z.enum(['accepted', 'rejected', 'modified']),
+      originalTitle: z.string().optional(),
+      modifiedTitle: z.string().optional(),
+      moscowPriority: z.string().optional(),
+      userNotes: z.string().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      return submitFeedbackAndCheckEvolution({
+        ...input,
+        createdBy: (ctx as any)?.user?.name || 'anonymous',
+      });
+    }),
+
+    // ─── EVOLUTION DASHBOARD ─────────────────────────────────────────────
+    evolutionDashboard: publicProcedure.query(async () => {
+      return getEvolutionDashboard();
+    }),
+
+    // Get version history for a specific template
+    promptVersionHistory: publicProcedure.input(z.object({
+      templateId: z.string(),
+    })).query(async ({ input }) => {
+      return getPromptVersionHistory(input.templateId);
+    }),
+
+    // Get feedback metrics for a specific template
+    feedbackMetrics: publicProcedure.input(z.object({
+      templateId: z.string(),
+      promptVersionId: z.number().optional(),
+    })).query(async ({ input }) => {
+      return getPromptFeedbackMetrics(input.templateId, input.promptVersionId);
     }),
   }),
 

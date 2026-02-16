@@ -1,0 +1,9 @@
+{
+  "query": "\nINSERT INTO documents (externalId, title, description, documentType, status, versionTag, relatedSprints, tags)\nVALUES (\n  'DOC-RESOLUTION-PATH-A',\n  'Resolution Path A — Self-Evolving Prompt Engine Implementation',\n  'Resolution Path A from TRACKER-1 Ecosystem Analysis fully implemented in V0.2.40. Includes: prompt_evolution_versions table, prompt_feedback table, Self-Evolving Prompt Engine (SCOPE Framework), Feedback Loop UI (accept/reject/modify), Evolution Dashboard endpoint, and 24 vitest tests. Scientific basis: SCOPE Framework, Friston Free Energy, Ashby Law of Requisite Variety, Wiener Cybernetic Feedback Loops.',\n  'architecture',\n  'current',\n  'V0.2.40',\n  '[\"ST1\"]',\n  '[\"TRACKER-1\", \"prompt-evolution\", \"SCOPE\", \"feedback-loop\", \"MoSCoW\", \"self-evolving\"]'\n);\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute \nINSERT INTO documents (externalId, title, description, documentType, status, versionTag, relatedSprints, tags)\nVALUES (\n  'DOC-RESOLUTION-PATH-A',\n  'Resolution Path A — Self-Evolving Prompt Engine Implementation',\n  'Resolution Path A from TRACKER-1 Ecosystem Analysis fully implemented in V0.2.40. Includes: prompt_evolution_versions table, prompt_feedback table, Self-Evolving Prompt Engine (SCOPE Framework), Feedback Loop UI (accept/reject/modify), Evolution Dashboard endpoint, and 24 vitest tests. Scientific basis: SCOPE Framework, Friston Free Energy, Ashby Law of Requisite Variety, Wiener Cybernetic Feedback Loops.',\n  'architecture',\n  'current',\n  'V0.2.40',\n  '[\"ST1\"]',\n  '[\"TRACKER-1\", \"prompt-evolution\", \"SCOPE\", \"feedback-loop\", \"MoSCoW\", \"self-evolving\"]'\n);\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 75
+}

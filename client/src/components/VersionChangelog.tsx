@@ -18,6 +18,22 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.40",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FEATURE: Self-Evolving Prompt Engine — SCOPE Framework implementation with prompt versioning and auto-evolution",
+      "FEATURE: Feedback Loop UI — accept/reject/modify buttons on MoSCoW suggestion cards with prompt version badge",
+      "DB: prompt_evolution_versions table — versioned system prompts with metrics and lineage tracking",
+      "DB: prompt_feedback table — records user accept/reject/modify signals per suggestion",
+      "AI: buildStructuredContext() replaces flat getSprintSummary() — enriches AI context with feedback patterns",
+      "AI: Evolution threshold (10 events) with auto-skip when accept rate > 85%",
+      "TEST: 24 vitest tests for prompt evolution engine (seeding, feedback, metrics, dashboard, content quality)",
+      "DATA: Resolution Path A tasks marked completed in SSOT — DOC-RESOLUTION-PATH-A inserted",
+      "FIX: DRIFT-3 test made resilient to LLM output variation",
+    ],
+  },
+  {
     version: "V0.2.39",
     date: "2026-02-16",
     commitHash: "pending",

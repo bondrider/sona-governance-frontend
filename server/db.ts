@@ -17,6 +17,8 @@ import {
   notifications, InsertNotification,
   errorLogs, InsertErrorLog,
   errorLogArchives, InsertErrorLogArchive,
+  promptEvolutionVersions, InsertPromptEvolutionVersion,
+  promptFeedback, InsertPromptFeedbackRecord,
 } from "../drizzle/schema";
 import { staticSprints } from "@shared/sprintSeedData";
 import { ENV } from './_core/env';
@@ -928,4 +930,103 @@ export async function getErrorLogStats() {
     analyzed: all.filter(e => e.status === 'analyzed').length,
     resolved: all.filter(e => e.status === 'resolved').length,
   };
+}
+
+// ==================== Prompt Evolution ====================
+
+/**
+ * Get the active prompt version for a given template ID.
+ * Returns the latest active version, or null if none exists.
+ */
+export async function getActivePromptVersion(templateId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(promptEvolutionVersions)
+    .where(and(eq(promptEvolutionVersions.templateId, templateId), eq(promptEvolutionVersions.active, 1)))
+    .orderBy(desc(promptEvolutionVersions.version))
+    .limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+/**
+ * Get all prompt versions for a template (evolution history).
+ */
+export async function getPromptVersionHistory(templateId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(promptEvolutionVersions)
+    .where(eq(promptEvolutionVersions.templateId, templateId))
+    .orderBy(desc(promptEvolutionVersions.version));
+}
+
+/**
+ * Create a new prompt version. Deactivates previous active version.
+ */
+export async function createPromptVersion(data: InsertPromptEvolutionVersion) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+  // Deactivate previous active version
+  await db.update(promptEvolutionVersions)
+    .set({ active: 0 })
+    .where(and(eq(promptEvolutionVersions.templateId, data.templateId), eq(promptEvolutionVersions.active, 1)));
+  // Insert new version
+  return db.insert(promptEvolutionVersions).values(data);
+}
+
+/**
+ * Record feedback for a prompt-generated suggestion.
+ */
+export async function recordPromptFeedback(data: InsertPromptFeedbackRecord) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+  return db.insert(promptFeedback).values(data);
+}
+
+/**
+ * Get aggregated feedback metrics for a prompt version.
+ * Returns accept/reject/modify counts and rates.
+ */
+export async function getPromptFeedbackMetrics(templateId: string, promptVersionId?: number) {
+  const db = await getDb();
+  if (!db) return { total: 0, accepted: 0, rejected: 0, modified: 0, acceptRate: 0 };
+  const conditions = [eq(promptFeedback.templateId, templateId)];
+  if (promptVersionId !== undefined) {
+    conditions.push(eq(promptFeedback.promptVersionId, promptVersionId));
+  }
+  const all = await db.select().from(promptFeedback).where(and(...conditions));
+  const accepted = all.filter(f => f.outcome === 'accepted').length;
+  const rejected = all.filter(f => f.outcome === 'rejected').length;
+  const modified = all.filter(f => f.outcome === 'modified').length;
+  const total = all.length;
+  return { total, accepted, rejected, modified, acceptRate: total > 0 ? Math.round((accepted / total) * 100) : 0 };
+}
+
+/**
+ * Get recent feedback entries for a template (for evolution analysis).
+ */
+export async function getRecentFeedback(templateId: string, limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(promptFeedback)
+    .where(eq(promptFeedback.templateId, templateId))
+    .orderBy(desc(promptFeedback.createdAt))
+    .limit(limit);
+}
+
+/**
+ * Count feedback since last evolution for a template.
+ * Used to determine if evolution threshold (10) has been reached.
+ */
+export async function countFeedbackSinceLastEvolution(templateId: string): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  // Get the latest version's creation date
+  const latestVersion = await getActivePromptVersion(templateId);
+  if (!latestVersion) return 0;
+  const all = await db.select().from(promptFeedback)
+    .where(and(
+      eq(promptFeedback.templateId, templateId),
+      gte(promptFeedback.createdAt, latestVersion.createdAt)
+    ));
+  return all.length;
 }

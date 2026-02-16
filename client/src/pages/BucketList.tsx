@@ -58,6 +58,7 @@ export default function BucketList() {
   const [promptResults, setPromptResults] = useState<any>(null);
   const [expandedMoscow, setExpandedMoscow] = useState<string | null>(null);
   const [approvedItems, setApprovedItems] = useState<Set<string>>(new Set());
+  const [rejectedItems, setRejectedItems] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [promotingItem, setPromotingItem] = useState<any>(null);
   const [promoteSprintId, setPromoteSprintId] = useState('');
@@ -87,6 +88,15 @@ export default function BucketList() {
   const moscowMut = trpc.aiBucketList.generateMoSCoW.useMutation({
     onSuccess: (data) => { setMoscowResults(data); toast.success('MoSCoW analysis complete!'); },
     onError: () => toast.error('AI generation failed'),
+  });
+
+  // Self-Evolving Prompt Feedback Loop (Resolution Path A)
+  const feedbackMut = trpc.aiBucketList.submitFeedback.useMutation({
+    onSuccess: (data) => {
+      if (data.evolutionTriggered && data.newVersion) {
+        toast.success(`Prompt evolved to V${data.newVersion}! Self-improving engine activated.`, { duration: 5000 });
+      }
+    },
   });
 
   // Custom Prompt Analyzer
@@ -146,8 +156,55 @@ export default function BucketList() {
       priority: suggestion.impact === 'critical' ? 'critical' : suggestion.impact === 'high' ? 'high' : 'medium',
       tags: [moscowPriority, suggestion.effort, `alignment:${suggestion.alignmentScore}`],
     });
+    // Send "accepted" feedback to the Self-Evolving Prompt Engine
+    if (moscowResults?.promptVersionId) {
+      feedbackMut.mutate({
+        templateId: 'moscow-generator',
+        promptVersionId: moscowResults.promptVersionId,
+        suggestionId: key,
+        outcome: 'accepted',
+        originalTitle: suggestion.title,
+        moscowPriority,
+      });
+    }
     setApprovedItems(prev => { const next = new Set(Array.from(prev)); next.add(key); return next; });
     toast.success(`"${suggestion.title}" approved and added to Bucket List`);
+  };
+
+  const handleRejectMoSCoW = (suggestion: MoSCoWSuggestion, moscowPriority: string) => {
+    const key = `${moscowPriority}-${suggestion.title}`;
+    // Send "rejected" feedback to the Self-Evolving Prompt Engine
+    if (moscowResults?.promptVersionId) {
+      feedbackMut.mutate({
+        templateId: 'moscow-generator',
+        promptVersionId: moscowResults.promptVersionId,
+        suggestionId: key,
+        outcome: 'rejected',
+        originalTitle: suggestion.title,
+        moscowPriority,
+      });
+    }
+    setRejectedItems(prev => { const next = new Set(Array.from(prev)); next.add(key); return next; });
+    toast.info(`"${suggestion.title}" rejected — feedback recorded for prompt evolution`);
+  };
+
+  const handleModifyMoSCoW = (suggestion: MoSCoWSuggestion, moscowPriority: string) => {
+    const key = `${moscowPriority}-${suggestion.title}`;
+    // Send "modified" feedback before opening edit form
+    if (moscowResults?.promptVersionId) {
+      feedbackMut.mutate({
+        templateId: 'moscow-generator',
+        promptVersionId: moscowResults.promptVersionId,
+        suggestionId: key,
+        outcome: 'modified',
+        originalTitle: suggestion.title,
+        moscowPriority,
+      });
+    }
+    setNewTitle(suggestion.title);
+    setNewDesc(suggestion.description);
+    setShowAddForm(true);
+    setShowMoSCoW(false);
   };
 
   const handleApprovePromptSuggestion = (suggestion: PromptSuggestion) => {
@@ -311,7 +368,20 @@ export default function BucketList() {
             {moscowResults && (
               <div className="space-y-4 mt-4">
                 <div className="bg-white/5 rounded-lg p-3 text-xs text-muted-foreground">
-                  <span className="text-primary font-bold">Analysis: </span>{moscowResults.analysisContext}
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-primary font-bold">Analysis: </span>
+                    <div className="flex items-center gap-2">
+                      {moscowResults.promptVersion && (
+                        <Badge variant="outline" className="text-[9px] border-purple-500/30 text-purple-400 font-mono">
+                          <Brain className="w-3 h-3 mr-1" />Prompt V{moscowResults.promptVersion}
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="text-[9px] border-cyan-500/30 text-cyan-400">
+                        Self-Evolving Engine
+                      </Badge>
+                    </div>
+                  </div>
+                  {moscowResults.analysisContext}
                 </div>
                 {moscowResults.roadmapGaps?.length > 0 && (
                   <div className="flex gap-2 flex-wrap">
@@ -348,15 +418,18 @@ export default function BucketList() {
                           {items.map((suggestion, i) => {
                             const key = `${moscowKey}-${suggestion.title}`;
                             const isApproved = approvedItems.has(key);
+                            const isRejected = rejectedItems.has(key);
                             return (
-                              <div key={i} className={`p-4 rounded-lg border ${isApproved ? 'border-green-500/30 bg-green-500/5' : 'border-white/10 bg-white/5'} space-y-2`}>
+                              <div key={i} className={`p-4 rounded-lg border ${isApproved ? 'border-green-500/30 bg-green-500/5' : isRejected ? 'border-red-500/30 bg-red-500/5 opacity-60' : 'border-white/10 bg-white/5'} space-y-2`}>
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex-1">
-                                    <h4 className="font-bold text-foreground text-sm">{suggestion.title}</h4>
+                                    <h4 className={`font-bold text-sm ${isRejected ? 'text-muted-foreground line-through' : 'text-foreground'}`}>{suggestion.title}</h4>
                                     <p className="text-xs text-muted-foreground mt-1">{suggestion.description}</p>
                                   </div>
                                   {isApproved ? (
-                                    <Badge variant="outline" className="text-[10px] border-green-500/30 text-green-400 shrink-0"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>
+                                    <Badge variant="outline" className="text-[10px] border-green-500/30 text-green-400 shrink-0"><CheckCircle2 className="w-3 h-3 mr-1" />Accepted</Badge>
+                                  ) : isRejected ? (
+                                    <Badge variant="outline" className="text-[10px] border-red-500/30 text-red-400 shrink-0"><XCircle className="w-3 h-3 mr-1" />Rejected</Badge>
                                   ) : (
                                     <div className="flex gap-1 shrink-0">
                                       <Tooltip>
@@ -365,15 +438,23 @@ export default function BucketList() {
                                             <CheckCircle2 className="w-4 h-4" />
                                           </Button>
                                         </TooltipTrigger>
-                                        <TooltipContent>Approve and add to Bucket List</TooltipContent>
+                                        <TooltipContent>Accept — adds to Bucket List + trains prompt engine</TooltipContent>
                                       </Tooltip>
                                       <Tooltip>
                                         <TooltipTrigger asChild>
-                                          <Button variant="ghost" size="sm" onClick={() => { setNewTitle(suggestion.title); setNewDesc(suggestion.description); setShowAddForm(true); setShowMoSCoW(false); }} className="text-blue-400 hover:bg-blue-500/10">
+                                          <Button variant="ghost" size="sm" onClick={() => handleModifyMoSCoW(suggestion, moscowKey)} className="text-blue-400 hover:bg-blue-500/10">
                                             <Edit3 className="w-4 h-4" />
                                           </Button>
                                         </TooltipTrigger>
-                                        <TooltipContent>Edit before adding</TooltipContent>
+                                        <TooltipContent>Modify — edit before adding + trains prompt engine</TooltipContent>
+                                      </Tooltip>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button variant="ghost" size="sm" onClick={() => handleRejectMoSCoW(suggestion, moscowKey)} className="text-red-400 hover:bg-red-500/10">
+                                            <XCircle className="w-4 h-4" />
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>Reject — trains prompt engine to avoid similar suggestions</TooltipContent>
                                       </Tooltip>
                                     </div>
                                   )}
