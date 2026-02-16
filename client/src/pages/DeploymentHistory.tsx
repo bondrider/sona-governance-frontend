@@ -1,14 +1,12 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  Activity, ArrowLeft, Loader2, Rocket, GitCommit, Clock,
+  Activity, Loader2, Rocket, GitCommit, Clock,
   CheckCircle2, XCircle, AlertTriangle, ExternalLink, RefreshCw,
-  Server, GitBranch, Box, ChevronDown, ChevronUp, Music, Gauge
+  Server, GitBranch, ChevronDown, ChevronUp, Music, Gauge, Filter
 } from "lucide-react";
-import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 
@@ -22,6 +20,9 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   SLEEPING: { label: 'Sleeping', color: 'text-purple-400', bg: 'bg-purple-500/10', icon: Clock },
   INITIALIZING: { label: 'Initializing', color: 'text-cyan-400', bg: 'bg-cyan-500/10', icon: Loader2 },
 };
+
+type StatusFilter = 'all' | 'SUCCESS' | 'FAILED' | 'DEPLOYING' | 'BUILDING';
+type TimeRange = 'all' | '24h' | '7d' | '30d';
 
 function formatDate(dateStr: string) {
   try {
@@ -51,9 +52,23 @@ function timeAgo(dateStr: string) {
   }
 }
 
+function isWithinTimeRange(dateStr: string, range: TimeRange): boolean {
+  if (range === 'all') return true;
+  const now = Date.now();
+  const d = new Date(dateStr).getTime();
+  const diff = now - d;
+  const hours = diff / (1000 * 60 * 60);
+  if (range === '24h') return hours <= 24;
+  if (range === '7d') return hours <= 24 * 7;
+  if (range === '30d') return hours <= 24 * 30;
+  return true;
+}
+
 export default function DeploymentHistory() {
   const [activeTab, setActiveTab] = useState<'deployments' | 'music-commits' | 'tracker-commits'>('deployments');
   const [expandedDeploy, setExpandedDeploy] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [timeRange, setTimeRange] = useState<TimeRange>('all');
 
   const deployments = trpc.deploymentHistory.list.useQuery(undefined, {
     retry: 1,
@@ -72,6 +87,16 @@ export default function DeploymentHistory() {
   const musicData = musicCommits.data?.commits || [];
   const trackerData = trackerCommits.data?.commits || [];
 
+  // Apply filters to deployment data
+  const filteredDeployData = useMemo(() => {
+    return deployData.filter((d: any) => {
+      const matchesStatus = statusFilter === 'all' || d.status === statusFilter ||
+        (statusFilter === 'FAILED' && ['FAILED', 'CRASHED'].includes(d.status));
+      const matchesTime = isWithinTimeRange(d.createdAt, timeRange);
+      return matchesStatus && matchesTime;
+    });
+  }, [deployData, statusFilter, timeRange]);
+
   const stats = useMemo(() => {
     const total = deployData.length;
     const success = deployData.filter((d: any) => d.status === 'SUCCESS').length;
@@ -79,6 +104,12 @@ export default function DeploymentHistory() {
     const latest = deployData[0];
     return { total, success, failed, latest };
   }, [deployData]);
+
+  const handleRefresh = () => {
+    deployments.refetch();
+    musicCommits.refetch();
+    trackerCommits.refetch();
+  };
 
   return (
     <>
@@ -125,39 +156,97 @@ export default function DeploymentHistory() {
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-white/5 pb-2">
+        {/* Tab Navigation + Refresh */}
+        <div className="flex items-center justify-between border-b border-white/5 pb-2">
+          <div className="flex items-center gap-2">
+            <Button
+              variant={activeTab === 'deployments' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveTab('deployments')}
+              className={activeTab === 'deployments' ? '' : 'text-muted-foreground'}
+            >
+              <Rocket className="w-4 h-4 mr-2" />
+              Railway Deployments
+              <Badge variant="outline" className="ml-2 text-[10px]">{filteredDeployData.length}</Badge>
+            </Button>
+            <Button
+              variant={activeTab === 'music-commits' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveTab('music-commits')}
+              className={activeTab === 'music-commits' ? '' : 'text-muted-foreground'}
+            >
+              <Music className="w-4 h-4 mr-2" />
+              SONA Music Commits
+              <Badge variant="outline" className="ml-2 text-[10px]">{musicData.length}</Badge>
+            </Button>
+            <Button
+              variant={activeTab === 'tracker-commits' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveTab('tracker-commits')}
+              className={activeTab === 'tracker-commits' ? '' : 'text-muted-foreground'}
+            >
+              <Gauge className="w-4 h-4 mr-2" />
+              SONA Tracker Commits
+              <Badge variant="outline" className="ml-2 text-[10px]">{trackerData.length}</Badge>
+            </Button>
+          </div>
           <Button
-            variant={activeTab === 'deployments' ? 'default' : 'ghost'}
+            variant="outline"
             size="sm"
-            onClick={() => setActiveTab('deployments')}
-            className={activeTab === 'deployments' ? '' : 'text-muted-foreground'}
+            onClick={handleRefresh}
+            disabled={deployments.isFetching || musicCommits.isFetching || trackerCommits.isFetching}
+            className="border-white/10"
           >
-            <Rocket className="w-4 h-4 mr-2" />
-            Railway Deployments
-            <Badge variant="outline" className="ml-2 text-[10px]">{deployData.length}</Badge>
-          </Button>
-          <Button
-            variant={activeTab === 'music-commits' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setActiveTab('music-commits')}
-            className={activeTab === 'music-commits' ? '' : 'text-muted-foreground'}
-          >
-            <Music className="w-4 h-4 mr-2" />
-            SONA Music Commits
-            <Badge variant="outline" className="ml-2 text-[10px]">{musicData.length}</Badge>
-          </Button>
-          <Button
-            variant={activeTab === 'tracker-commits' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setActiveTab('tracker-commits')}
-            className={activeTab === 'tracker-commits' ? '' : 'text-muted-foreground'}
-          >
-            <Gauge className="w-4 h-4 mr-2" />
-            SONA Tracker Commits
-            <Badge variant="outline" className="ml-2 text-[10px]">{trackerData.length}</Badge>
+            <RefreshCw className={`w-4 h-4 mr-2 ${(deployments.isFetching || musicCommits.isFetching || trackerCommits.isFetching) ? 'animate-spin' : ''}`} />
+            Refresh
           </Button>
         </div>
+
+        {/* Filters (only for deployments tab) */}
+        {activeTab === 'deployments' && (
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Filter className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">Status:</span>
+              {(['all', 'SUCCESS', 'FAILED', 'DEPLOYING', 'BUILDING'] as StatusFilter[]).map((filter) => (
+                <Button
+                  key={filter}
+                  variant={statusFilter === filter ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatusFilter(filter)}
+                  className={`text-xs h-7 ${statusFilter !== filter ? 'border-white/10 text-muted-foreground' : ''}`}
+                >
+                  {filter === 'all' ? 'All' : filter.charAt(0) + filter.slice(1).toLowerCase()}
+                </Button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">Time:</span>
+              {(['all', '24h', '7d', '30d'] as TimeRange[]).map((range) => (
+                <Button
+                  key={range}
+                  variant={timeRange === range ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setTimeRange(range)}
+                  className={`text-xs h-7 ${timeRange !== range ? 'border-white/10 text-muted-foreground' : ''}`}
+                >
+                  {range === 'all' ? 'All Time' : range}
+                </Button>
+              ))}
+            </div>
+            {(statusFilter !== 'all' || timeRange !== 'all') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => { setStatusFilter('all'); setTimeRange('all'); }}
+                className="text-xs text-muted-foreground h-7"
+              >
+                Clear Filters
+              </Button>
+            )}
+          </div>
+        )}
 
         {/* Deployments Tab */}
         {activeTab === 'deployments' && (
@@ -175,17 +264,21 @@ export default function DeploymentHistory() {
                   Set the RAILWAY_API_TOKEN environment variable to enable deployment tracking.
                 </p>
               </div>
-            ) : deployData.length === 0 ? (
+            ) : filteredDeployData.length === 0 ? (
               <div className="glass-panel p-8 rounded-xl border border-white/5 text-center">
                 <Server className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">No deployments found</p>
+                <p className="text-muted-foreground">
+                  {deployData.length === 0
+                    ? 'No deployments found'
+                    : `No deployments match the current filters (${deployData.length} total)`}
+                </p>
               </div>
             ) : (
               <div className="relative">
                 {/* Timeline line */}
                 <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-primary/50 via-purple-500/30 to-transparent" />
 
-                {deployData.map((deploy: any, idx: number) => {
+                {filteredDeployData.map((deploy: any, idx: number) => {
                   const config = STATUS_CONFIG[deploy.status] || STATUS_CONFIG.SUCCESS;
                   const StatusIcon = config.icon;
                   const isExpanded = expandedDeploy === deploy.id;
@@ -214,7 +307,7 @@ export default function DeploymentHistory() {
                                     {deploy.branch}
                                   </Badge>
                                 )}
-                                {idx === 0 && (
+                                {idx === 0 && statusFilter === 'all' && timeRange === 'all' && (
                                   <Badge className="bg-primary/20 text-primary border-0 text-[10px]">
                                     LATEST
                                   </Badge>
@@ -303,7 +396,7 @@ export default function DeploymentHistory() {
             ) : (
               <div className="relative">
                 <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-green-500/50 via-green-500/20 to-transparent" />
-                {musicData.map((commit, idx) => (
+                {musicData.map((commit: any, idx: number) => (
                   <div key={commit.fullSha} className="relative pl-14 pb-4">
                     <div className="absolute left-4 top-2 w-5 h-5 rounded-full bg-green-500/10 border-2 border-green-400 flex items-center justify-center">
                       <GitCommit className="w-3 h-3 text-green-400" />
@@ -357,7 +450,7 @@ export default function DeploymentHistory() {
             ) : (
               <div className="relative">
                 <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-cyan-500/50 via-cyan-500/20 to-transparent" />
-                {trackerData.map((commit, idx) => (
+                {trackerData.map((commit: any, idx: number) => (
                   <div key={commit.fullSha} className="relative pl-14 pb-4">
                     <div className="absolute left-4 top-2 w-5 h-5 rounded-full bg-cyan-500/10 border-2 border-cyan-400 flex items-center justify-center">
                       <GitCommit className="w-3 h-3 text-cyan-400" />

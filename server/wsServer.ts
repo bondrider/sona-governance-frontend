@@ -25,15 +25,9 @@ let lastHealthData: any = null;
 
 // ── Notification types for real-time events ──
 export interface WsNotification {
-  type: 'comment-created' | 'comment-deleted' | 'task-status-changed';
-  payload: {
-    sprintId: string;
-    taskId?: string;
-    userName?: string;
-    content?: string;
-    newStatus?: string;
-    previousStatus?: string;
-    timestamp: number;
+  type: 'comment-created' | 'comment-deleted' | 'task-status-changed' | 'stale-alert-owner' | 'stale-alert-squad-lead' | 'stale-alert-product-owner' | 'sprint-approved';
+  payload: Record<string, unknown> & {
+    timestamp?: number;
   };
 }
 

@@ -516,3 +516,40 @@ export const promptFeedback = mysqlTable("prompt_feedback", {
 });
 export type PromptFeedbackRecord = typeof promptFeedback.$inferSelect;
 export type InsertPromptFeedbackRecord = typeof promptFeedback.$inferInsert;
+
+/**
+ * Sprint Approvals — Sprint Approval Gate (ST4-APPROVAL)
+ *
+ * Records user review and sign-off for sprint completion.
+ * Each approval creates an immutable audit log entry.
+ *
+ * Architecture:
+ * - Admin-only approval (role-gated via protectedProcedure)
+ * - Immutable audit trail: once approved, cannot be revoked
+ * - Links to sprint ID, user, timestamp, and optional notes
+ *
+ * Scientific basis:
+ * - Governance: Formal sign-off prevents scope creep and drift
+ * - Cybernetics: Closure signal for feedback loops (Ashby, 1956)
+ * - CAS: Approval acts as phase transition marker in complex systems
+ */
+export const sprintApprovals = mysqlTable("sprint_approvals", {
+  id: int("id").autoincrement().primaryKey(),
+  sprintId: varchar("sprintId", { length: 32 }).notNull(),
+  approvedBy: varchar("approvedBy", { length: 128 }).notNull(),
+  approvedByUserId: int("approvedByUserId"),
+  approvedAt: timestamp("approvedAt").defaultNow().notNull(),
+  notes: text("notes"),
+  /** JSON audit data: sprint state at approval time */
+  auditData: text("auditData"),
+  /** Sprint status at time of approval */
+  sprintStatus: varchar("sprintStatus", { length: 32 }),
+  /** Sprint progress at time of approval */
+  sprintProgress: int("sprintProgress"),
+  /** Total tasks at time of approval */
+  totalTasks: int("totalTasks"),
+  /** Completed tasks at time of approval */
+  completedTasks: int("completedTasks"),
+});
+export type SprintApproval = typeof sprintApprovals.$inferSelect;
+export type InsertSprintApproval = typeof sprintApprovals.$inferInsert;

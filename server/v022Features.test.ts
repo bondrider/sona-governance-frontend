@@ -31,8 +31,9 @@ describe("V0.2.2 — Real-time Notifications & Activity Dashboard", () => {
       expect(content).toContain("'comment-created'");
       expect(content).toContain("'comment-deleted'");
       expect(content).toContain("'task-status-changed'");
-      expect(content).toContain("sprintId: string");
-      expect(content).toContain("timestamp: number");
+      // V0.2.46: WsNotification payload now uses generic Record<string, unknown> with optional timestamp
+      expect(content).toContain("timestamp");
+      expect(content).toContain("payload: Record<string, unknown>");
     });
 
     it("broadcastNotification sends JSON with type 'notification'", () => {

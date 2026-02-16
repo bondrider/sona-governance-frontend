@@ -858,6 +858,14 @@ export default function SprintDetail() {
                   {sprint.endDate && <span>End: <span className="font-mono text-foreground">{sprint.endDate}</span></span>}
                 </div>
               )}
+
+              {/* Approval Gate Link */}
+              <Link href={`/sprint-approval/${sprint.id}`}>
+                <Button variant="outline" size="sm" className="gap-2 border-primary/30 text-primary hover:bg-primary/10">
+                  <Shield className="w-4 h-4" />
+                  Approval Gate
+                </Button>
+              </Link>
             </div>
 
             {/* Progress Ring */}

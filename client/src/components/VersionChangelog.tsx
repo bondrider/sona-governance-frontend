@@ -18,6 +18,26 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.46",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "SPRINT: ST4 (Collaboration & Notifications) — ALL 15 tasks COMPLETED (100%)",
+      "FEAT: ST4-T6 — Stale bucket list item alerts with 3-level auto-escalation (30d→owner, 45d→squad lead, 60d→product owner)",
+      "FEAT: ST4-T6 — Configurable staleness thresholds + dailyCron integration for automated scanning",
+      "FEAT: ST4-T10 — Deployment History status filter (All/Success/Failed/Deploying/Building) + time range filter (All/24h/7d/30d)",
+      "FEAT: ST4-T10 — Refresh button with loading state + Clear Filters button",
+      "FEAT: ST4-T9 — ExportRoadmapDialog with Markdown/PDF format selection + S3 upload",
+      "FEAT: ST4-T9 — Export button integrated into Home page filters section",
+      "FEAT: ST4-APPROVAL — Sprint Approval Gate with immutable audit trail",
+      "FEAT: ST4-APPROVAL — /sprint-approval/:id page with sprint summary, task breakdown, two-step confirmation",
+      "FEAT: ST4-APPROVAL — sprint_approvals DB table with audit data snapshots",
+      "FEAT: ST4-APPROVAL — Approval Gate link from SprintDetail hero section",
+      "FIX: WsNotification interface generalized to support stale alerts + approval notification types",
+      "TEST: 115 new vitest tests (staleAlerts: 22, deploymentHistory: 22, exportRoadmap: 27, sprintApproval: 44)",
+    ],
+  },
+  {
     version: "V0.2.45",
     date: "2026-02-16",
     commitHash: "pending",

@@ -8,6 +8,7 @@ import { VelocityChart } from "@/components/VelocityChart";
 import { DashboardKPI } from "@/components/DashboardKPI";
 import { PromptMetrics } from "@/components/PromptMetrics";
 import { DynamicHeroText } from "@/components/DynamicHeroText";
+import { ExportRoadmapDialog } from "@/components/ExportRoadmapDialog";
 import { Badge } from "@/components/ui/badge";
 import { useSprintData, type Sprint } from "@/hooks/useSprintData";
 import { trpc } from "@/lib/trpc";
@@ -170,8 +171,13 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Filters */}
-      <SprintFilters sprints={sprints} onFilterChange={handleFilterChange} />
+      {/* Filters + Export */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex-1 min-w-0">
+          <SprintFilters sprints={sprints} onFilterChange={handleFilterChange} />
+        </div>
+        <ExportRoadmapDialog />
+      </div>
 
       {/* Timeline */}
       <section className="glass-panel rounded-xl p-1">

@@ -42,6 +42,8 @@ import { runL2MSCPipeline, selfConsistencyMerge, type SprintStateInput, type L2M
 import { analyzeCriticalPath, type SprintNode } from "./criticalPath";
 import { resolveDependencies } from "./dependencyResolver";
 import { VORA_TOPICS, VORA_DIMENSIONS, VORA_AGENT_SPEC, UNIFIED_VORA_SERVICE_SPEC, getVoraIntegrationStatus, generateVoraArchitectureDoc } from "./voraFoundation";
+import { scanStaleItems, runAutoEscalation, getStaleSummary, getStaleAlertConfig, updateStaleAlertConfig } from "./staleAlerts";
+import { getApproval, approveSprint, getAuditLog, getApprovalSummary } from "./sprintApproval";
 // V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
 import { z } from "zod";
 
@@ -3342,6 +3344,94 @@ Analyze and return JSON:
       await markAllNotificationsRead(userId);
       return { success: true };
     }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // SPRINT APPROVAL GATE — Admin review and sign-off (ST4-APPROVAL)
+  // ═══════════════════════════════════════════════════════
+  sprintApproval: router({
+    /** Get approval status for a sprint */
+    get: publicProcedure
+      .input(z.object({ sprintId: z.string() }))
+      .query(async ({ input }) => {
+        const approval = await getApproval(input.sprintId);
+        return { approved: !!approval, approval };
+      }),
+
+    /** Approve a sprint (admin-only) */
+    approve: protectedProcedure
+      .input(z.object({
+        sprintId: z.string(),
+        notes: z.string().optional(),
+        sprintState: z.object({
+          status: z.string(),
+          progress: z.number(),
+          totalTasks: z.number(),
+          completedTasks: z.number(),
+        }).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const user = (ctx as any).user;
+        if (!user) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Authentication required' });
+        const result = await approveSprint({
+          sprintId: input.sprintId,
+          userId: user.id,
+          userName: user.name || 'Unknown',
+          notes: input.notes,
+          sprintState: input.sprintState,
+        });
+        return { success: true, approval: result };
+      }),
+
+    /** Get audit log for a sprint or all sprints */
+    auditLog: publicProcedure
+      .input(z.object({ sprintId: z.string().optional() }))
+      .query(async ({ input }) => {
+        return getAuditLog(input.sprintId);
+      }),
+
+    /** Get summary of all approvals */
+    summary: publicProcedure.query(async () => {
+      return getApprovalSummary();
+    }),
+  }),
+
+  // ═══════════════════════════════════════════════════════
+  // STALE ALERTS — Bucket list staleness detection & auto-escalation (ST4-T6)
+  // ═══════════════════════════════════════════════════════
+  staleAlerts: router({
+    /** Scan bucket list for stale items */
+    scan: protectedProcedure.query(async () => {
+      return scanStaleItems();
+    }),
+
+    /** Run auto-escalation (generates notifications for stale items) */
+    escalate: protectedProcedure.mutation(async () => {
+      return runAutoEscalation();
+    }),
+
+    /** Get staleness summary for dashboard KPI */
+    summary: publicProcedure.query(async () => {
+      return getStaleSummary();
+    }),
+
+    /** Get current stale alert configuration */
+    getConfig: protectedProcedure.query(() => {
+      return getStaleAlertConfig();
+    }),
+
+    /** Update stale alert configuration */
+    configure: protectedProcedure
+      .input(z.object({
+        stalenessThresholdDays: z.number().min(1).max(365).optional(),
+        squadLeadEscalationDays: z.number().min(1).max(365).optional(),
+        productOwnerEscalationDays: z.number().min(1).max(365).optional(),
+        autoEscalationEnabled: z.boolean().optional(),
+        excludedStatuses: z.array(z.string()).optional(),
+      }))
+      .mutation(({ input }) => {
+        return updateStaleAlertConfig(input);
+      }),
   }),
 
   // ═══════════════════════════════════════════════════════

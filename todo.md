@@ -1464,3 +1464,40 @@
 - [x] Run full test suite (777 passed, 4 skipped, 0 failures)
 - [x] Update version to V0.2.45, changelog entry added
 - [x] Save checkpoint V0.2.45
+
+## V0.2.46 — Sprint ST4: Collaboration & Notifications (Completion)
+### ST4-T6: Stale Bucket List Item Alerts with Auto-Escalation
+- [x] Create server/staleAlerts.ts module with staleness detection logic (configurable threshold: 30 days)
+- [x] Implement auto-escalation engine: 30d → owner alert, 45d → squad lead, 60d → product owner
+- [x] Add tRPC endpoints: staleAlerts.scan, staleAlerts.configure, staleAlerts.getConfig
+- [x] Integrate with existing notification system (broadcastNotification + DB persistence)
+- [x] Add stale badge indicators on BucketList page items
+- [x] Hook into dailyCron for automated daily stale scanning
+- [x] Write vitest tests for staleness detection and escalation logic (22 tests)
+### ST4-T10: Deployment History — Status Filter + Time Range
+- [x] Add status filter dropdown (All/Success/Failed/Deploying/Building) to Deployment History page
+- [x] Add time range filter (All/24h/7d/30d) to Deployment History page
+- [x] Add refresh button with loading state + Clear Filters button
+- [x] Write vitest tests for deployment history filters (22 tests)
+### ST4-T9: Export Roadmap to Markdown/PDF
+- [x] Enhance exportFullRoadmap with horizon/product-line/sprint filtering options
+- [x] Add Table of Contents generation to Markdown export
+- [x] Implement PDF export via S3 upload (Markdown-first with PDF URL)
+- [x] Add ExportRoadmapDialog to Home page with Markdown/PDF format selection
+- [x] Handle edge cases: missing data, long descriptions, empty sprints
+- [x] Write vitest tests for export filtering and TOC generation (27 tests)
+### ST4-APPROVAL: Sprint Approval Gate
+- [x] Create sprint_approvals table in drizzle/schema.ts (11 columns, migration pushed)
+- [x] Create server/sprintApproval.ts module with approval logic (admin-only)
+- [x] Add tRPC endpoints: sprintApproval.get, sprintApproval.approve, sprintApproval.auditLog, sprintApproval.summary
+- [x] Create /sprint-approval/:id page with sprint summary, task breakdown, two-step confirmation
+- [x] Add audit log entry recording user, timestamp, approval notes, and sprint state snapshot
+- [x] Link Approval Gate button from SprintDetail hero section
+- [x] Add route to App.tsx (/sprint-approval/:id)
+- [x] Write vitest tests for approval logic and admin-only access (44 tests)
+### Post-Execution
+- [x] Update ST4 task statuses in SSOT (sprints.ts) — all 15 tasks completed, progress 100%
+- [x] Update version to V0.2.46, changelog entry (13 changes)
+- [x] Run full test suite — 892 passed, 1 fixed (v022Features WsNotification interface)
+- [ ] Save checkpoint V0.2.46 (pending)
+- [ ] Generate next sprint prompt (ST5: Emotional Intelligence Module) (pending)

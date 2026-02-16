@@ -16,6 +16,7 @@ import { getDb } from "./db";
 import { sprintsDynamic, tasksDynamic, taskStatusOverrides, dailyProgressLog } from "../drizzle/schema";
 import { eq, desc, count, sql } from "drizzle-orm";
 import { seedSprintsToDatabase } from "./seedSprints";
+import { runAutoEscalation } from "./staleAlerts";
 
 const CRON_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 let cronTimer: ReturnType<typeof setInterval> | null = null;
@@ -139,14 +140,27 @@ export async function initDailyCron() {
     console.warn('[DailyCron] Snapshot failed (non-fatal):', err);
   }
 
-  // Third: schedule recurring job every 24h
+  // Third: run stale bucket list alerts
+  try {
+    const escalation = await runAutoEscalation();
+    console.log(`[DailyCron] Stale alerts: ${escalation.totalStale} stale items, ${escalation.notificationsSent} notifications sent`);
+  } catch (err) {
+    console.warn('[DailyCron] Stale alerts failed (non-fatal):', err);
+  }
+
+  // Fourth: schedule recurring job every 24h
   if (cronTimer) clearInterval(cronTimer);
   cronTimer = setInterval(async () => {
     try {
       const snapshot = await saveDailySnapshot();
       console.log(`[DailyCron] Daily snapshot: ${snapshot.date} | Progress: ${snapshot.metrics?.overallProgress}%`);
+      // Run stale alerts in recurring cycle too
+      const escalation = await runAutoEscalation();
+      if (escalation.totalStale > 0) {
+        console.log(`[DailyCron] Stale alerts: ${escalation.totalStale} stale, ${escalation.notificationsSent} notifications`);
+      }
     } catch (err) {
-      console.warn('[DailyCron] Scheduled snapshot failed:', err);
+      console.warn('[DailyCron] Scheduled job failed:', err);
     }
   }, CRON_INTERVAL_MS);
 

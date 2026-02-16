@@ -27,6 +27,7 @@ import Activity from "./pages/Activity";
 import ErrorLogViewer from "./pages/ErrorLogViewer";
 import VersionGapAnalysis from "./pages/VersionGapAnalysis";
 import CriticalPath from "./pages/CriticalPath";
+import SprintApproval from "./pages/SprintApproval";
 import { useErrorCapture } from "./hooks/useErrorCapture";
 import { SseProvider } from "./contexts/SseContext";
 
@@ -41,6 +42,7 @@ function Router() {
       <Switch>
         <Route path={"/"} component={Home} />
         <Route path={"/sprint/:id"} component={SprintDetail} />
+        <Route path={"/sprint-approval/:id"} component={SprintApproval} />
         <Route path={"/insights"} component={Insights} />
         <Route path={"/bucket-list"} component={BucketList} />
         <Route path={"/versions"} component={Versions} />
