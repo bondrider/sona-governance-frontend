@@ -1352,4 +1352,12 @@
 - [x] Fixed prompt evolution test timeouts (5s → 15s) and made metrics assertion resilient
 - [x] All 638 tests passing, 0 failures
 - [x] Version bumped to V0.2.41, changelog updated
-- [ ] Save checkpoint V0.2.41 and publish to production
+- [x] Save checkpoint V0.2.41 and publish to production
+
+## V0.2.42 — Bug Fixes: JSON Parse Error + Tooltip Readability
+- [x] BUG-1: Sprint Prompt Generator — hardened safeParseLLM with character-level escape sanitizer + regex fallback
+- [x] BUG-2: Dashboard KPI tooltips — replaced 5% opacity backgrounds with solid opaque hex colors, explicit text colors, border-2 + shadow-lg
+- [x] 12 new vitest tests for invalid escape sequence handling
+- [x] All 649 tests passing, 0 failures
+- [x] Version bumped to V0.2.42, changelog updated
+- [x] Save checkpoint V0.2.42 and publish to production

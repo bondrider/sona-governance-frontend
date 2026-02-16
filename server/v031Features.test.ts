@@ -175,10 +175,10 @@ describe("V0.2.31: Version Badge", () => {
     expect(content).toMatch(/TRACKER_VERSION\s*=\s*"V0\.2\.\d+"/);
   });
 
-  it("VersionChangelog has V0.2.41 as first entry", () => {
+  it("VersionChangelog has V0.2.42 as first entry", () => {
     const content = fs.readFileSync("client/src/components/VersionChangelog.tsx", "utf-8");
     const firstVersion = content.match(/version:\s*"(V[\d.]+)"/);
-    expect(firstVersion?.[1]).toBe("V0.2.41");
+    expect(firstVersion?.[1]).toBe("V0.2.42");
   });
 });
 

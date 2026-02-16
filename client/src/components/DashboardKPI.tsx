@@ -31,10 +31,10 @@ interface KPICardProps {
 
 function KPICard({ title, value, subtitle, icon, trend, trendLabel, color = 'text-primary', tooltip }: KPICardProps) {
   const statusColors = {
-    good: 'border-emerald-500/40 bg-emerald-500/5',
-    warning: 'border-amber-500/40 bg-amber-500/5',
-    critical: 'border-red-500/40 bg-red-500/5',
-    neutral: 'border-border/50 bg-white/5',
+    good: 'border-emerald-500/60 !bg-[#0a1f1a] shadow-lg shadow-emerald-900/30',
+    warning: 'border-amber-500/60 !bg-[#1a1708] shadow-lg shadow-amber-900/30',
+    critical: 'border-red-500/60 !bg-[#1a0a0a] shadow-lg shadow-red-900/30',
+    neutral: 'border-border/60 !bg-[#0d1117] shadow-lg shadow-black/40',
   };
 
   const card = (
@@ -67,17 +67,17 @@ function KPICard({ title, value, subtitle, icon, trend, trendLabel, color = 'tex
       <TooltipTrigger asChild>
         {card}
       </TooltipTrigger>
-      <TooltipContent side="bottom" className={cn("max-w-[340px] p-4 space-y-3 text-sm", statusColors[tooltip.status])}>
+      <TooltipContent side="bottom" className={cn("max-w-[340px] p-4 space-y-3 text-sm border-2 backdrop-blur-none", statusColors[tooltip.status])} style={{ backgroundColor: tooltip.status === 'good' ? '#0a1f1a' : tooltip.status === 'warning' ? '#1a1708' : tooltip.status === 'critical' ? '#1a0a0a' : '#0d1117', opacity: 1 }}>
         <div>
-          <p className="font-semibold text-foreground mb-1">What does this mean?</p>
-          <p className="text-muted-foreground leading-relaxed">{tooltip.nonTech}</p>
+          <p className="font-semibold text-white mb-1 text-[15px]">What does this mean?</p>
+          <p className="text-gray-300 leading-relaxed text-[14px]">{tooltip.nonTech}</p>
         </div>
         <div className="border-t border-border/30 pt-2">
-          <p className="font-semibold text-foreground mb-1">Technical Detail</p>
-          <p className="text-muted-foreground leading-relaxed font-mono text-xs">{tooltip.tech}</p>
+          <p className="font-semibold text-white mb-1 text-[15px]">Technical Detail</p>
+          <p className="text-gray-400 leading-relaxed font-mono text-[13px]">{tooltip.tech}</p>
         </div>
         <div className="border-t border-border/30 pt-2">
-          <p className="font-semibold text-foreground mb-1">Current Reading</p>
+          <p className="font-semibold text-white mb-1 text-[15px]">Current Reading</p>
           <p className={cn("leading-relaxed font-medium",
             tooltip.status === 'good' ? 'text-emerald-400' :
             tooltip.status === 'warning' ? 'text-amber-400' :

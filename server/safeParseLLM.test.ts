@@ -19,7 +19,9 @@ if (!fnMatch) throw new Error('Could not extract safeParseLLM from routers.ts');
 // Create a JS-compatible version (strip TS types)
 const fnSource = fnMatch[0]
   .replace('raw: string | null | undefined', 'raw')
-  .replace(': any', '');
+  .replace(': any', '')
+  .replace(/as Error/g, '')  // strip TS type assertions
+  .replace(/as const/g, '');
 
 // eslint-disable-next-line no-new-func
 const safeParseLLM = new Function('raw', fnSource.replace(/^function safeParseLLM\(raw\)\s*\{/, '').replace(/\}$/, ''));
@@ -110,5 +112,79 @@ describe('safeParseLLM — V0.2.24 Control Character Fix', () => {
     const result = safeParseLLM(input);
     expect(result.ok).toBe(true);
     expect(result.text).toBe('hello world test');
+  });
+});
+
+describe('safeParseLLM — V0.2.42 Invalid Escape Sequence Fix', () => {
+  it('should handle invalid escape \\a inside strings', () => {
+    const raw = '{"text": "hello\\aworld"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('helloaworld');
+  });
+
+  it('should handle invalid escape \\v inside strings', () => {
+    const raw = '{"text": "hello\\vworld"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('hellovworld');
+  });
+
+  it('should handle invalid escape \\x inside strings', () => {
+    const raw = '{"text": "hello\\x20world"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('hellox20world');
+  });
+
+  it('should handle invalid escape \\0 inside strings', () => {
+    const raw = '{"text": "hello\\0world"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('hello0world');
+  });
+
+  it('should preserve valid escape \\n inside strings', () => {
+    const raw = '{"text": "hello\\nworld"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('hello\nworld');
+  });
+
+  it('should preserve valid escape \\t inside strings', () => {
+    const raw = '{"text": "hello\\tworld"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('hello\tworld');
+  });
+
+  it('should handle multiple invalid escapes in one string', () => {
+    const raw = '{"text": "\\a\\v\\x\\0 mixed \\n valid"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('avx0 mixed \n valid');
+  });
+
+  it('should handle single quotes escaped as invalid JSON escape', () => {
+    const raw = '{"text": "it\\\'s a test"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe("it's a test");
+  });
+
+  it('should handle complex nested JSON with invalid escapes', () => {
+    const raw = '{"items": [{"name": "test\\x20item", "desc": "line1\\nline2\\aend"}]}';
+    const result = safeParseLLM(raw);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].name).toBe('testx20item');
+    expect(result.items[0].desc).toBe('line1\nline2aend');
+  });
+
+  it('should handle \\uXXXX unicode escapes correctly', () => {
+    const raw = '{"text": "hello\\u0020world"}';
+    const result = safeParseLLM(raw);
+    expect(result.text).toBe('hello world');
+  });
+
+  it('should handle the Bad escaped character at position error pattern', () => {
+    // Simulate a large JSON with invalid escapes at high position
+    const longText = 'A'.repeat(14000) + '\\a' + 'B'.repeat(370);
+    const raw = `{"content": "${longText}"}`;
+    expect(() => safeParseLLM(raw)).not.toThrow();
+    const result = safeParseLLM(raw);
+    expect(result.content).toContain('A');
+    expect(result.content).toContain('B');
   });
 });

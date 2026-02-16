@@ -117,45 +117,98 @@ function safeParseLLM(raw: string | null | undefined): any {
   let cleaned = raw.replace(/```json\n?|```\n?/g, '').trim();
   // Fix common LLM JSON issues: trailing commas before } or ]
   cleaned = cleaned.replace(/,\s*([}\]])/g, '$1');
-  // Sanitize control characters INSIDE JSON string values.
-  // JSON spec allows \n, \t, \r as escape sequences but raw literal
-  // newlines/tabs/CRs inside string values are illegal.
-  // Strategy: walk through the string, track whether we're inside a JSON
-  // string literal, and replace raw control chars with their escape sequences.
+  // ── PHASE 1: Sanitize control characters and invalid escape sequences ──
+  // Walk through the string character by character, tracking whether we're
+  // inside a JSON string literal. Inside strings:
+  //   - Raw control chars (< 0x20) → escaped equivalents
+  //   - Invalid escape sequences (\a, \v, \x, \', etc.) → literal char
+  // The JSON spec only allows: \", \\, \/, \b, \f, \n, \r, \t, \uXXXX
+  const VALID_ESCAPES = new Set(['"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u']);
   let result = '';
   let inString = false;
-  let escaped = false;
-  for (let i = 0; i < cleaned.length; i++) {
+  let i = 0;
+  while (i < cleaned.length) {
     const ch = cleaned[i];
     const code = cleaned.charCodeAt(i);
-    if (escaped) {
+
+    // Toggle string state on unescaped quotes
+    if (ch === '"' && (i === 0 || cleaned[i - 1] !== '\\' || !inString)) {
+      // More precise: only toggle if not preceded by an odd number of backslashes
+      let backslashes = 0;
+      for (let j = i - 1; j >= 0 && cleaned[j] === '\\'; j--) backslashes++;
+      if (backslashes % 2 === 0) {
+        inString = !inString;
+      }
       result += ch;
-      escaped = false;
+      i++;
       continue;
     }
-    if (ch === '\\' && inString) {
+
+    if (!inString) {
       result += ch;
-      escaped = true;
+      i++;
       continue;
     }
-    if (ch === '"') {
-      inString = !inString;
-      result += ch;
-      continue;
-    }
-    if (inString && code < 0x20) {
-      // Replace raw control characters with their JSON escape sequences
-      switch (code) {
-        case 0x09: result += '\\t'; break;   // tab
-        case 0x0a: result += '\\n'; break;   // newline
-        case 0x0d: result += '\\r'; break;   // carriage return
-        default:   result += ' '; break;      // other control chars → space
+
+    // Inside a JSON string literal
+    if (ch === '\\') {
+      // Look at the next character to validate the escape
+      const next = cleaned[i + 1];
+      if (next === undefined) {
+        // Trailing backslash — remove it
+        i++;
+        continue;
+      }
+      if (VALID_ESCAPES.has(next)) {
+        // Valid JSON escape — keep as-is
+        if (next === 'u') {
+          // \uXXXX — copy the full 6-char sequence
+          result += cleaned.slice(i, i + 6);
+          i += 6;
+        } else {
+          result += ch + next;
+          i += 2;
+        }
+      } else {
+        // Invalid escape like \a, \v, \x, \', \0, etc.
+        // Drop the backslash, keep the literal character
+        result += next;
+        i += 2;
       }
       continue;
     }
+
+    // Raw control characters inside string
+    if (code < 0x20) {
+      switch (code) {
+        case 0x09: result += '\\t'; break;
+        case 0x0a: result += '\\n'; break;
+        case 0x0d: result += '\\r'; break;
+        default:   result += ' '; break;
+      }
+      i++;
+      continue;
+    }
+
     result += ch;
+    i++;
   }
-  return JSON.parse(result);
+
+  // ── PHASE 2: Attempt parse, with fallback regex cleanup ──
+  try {
+    return JSON.parse(result);
+  } catch (firstError) {
+    // Last resort: aggressively strip any remaining invalid escapes
+    const aggressive = result.replace(/\\(?!["\\\//bfnrtu])/g, '');
+    try {
+      return JSON.parse(aggressive);
+    } catch (_secondError) {
+      throw new Error(
+        `JSON parse failed after sanitization: ${(firstError as Error).message}. ` +
+        `First 200 chars: ${result.slice(0, 200)}`
+      );
+    }
+  }
 }
 
 // ═══════════════════════════════════════════════════════

@@ -18,6 +18,20 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.42",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FIX: Sprint Prompt Generator JSON parse error — 'Bad escaped character at position 14372' on ST1",
+      "FIX: Hardened safeParseLLM with invalid escape sequence handling (\\a, \\v, \\x, \\0, \\' etc.)",
+      "FIX: Two-phase JSON parse — character-level sanitizer + aggressive regex fallback",
+      "FIX: KPI tooltip transparency — replaced 5% opacity backgrounds with solid opaque hex colors",
+      "FIX: Tooltip text readability — explicit white/gray text colors, 14-15px font sizes, border-2 + shadow-lg",
+      "TEST: 12 new vitest tests for invalid escape sequence handling in safeParseLLM",
+      "TEST: All 649 tests passing, 0 failures",
+    ],
+  },
+  {
     version: "V0.2.41",
     date: "2026-02-16",
     commitHash: "pending",
