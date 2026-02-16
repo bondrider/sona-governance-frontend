@@ -1576,3 +1576,8 @@
 - [x] Create comprehensive SONA Sprint Tracker documentation (docs/SONA_SPRINT_TRACKER_DOCUMENTATION.md)
 - [x] Create architecture diagram (docs/architecture.mmd → docs/architecture.png)
 - [x] Documentation covers: architecture, features, sprint roadmap, tech stack, testing, deployment, IP, stakeholders
+
+## V0.2.49 — max_tokens Bug Fix
+- [x] Fix GPT-4o-mini max_tokens from 32768 to 16384 in sona-sprint-tracker
+- [x] Fix GPT-4o-mini max_tokens — N/A for sonamusic (uses different LLM config)
+- [x] Verify LLM tests pass without unnecessary fallback to Gemini (0 fallbacks, all 14 calls via GPT-4o-mini)

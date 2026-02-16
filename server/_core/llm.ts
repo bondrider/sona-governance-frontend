@@ -235,6 +235,8 @@ interface LLMProvider {
   isAnthropic?: boolean;
   /** If true, this provider supports response_format: json_object */
   supportsJsonObject: boolean;
+  /** Maximum completion tokens supported by this model */
+  maxCompletionTokens: number;
 }
 
 function getAvailableProviders(): LLMProvider[] {
@@ -253,6 +255,7 @@ function getAvailableProviders(): LLMProvider[] {
         "authorization": `Bearer ${ENV.openaiApiKey}`,
       },
       supportsJsonObject: true,
+      maxCompletionTokens: 16_384, // GPT-4o-mini supports max 16384 completion tokens
     });
   }
 
@@ -269,6 +272,7 @@ function getAvailableProviders(): LLMProvider[] {
         "authorization": `Bearer ${ENV.openrouterApiKey}`,
       },
       supportsJsonObject: true,
+      maxCompletionTokens: 65_536, // Gemini 2.0 Flash supports 65536
     });
   }
 
@@ -289,6 +293,7 @@ function getAvailableProviders(): LLMProvider[] {
       },
       // Forge Gemini hangs with json_object on complex prompts — DISABLE it
       supportsJsonObject: false,
+      maxCompletionTokens: 65_536, // Gemini 2.5 Flash supports 65536
     });
   }
 
@@ -305,6 +310,7 @@ function getAvailableProviders(): LLMProvider[] {
         "authorization": `Bearer ${ENV.openrouterKimiKey}`,
       },
       supportsJsonObject: true,
+      maxCompletionTokens: 32_768, // Kimi K2 supports 32768
     });
   }
 
@@ -321,6 +327,7 @@ function getAvailableProviders(): LLMProvider[] {
         "authorization": `Bearer ${ENV.openrouterQwenKey}`,
       },
       supportsJsonObject: true,
+      maxCompletionTokens: 32_768, // Qwen3 supports 32768
     });
   }
 
@@ -568,7 +575,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     responseFormat, response_format, outputSchema, output_schema,
   });
 
-  const maxTokens = params.maxTokens || params.max_tokens || 32768;
+  const requestedMaxTokens = params.maxTokens || params.max_tokens;
 
   const providers = getAvailableProviders();
   if (providers.length === 0) {
@@ -581,6 +588,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const errors: string[] = [];
 
   for (const provider of providers) {
+    // Clamp max_tokens to the provider's model limit to avoid HTTP 400 errors
+    const maxTokens = requestedMaxTokens
+      ? Math.min(requestedMaxTokens, provider.maxCompletionTokens)
+      : provider.maxCompletionTokens;
+
     try {
       if (provider.isAnthropic) {
         // Claude uses different API format
