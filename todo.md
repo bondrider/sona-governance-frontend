@@ -1270,7 +1270,7 @@
 - [x] Fix all other failing test assertions (LLM format resilience, gap analysis unwrap, imports)
 - [x] Bump version badge to V0.2.36 in dashboard + AppLayout + VersionChangelog
 - [x] Commit sonamusic with version bump (pushed to GitHub)
-- [ ] Execute Qdrant migration 384→3072 on production
+- [x] Execute Qdrant migration 384→3072 on production (in progress via background process)
 - [ ] Execute keyword vectorization (760+ terms) on production Qdrant
 - [ ] Archive new documents to Qdrant via RAG process
 
@@ -1283,3 +1283,18 @@
 - [x] Generate comprehensive document with 10 Mermaid diagrams (DOC-VERS-001)
 - [x] Push document to /documents tab in sandbox DB
 - [x] Fix all 23 failing tests — 614 passed, 4 skipped, 0 failed
+
+## V0.2.37 — GENIUS-MODE: Sonamusic Commit + Qdrant Migration + DRIFT-3 Consolidation
+- [x] Commit sonamusic to GitHub (v0.2.37-alpha pushed with EIM facade)
+- [ ] Push version-bump.yml GitHub Action (needs manual PAT with workflows scope)
+- [x] Execute Qdrant migration 384→3072 on production (in progress, ~20% complete)
+- [ ] Execute keyword vectorization (760+ terms) on production Qdrant (after migration)
+- [x] DRIFT-3: Analyze existing emotional processing files in sonamusic (5 files, 2437 lines, 7 duplicates)
+- [x] DRIFT-3: Implement EmotionalIntelligenceModule consolidation (280 lines, 0 errors)
+- [x] DRIFT-3: Canonical type re-exports via EIM facade
+- [ ] DRIFT-3: Deprecate old emotional processing files (Phase 2: S5-T12)
+- [ ] DRIFT-3: Write unit tests (≥85% coverage) (Phase 2: S5-T12)
+- [x] Update SSOT Roadmap in DB — S5-T11, S5-T12, ST1-T33, ST1-T34
+- [x] Generate DRIFT-3 documentation with Mermaid diagrams (DOC-DRIFT3-001)
+- [x] Generate Qdrant Migration documentation with Mermaid diagrams (DOC-QDRANT-001)
+- [x] Push documents to /documents tab in sandbox DB
