@@ -1394,3 +1394,45 @@
 - [x] Create DOC-L2MSC-001 technical architecture document with Mermaid diagrams
 - [x] Update version to V0.2.43, changelog entry added
 - [x] Run full test suite (667 passed, 0 failures), save checkpoint, publish
+
+## V0.2.44 — ST1 Sprint Execution: Remaining Pending Tasks
+
+### ST1-T32: GitHub Action version-bump.yml
+- [x] Create bump-version.sh script (sync package.json + version.ts)
+- [x] Create .github/workflows/version-bump.yml (with infinite loop prevention)
+- [x] Write vitest test for bump-version.sh script logic (8 tests passing)
+
+### ST1-T41: Tech Debt Instruction in AI Prompt Templates
+- [x] Updated 3 V1 seed prompts in promptEvolution.ts with MANDATORY tech debt instructions
+- [x] Updated 3 inline system prompts in routers.ts (sprint analysis, project evolution, AI triage)
+- [x] Write vitest test for tech debt instruction (7 tests passing)
+
+### ST1-T42: Prompt-to-Manus Button on AI Insight Cards
+- [x] Add "Prompt to Manus" button with Copy/Check icons to expanded insight cards
+- [x] Implement clipboard copy with structured Manus prompt + sonner toast notification
+- [x] Write vitest test for button presence and click handler (10 tests passing)
+
+### ST1-T49: Dependency Adjacency List + Critical Path Detection
+- [x] Create server/criticalPath.ts module with adjacency list builder (Kahn's algorithm)
+- [x] Implement critical path detection (topological sort + longest path in DAG + bottleneck detection)
+- [x] Add tRPC endpoint trpc.criticalPath.analyze (merges static + dynamic sprints)
+- [x] Write vitest tests for graph algorithms (17 tests passing)
+
+### ST1-T9: Cross-Action Dependency Resolver
+- [x] Create server/dependencyResolver.ts with 4 conflict detectors (blocked chains, priority inversions, stale deps, orphans)
+- [x] Implement conflict detection with severity levels (critical/warning/info) and health score
+- [x] Add tRPC endpoint trpc.criticalPath.resolveConflicts (merges static + dynamic sprints)
+- [x] Write vitest tests for dependency resolution (15 tests passing)
+
+### ST1-T48: Review getSprintSummary → buildStructuredContext Migration
+- [x] Audited 18 getSprintSummary() calls in routers.ts — 14 raw, 4 wrapped in buildStructuredContext
+- [x] Verified getSprintSummary is dynamic (DB-backed, 5-min TTL cache, fallback on DB error)
+- [x] Verified cache invalidation triggers on sprint/task mutations
+- [x] Verified no hardcoded sprint data outside static const fallback
+- [x] Write 12 vitest audit tests (all passing) — no regression detected
+
+### Post-Execution
+- [x] Update all task statuses in DB (9 tasks marked completed)
+- [x] Run full test suite (736 passed, 4 skipped, 0 failures)
+- [x] Save checkpoint V0.2.44
+- [x] Create DOC-V0244 execution report with Mermaid diagrams (inserted to DB)

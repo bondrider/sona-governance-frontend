@@ -39,6 +39,8 @@ import {
 import * as ghIntegration from "./githubIntegration";
 import { runAsDbJob, pollDbJob } from "./dbJobQueue";
 import { runL2MSCPipeline, selfConsistencyMerge, type SprintStateInput, type L2MSCFullResult } from "./leastToMostSC";
+import { analyzeCriticalPath, type SprintNode } from "./criticalPath";
+import { resolveDependencies } from "./dependencyResolver";
 // V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
 import { z } from "zod";
 
@@ -382,7 +384,7 @@ export const appRouter = router({
         try {
           const response = await invokeLLM({
             messages: [
-              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory"}` },
+              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory", "techDebtFlags": ["Identified tech debt items in this sprint"]}` },
               { role: 'user', content: `Analyze sprint ${input.sprintId} — ${input.sprintName}:\nFocus: ${input.sprintFocus}\nHorizon: ${input.sprintHorizon}\nProgress: ${input.sprintProgress}% (${input.completedCount}/${input.taskCount} tasks, ${input.blockedCount} blocked)\n\nContext: ${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
@@ -404,7 +406,7 @@ export const appRouter = router({
           await updateProgress('Analyzing project evolution...');
           const response = await invokeLLM({
             messages: [
-              { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}` },
+              { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}. MANDATORY: Include specific tech debt hotspots and actionable remediation steps in the technicalDebt field.` },
               { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
@@ -584,7 +586,7 @@ The Manus prompt MUST:
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the SONA Collective. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion"}` },
+            { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the SONA Collective. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion", "techDebtImpact": "none|introduces|reduces"}. MANDATORY: Assess whether this suggestion introduces, perpetuates, or reduces tech debt.` },
             { role: 'user', content: `Triage this suggestion:\nTitle: ${input.title}\nDescription: ${input.description}\n\nContext: ${await getSprintSummary()}` },
           ],
           response_format: { type: 'json_object' },
@@ -3636,6 +3638,109 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
 
   // ═══════════════════════════════════════════════════════
   // SEED — Migrate static sprints.ts to database
+  // ═══════════════════════════════════════════════════════
+  // CRITICAL PATH ANALYSIS (ST1-T49)
+  // ═══════════════════════════════════════════════════════
+  criticalPath: router({
+    analyze: publicProcedure.query(async () => {
+      // Build sprint nodes from all sources (static + dynamic)
+      const { sprints: staticSprints } = await import('../client/src/lib/sprints');
+      const dynamicSprints = await getDynamicSprints();
+      const overrides = await getTaskStatusOverrides();
+
+      // Build override map: sprintId → { completed, total }
+      const overrideMap = new Map<string, { completed: number; total: number }>();
+      for (const ov of overrides) {
+        const key = ov.sprintId;
+        if (!overrideMap.has(key)) overrideMap.set(key, { completed: 0, total: 0 });
+        const entry = overrideMap.get(key)!;
+        entry.total++;
+        if (ov.status === 'completed') entry.completed++;
+      }
+
+      const sprintNodes: SprintNode[] = staticSprints.map(s => {
+        const ov = overrideMap.get(s.id);
+        const baseCompleted = s.tasks.filter(t => t.status === 'completed').length;
+        const ovCompleted = ov ? ov.completed : 0;
+        return {
+          id: s.id,
+          name: s.name,
+          status: s.status,
+          progress: s.tasks.length > 0 ? Math.round(((baseCompleted + ovCompleted) / (s.tasks.length + (ov?.total || 0))) * 100) : 0,
+          taskCount: s.tasks.length + (ov?.total || 0),
+          completedCount: baseCompleted + ovCompleted,
+          dependencies: s.dependencies || [],
+          horizon: s.horizon,
+        };
+      });
+
+      // Add dynamic sprints
+      for (const ds of dynamicSprints) {
+        const tasks = await getDynamicTasks(ds.sprintId);
+        const completed = tasks.filter(t => t.status === 'completed').length;
+        sprintNodes.push({
+          id: ds.sprintId,
+          name: ds.name,
+          status: ds.status || 'planned',
+          progress: tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0,
+          taskCount: tasks.length,
+          completedCount: completed,
+          dependencies: (ds.dependencies as string[]) || [],
+          horizon: ds.horizon || undefined,
+        });
+      }
+
+      return analyzeCriticalPath(sprintNodes);
+    }),
+    // ST1-T9: Cross-Action Dependency Resolver
+    resolveConflicts: publicProcedure.query(async () => {
+      const { sprints: staticSprints } = await import('../client/src/lib/sprints');
+      const dynamicSprints = await getDynamicSprints();
+      const overrides = await getTaskStatusOverrides();
+
+      const overrideMap = new Map<string, { completed: number; total: number }>();
+      for (const ov of overrides) {
+        const key = ov.sprintId;
+        if (!overrideMap.has(key)) overrideMap.set(key, { completed: 0, total: 0 });
+        const entry = overrideMap.get(key)!;
+        entry.total++;
+        if (ov.status === 'completed') entry.completed++;
+      }
+
+      const sprintNodes: SprintNode[] = staticSprints.map(s => {
+        const ov = overrideMap.get(s.id);
+        const baseCompleted = s.tasks.filter(t => t.status === 'completed').length;
+        const ovCompleted = ov ? ov.completed : 0;
+        return {
+          id: s.id,
+          name: s.name,
+          status: s.status,
+          progress: s.tasks.length > 0 ? Math.round(((baseCompleted + ovCompleted) / (s.tasks.length + (ov?.total || 0))) * 100) : 0,
+          taskCount: s.tasks.length + (ov?.total || 0),
+          completedCount: baseCompleted + ovCompleted,
+          dependencies: s.dependencies || [],
+          horizon: s.horizon,
+        };
+      });
+
+      for (const ds of dynamicSprints) {
+        const tasks = await getDynamicTasks(ds.sprintId);
+        const completed = tasks.filter(t => t.status === 'completed').length;
+        sprintNodes.push({
+          id: ds.sprintId,
+          name: ds.name,
+          status: ds.status || 'planned',
+          progress: tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0,
+          taskCount: tasks.length,
+          completedCount: completed,
+          dependencies: (ds.dependencies as string[]) || [],
+          horizon: ds.horizon || undefined,
+        });
+      }
+
+      return resolveDependencies(sprintNodes);
+    }),
+  }),
   // ═══════════════════════════════════════════════════════
   seed: router({
     sprints: publicProcedure.mutation(async () => {

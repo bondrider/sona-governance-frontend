@@ -18,6 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.44",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FEAT: ST1-T32 — GitHub Action version-bump.yml + bump-version.sh auto-sync",
+      "FEAT: ST1-T41 — Mandatory tech debt elimination instruction in all AI prompt templates",
+      "FEAT: ST1-T42 — Prompt-to-Manus button on AI Insight cards (clipboard copy + toast)",
+      "FEAT: ST1-T49 — Dependency adjacency list + critical path detection (Kahn's algorithm)",
+      "FEAT: ST1-T9 — Cross-Action Dependency Resolver with 4 conflict detectors + health score",
+      "AUDIT: ST1-T48 — getSprintSummary migration audit (18 calls, 12 tests, no regression)",
+      "VERIFIED: ST1-T44, ST1-T50, ST1-T8 already implemented in previous versions",
+      "TEST: 62 new vitest tests across 6 modules",
+    ],
+  },
+  {
     version: "V0.2.43",
     date: "2026-02-16",
     commitHash: "pending",

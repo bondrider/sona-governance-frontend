@@ -7,10 +7,11 @@ import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { useAsyncJob } from "@/hooks/useAsyncJob";
 import {
-  AlertTriangle, Brain, ChevronDown, ChevronUp, Cpu, Lightbulb,
+  AlertTriangle, Brain, ChevronDown, ChevronUp, Copy, Check, Cpu, Lightbulb,
   Loader2, RefreshCw, Shield, Sparkles, Target, TrendingUp, Zap
 } from "lucide-react";
 import { useState, useCallback } from "react";
+import { toast } from "sonner";
 import { AITaskIntegration } from "./AITaskIntegration";
 
 interface AIInsight {
@@ -85,6 +86,31 @@ function RiskGauge({ score }: { score: number }) {
 export function AIInsightsPanel() {
   const [focusArea, setFocusArea] = useState<'all' | 'architecture' | 'process' | 'risk' | 'governance'>('all');
   const [expandedInsight, setExpandedInsight] = useState<string | null>(null);
+  const [copiedInsightId, setCopiedInsightId] = useState<string | null>(null);
+
+  const copyInsightToManus = useCallback((insight: AIInsight) => {
+    const prompt = `Execute the following AEGIS-1 insight as a Manus task for the SONA Collective:
+
+## ${insight.title}
+**Category:** ${insight.category} | **Severity:** ${insight.severity}
+**Affected Sprints:** ${insight.affectedSprints.join(', ')}
+
+### Analysis
+${insight.analysis}
+
+### Recommendation
+${insight.recommendation}
+
+### Scientific Basis
+${insight.scientificBasis}${insight.newTask ? `\n\n### Proposed Task\n- Sprint: ${insight.newTask.sprintId}\n- Task: ${insight.newTask.taskTitle}\n- Rationale: ${insight.newTask.rationale}` : ''}
+
+Implement this recommendation following the SSOT roadmap. Write tests, update documentation, and save a checkpoint.`;
+    navigator.clipboard.writeText(prompt).then(() => {
+      setCopiedInsightId(insight.id);
+      toast.success('Prompt copied to clipboard — paste into Manus to execute');
+      setTimeout(() => setCopiedInsightId(null), 2000);
+    });
+  }, []);
 
   // V0.2.14: DB-backed async — submit returns { jobId }, hook polls DB for result
   const analyzeMutation = trpc.aiInsights.analyze.useMutation();
@@ -339,6 +365,28 @@ export function AIInsightsPanel() {
                           </div>
                         </div>
                       )}
+
+                      {/* Prompt-to-Manus Button (ST1-T42) */}
+                      <Separator className="bg-white/5" />
+                      <div className="flex justify-end">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => { e.stopPropagation(); copyInsightToManus(insight); }}
+                          className={cn(
+                            "gap-2 text-xs transition-all",
+                            copiedInsightId === insight.id
+                              ? "border-green-500/50 text-green-400 bg-green-500/10"
+                              : "border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
+                          )}
+                        >
+                          {copiedInsightId === insight.id ? (
+                            <><Check className="w-3.5 h-3.5" /> Copied!</>
+                          ) : (
+                            <><Copy className="w-3.5 h-3.5" /> Prompt to Manus</>
+                          )}
+                        </Button>
+                      </div>
                     </CardContent>
                   )}
                 </Card>

@@ -1,0 +1,8 @@
+{
+  "query": "SELECT id, template_id, version_id, is_active, LENGTH(system_prompt) as prompt_length, SUBSTRING(system_prompt, 1, 200) as prompt_preview FROM prompt_templates WHERE is_active = 1 ORDER BY template_id;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT id, template_id, version_id, is_active, LENGTH(system_prompt) as prompt_length, SUBSTRING(system_prompt, 1, 200) as prompt_preview FROM prompt_templates WHERE is_active = 1 ORDER BY template_id;",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'is_active' in 'where clause'"
+  ]
+}

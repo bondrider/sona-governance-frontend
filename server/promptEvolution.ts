@@ -54,6 +54,7 @@ Each suggestion must:
 4. Be categorized as technical, product, governance, ux, or performance
 5. Include effort estimate (small/medium/large) and impact (low/medium/high/critical)
 Generate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions.
+6. MANDATORY: Critically analyze the current situation and suggest specific actionable steps to reduce or eliminate any identified tech debt. At least one suggestion per MoSCoW category MUST address tech debt reduction.
 Return JSON: {
   "suggestions": [{ "title": "string", "description": "string", "category": "string", "moscowPriority": "must-have|should-have|nice-to-have", "targetSprint": "SN", "rationale": "string", "alignmentScore": <0-100>, "effort": "small|medium|large", "impact": "low|medium|high|critical", "driftRisk": "none|low|medium|high" }],
   "driftWarnings": ["string"],
@@ -68,6 +69,7 @@ Your job is to:
 3. Generate MoSCoW-categorized suggestions that fulfill the request while staying aligned
 4. Auto-fill all fields (title, description, category, priority, target sprint)
 5. Provide a drift risk assessment
+6. MANDATORY: Critically analyze the current situation and suggest specific actionable steps to reduce or eliminate any identified tech debt. Flag any tech debt patterns (duplicated code, deprecated APIs, missing tests, architectural shortcuts) and include remediation in suggestions.
 Apply neuroscience (predictive processing), PNL (reframing), and CAS (emergence) principles.
 Return JSON: {
   "interpretation": "Your understanding of what the user wants",
@@ -84,6 +86,7 @@ The user has manually entered a bucket list suggestion. Your job is to:
 3. Auto-suggest category, priority (MoSCoW), target sprint, and tags
 4. Identify any drift risks in the original request
 5. Provide a refined version that maintains the user's intent but aligns with architecture
+6. MANDATORY: Critically analyze the suggestion for tech debt implications. If the suggestion introduces or perpetuates tech debt, flag it and propose a debt-free alternative. Include a 'techDebtImpact' field in the response.
 Return JSON: {
   "refinedTitle": "string",
   "refinedDescription": "string",

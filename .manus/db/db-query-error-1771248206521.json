@@ -1,0 +1,8 @@
+{
+  "query": "INSERT INTO task_status_overrides (task_id, sprint_id, status, updated_at) VALUES\n('ST1-T32', 'ST1', 'completed', NOW()),\n('ST1-T41', 'ST1', 'completed', NOW()),\n('ST1-T42', 'ST1', 'completed', NOW()),\n('ST1-T44', 'ST1', 'completed', NOW()),\n('ST1-T49', 'ST1', 'completed', NOW()),\n('ST1-T50', 'ST1', 'completed', NOW()),\n('ST1-T8', 'ST1', 'completed', NOW()),\n('ST1-T9', 'ST1', 'completed', NOW()),\n('ST1-T48', 'ST1', 'completed', NOW())\nON DUPLICATE KEY UPDATE status = 'completed', updated_at = NOW();",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO task_status_overrides (task_id, sprint_id, status, updated_at) VALUES\n('ST1-T32', 'ST1', 'completed', NOW()),\n('ST1-T41', 'ST1', 'completed', NOW()),\n('ST1-T42', 'ST1', 'completed', NOW()),\n('ST1-T44', 'ST1', 'completed', NOW()),\n('ST1-T49', 'ST1', 'completed', NOW()),\n('ST1-T50', 'ST1', 'completed', NOW()),\n('ST1-T8', 'ST1', 'completed', NOW()),\n('ST1-T9', 'ST1', 'completed', NOW()),\n('ST1-T48', 'ST1', 'completed', NOW())\nON DUPLICATE KEY UPDATE status = 'completed', updated_at = NOW();",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'task_id' in 'field list'"
+  ]
+}

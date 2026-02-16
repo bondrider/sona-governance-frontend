@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO documents (externalId, title, documentType, status, versionTag, relatedSprints, description, createdAt, updatedAt) VALUES (\n'DOC-V0244',\n'V0.2.44 ST1 Sprint Execution Report — 9 Tasks Completed',\n'report',\n'current',\n'V0.2.44',\n'[\"ST1\"]',\n'Execution report for ST1 sprint batch: 6 newly implemented (T32, T41, T42, T49, T9, T48) + 3 verified pre-existing (T44, T50, T8). New modules: criticalPath.ts (Kahn algorithm), dependencyResolver.ts (4 conflict detectors), bump-version.sh + GitHub Action. Enhanced: tech debt in 6 AI prompts, Prompt-to-Manus button. 62 new tests, 736 total passing.',\nNOW(),\nNOW()\n) ON DUPLICATE KEY UPDATE\n  description = VALUES(description),\n  versionTag = VALUES(versionTag),\n  updatedAt = NOW();",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO documents (externalId, title, documentType, status, versionTag, relatedSprints, description, createdAt, updatedAt) VALUES (\n'DOC-V0244',\n'V0.2.44 ST1 Sprint Execution Report — 9 Tasks Completed',\n'report',\n'current',\n'V0.2.44',\n'[\"ST1\"]',\n'Execution report for ST1 sprint batch: 6 newly implemented (T32, T41, T42, T49, T9, T48) + 3 verified pre-existing (T44, T50, T8). New modules: criticalPath.ts (Kahn algorithm), dependencyResolver.ts (4 conflict detectors), bump-version.sh + GitHub Action. Enhanced: tech debt in 6 AI prompts, Prompt-to-Manus button. 62 new tests, 736 total passing.',\nNOW(),\nNOW()\n) ON DUPLICATE KEY UPDATE\n  description = VALUES(description),\n  versionTag = VALUES(versionTag),\n  updatedAt = NOW();",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 57
+}
