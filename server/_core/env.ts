@@ -9,8 +9,9 @@ export const ENV = {
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   githubToken: process.env.GITHUB_TOKEN ?? "",
   railwayApiToken: process.env.RAILWAY_API_TOKEN ?? "",
-  // V0.2.22: Multi-provider LLM keys
+  // V0.2.34: Multi-provider LLM keys (Claude removed, Kimi + Qwen added)
   openaiApiKey: process.env.OPENAI_API_KEY ?? "",
-  claudeApiKey: process.env.CLAUDE_API_KEY ?? "",
   openrouterApiKey: process.env.OPENROUTER_GLM_KEY ?? "",
+  openrouterKimiKey: process.env.OPENROUTER_KIMI_KEY ?? "",
+  openrouterQwenKey: process.env.OPENROUTER_QWEN_KEY ?? "",
 };

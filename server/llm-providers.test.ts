@@ -8,11 +8,18 @@ describe("LLM Provider API Key Validation", () => {
     expect(key!.startsWith("sk-")).toBe(true);
   });
 
-  it("should have CLAUDE_API_KEY environment variable set", () => {
-    const key = process.env.CLAUDE_API_KEY;
+  it("should have OPENROUTER_KIMI_KEY environment variable set", () => {
+    const key = process.env.OPENROUTER_KIMI_KEY;
     expect(key).toBeDefined();
     expect(key!.length).toBeGreaterThan(10);
-    expect(key!.startsWith("sk-ant-")).toBe(true);
+    expect(key!.startsWith("sk-or-")).toBe(true);
+  });
+
+  it("should have OPENROUTER_QWEN_KEY environment variable set", () => {
+    const key = process.env.OPENROUTER_QWEN_KEY;
+    expect(key).toBeDefined();
+    expect(key!.length).toBeGreaterThan(10);
+    expect(key!.startsWith("sk-or-")).toBe(true);
   });
 
   it("should be able to call OpenAI API with a simple prompt", async () => {
@@ -43,33 +50,60 @@ describe("LLM Provider API Key Validation", () => {
     console.log(`OpenAI response: ${data.choices[0].message.content}`);
   }, 30000);
 
-  it("should be able to call Claude API with a simple prompt", async () => {
-    const key = process.env.CLAUDE_API_KEY;
-    if (!key) throw new Error("CLAUDE_API_KEY not set");
+  it("should be able to call OpenRouter/Kimi API with a simple prompt", async () => {
+    const key = process.env.OPENROUTER_KIMI_KEY;
+    if (!key) throw new Error("OPENROUTER_KIMI_KEY not set");
 
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
+        "Authorization": `Bearer ${key}`,
       },
       body: JSON.stringify({
-        model: "claude-3-5-haiku-20241022",
+        model: "moonshotai/kimi-k2",
         max_tokens: 10,
         messages: [{ role: "user", content: "Reply with just the word OK" }],
       }),
     });
 
-    console.log(`Claude API status: ${response.status}`);
+    console.log(`OpenRouter/Kimi API status: ${response.status}`);
     const data = await response.json();
     if (response.status !== 200) {
-      console.log(`Claude error: ${JSON.stringify(data)}`);
+      console.log(`OpenRouter/Kimi error: ${JSON.stringify(data)}`);
     }
     expect(response.status).toBe(200);
-    expect(data.content).toBeDefined();
-    expect(data.content[0].text).toBeDefined();
-    console.log(`Claude response: ${data.content[0].text}`);
+    expect(data.choices).toBeDefined();
+    expect(data.choices[0].message.content).toBeDefined();
+    console.log(`OpenRouter/Kimi response: ${data.choices[0].message.content}`);
+  }, 30000);
+
+  it("should be able to call OpenRouter/Qwen API with a simple prompt", async () => {
+    const key = process.env.OPENROUTER_QWEN_KEY;
+    if (!key) throw new Error("OPENROUTER_QWEN_KEY not set");
+
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: "qwen/qwen3-235b-a22b",
+        max_tokens: 10,
+        messages: [{ role: "user", content: "Reply with just the word OK" }],
+      }),
+    });
+
+    console.log(`OpenRouter/Qwen API status: ${response.status}`);
+    const data = await response.json();
+    if (response.status !== 200) {
+      console.log(`OpenRouter/Qwen error: ${JSON.stringify(data)}`);
+    }
+    expect(response.status).toBe(200);
+    expect(data.choices).toBeDefined();
+    expect(data.choices[0].message.content).toBeDefined();
+    console.log(`OpenRouter/Qwen response: ${data.choices[0].message.content}`);
   }, 30000);
 
   it("should have OPENROUTER_GLM_KEY environment variable set", () => {
@@ -79,7 +113,7 @@ describe("LLM Provider API Key Validation", () => {
     expect(key!.startsWith("sk-or-")).toBe(true);
   });
 
-  it("should be able to call OpenRouter API with a simple prompt", async () => {
+  it("should be able to call OpenRouter/Gemini API with a simple prompt", async () => {
     const key = process.env.OPENROUTER_GLM_KEY;
     if (!key) throw new Error("OPENROUTER_GLM_KEY not set");
 
@@ -96,15 +130,15 @@ describe("LLM Provider API Key Validation", () => {
       }),
     });
 
-    console.log(`OpenRouter API status: ${response.status}`);
+    console.log(`OpenRouter/Gemini API status: ${response.status}`);
     const data = await response.json();
     if (response.status !== 200) {
-      console.log(`OpenRouter error: ${JSON.stringify(data)}`);
+      console.log(`OpenRouter/Gemini error: ${JSON.stringify(data)}`);
     }
     expect(response.status).toBe(200);
     expect(data.choices).toBeDefined();
     expect(data.choices[0].message.content).toBeDefined();
-    console.log(`OpenRouter response: ${data.choices[0].message.content}`);
+    console.log(`OpenRouter/Gemini response: ${data.choices[0].message.content}`);
   }, 30000);
 
   it("OpenAI should support json_object response_format without hanging", async () => {

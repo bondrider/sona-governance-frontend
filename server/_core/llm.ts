@@ -292,21 +292,35 @@ function getAvailableProviders(): LLMProvider[] {
     });
   }
 
-  // Provider 4: Claude (when key is valid) — different API format
-  if (ENV.claudeApiKey) {
+  // Provider 4: OpenRouter/Kimi — Moonshot Kimi via OpenRouter
+  if (ENV.openrouterKimiKey) {
     providers.push({
-      name: "Claude/3.5-Haiku",
-      apiUrl: "https://api.anthropic.com/v1/messages",
-      apiKey: ENV.claudeApiKey,
-      model: "claude-3-5-haiku-20241022",
+      name: "OpenRouter/Kimi",
+      apiUrl: "https://openrouter.ai/api/v1/chat/completions",
+      apiKey: ENV.openrouterKimiKey,
+      model: "moonshotai/kimi-k2",
       timeout: 60_000,
       headers: {
         "content-type": "application/json",
-        "x-api-key": ENV.claudeApiKey,
-        "anthropic-version": "2023-06-01",
+        "authorization": `Bearer ${ENV.openrouterKimiKey}`,
       },
-      isAnthropic: true,
-      supportsJsonObject: false, // Anthropic doesn't use response_format
+      supportsJsonObject: true,
+    });
+  }
+
+  // Provider 5: OpenRouter/Qwen — Alibaba Qwen via OpenRouter
+  if (ENV.openrouterQwenKey) {
+    providers.push({
+      name: "OpenRouter/Qwen",
+      apiUrl: "https://openrouter.ai/api/v1/chat/completions",
+      apiKey: ENV.openrouterQwenKey,
+      model: "qwen/qwen3-235b-a22b",
+      timeout: 60_000,
+      headers: {
+        "content-type": "application/json",
+        "authorization": `Bearer ${ENV.openrouterQwenKey}`,
+      },
+      supportsJsonObject: true,
     });
   }
 
@@ -558,7 +572,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   const providers = getAvailableProviders();
   if (providers.length === 0) {
-    throw new Error("No LLM providers configured — set at least one of: OPENAI_API_KEY, OPENROUTER_GLM_KEY, BUILT_IN_FORGE_API_KEY, CLAUDE_API_KEY");
+    throw new Error("No LLM providers configured — set at least one of: OPENAI_API_KEY, OPENROUTER_GLM_KEY, BUILT_IN_FORGE_API_KEY, OPENROUTER_KIMI_KEY, OPENROUTER_QWEN_KEY");
   }
 
   const formatType = normalizedResponseFormat?.type || 'text';

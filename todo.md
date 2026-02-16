@@ -1207,3 +1207,21 @@
 - [x] Research validation on GitHub, HuggingFace, web (OntoDrift, Music Ontology, RAG patterns, keytotext, M3 Chips)
 - [x] Push SSOT document to /documents in sandbox and production (SSOT-DM-001 + ADV-VAL-001 created in prod, AI analysis completed)
 - [x] TEST: 15 advisory-context tests passing (SPRINT_SUMMARY validation, dynamic function, critical endpoints, productVersions)
+
+## V0.2.34 — Dynamic Advisory Migration + Cache Invalidation + API Keys + Doc Audit
+- [x] Migrate analyzeIntegrationImpact to dynamic getSprintSummary()
+- [x] Migrate triageSuggestion to dynamic getSprintSummary() (already done in V0.2.33)
+- [x] Migrate generateMoscow to dynamic getSprintSummary() (already done in V0.2.33)
+- [x] Migrate analyzeAndSuggest to dynamic getSprintSummary() (already done in V0.2.33)
+- [x] Migrate sprintRebalancer.analyze (projectContext) to dynamic getSprintSummary()
+- [x] Migrate promptGenerator.generate (gap + sprint prompts + RFC) to dynamic getSprintSummary()
+- [x] Implement cache invalidation trigger on sprint/task mutations (6 CRUD endpoints: create/update/delete for sprints + tasks)
+- [x] Add OPENROUTER_KIMI_KEY secret (validated, 9 tests passing)
+- [x] Add OPENROUTER_QWEN_KEY secret (validated, 9 tests passing)
+- [x] Validate seed/RAG/Qdrant status — keyword_ontology NOT in Qdrant, dimension mismatch 3072 vs 384
+- [x] Audit 20 days of GitHub documentation (157 modified, 72 new, 395 total)
+- [x] Identify documents to archive (4 superseded) and concepts to clarify (5 naming inconsistencies)
+- [x] Create consolidation document with 10 Mermaid diagrams (DOC-CONS-001)
+- [x] Push documentation to /documents in production (DOC-CONS-001, ID 30015)
+- [x] Run tests — 15/15 advisory-context tests passing
+- [x] Remove CLAUDE_API_KEY from SONA Tracker (env.ts, llm.ts provider chain, tests updated)

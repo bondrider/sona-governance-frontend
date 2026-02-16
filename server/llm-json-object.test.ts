@@ -88,8 +88,12 @@ describe("V0.2.22 — Multi-Provider LLM Engine", () => {
     expect(llmContent).toContain('model: "gemini-2.5-flash"');
   });
   
-  it("Claude provider uses claude-3-5-haiku model", () => {
-    expect(llmContent).toContain('model: "claude-3-5-haiku-20241022"');
+  it("Kimi provider uses moonshotai/kimi-k2 model", () => {
+    expect(llmContent).toContain('model: "moonshotai/kimi-k2"');
+  });
+  
+  it("Qwen provider uses qwen/qwen3-235b-a22b model", () => {
+    expect(llmContent).toContain('model: "qwen/qwen3-235b-a22b"');
   });
   
   // ─── 4. Timeout Configuration ───
@@ -130,22 +134,22 @@ describe("V0.2.22 — Multi-Provider LLM Engine", () => {
   
   // ─── 7. Env vars for multi-provider ───
   
-  it("env.ts includes openaiApiKey, claudeApiKey, openrouterApiKey", () => {
+  it("env.ts includes openaiApiKey, openrouterKimiKey, openrouterQwenKey", () => {
     const envPath = path.join(__dirname, "_core", "env.ts");
     const envContent = fs.readFileSync(envPath, "utf-8");
     expect(envContent).toContain("openaiApiKey");
-    expect(envContent).toContain("claudeApiKey");
     expect(envContent).toContain("openrouterApiKey");
+    expect(envContent).toContain("openrouterKimiKey");
+    expect(envContent).toContain("openrouterQwenKey");
     expect(envContent).toContain("OPENAI_API_KEY");
-    expect(envContent).toContain("CLAUDE_API_KEY");
     expect(envContent).toContain("OPENROUTER_GLM_KEY");
+    expect(envContent).toContain("OPENROUTER_KIMI_KEY");
+    expect(envContent).toContain("OPENROUTER_QWEN_KEY");
   });
   
-  // ─── 8. Anthropic adapter ───
+  // ─── 8. Anthropic adapter (legacy, still in code for potential future use) ───
   
-  it("llm.ts has callAnthropic adapter for Claude API format", () => {
+  it("llm.ts retains callAnthropic adapter for potential future use", () => {
     expect(llmContent).toContain("async function callAnthropic");
-    expect(llmContent).toContain("anthropic-version");
-    expect(llmContent).toContain("x-api-key");
   });
 });

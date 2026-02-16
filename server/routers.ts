@@ -42,6 +42,12 @@ let _cachedSummary: string | null = null;
 let _summaryTimestamp = 0;
 const SUMMARY_CACHE_MS = 5 * 60 * 1000; // 5 min cache
 
+/** Invalidate the sprint summary cache immediately — called on any sprint/task mutation */
+function invalidateSprintSummaryCache() {
+  _cachedSummary = null;
+  _summaryTimestamp = 0;
+}
+
 async function getSprintSummary(): Promise<string> {
   const now = Date.now();
   if (_cachedSummary && (now - _summaryTimestamp) < SUMMARY_CACHE_MS) return _cachedSummary;
@@ -413,6 +419,7 @@ export const appRouter = router({
         scientificBasis: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
+        const dynamicContext = await getSprintSummary();
         const IMPACT_SYSTEM_PROMPT = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. You are an expert in Complex Adaptive Systems (Kauffman), Cybernetics (Ashby's Law of Requisite Variety), Systems Thinking (Senge), Anti-Fragility (Taleb), Neuroscience (Friston's Free Energy Principle), Game Theory (Nash), Information Theory (Shannon), and Evolutionary Biology (fitness landscapes).
 
 Your task: Analyze whether integrating a specific AI Stack recommendation into the current SSoT roadmap would CREATE ALIGNMENT or CREATE MORE DRIFT. Then generate a high-quality, anti-drift Manus prompt.
@@ -425,7 +432,7 @@ CRITICAL PRINCIPLES:
 5. VALIDATION BUILT-IN — include verification steps to confirm alignment
 
 Current SSoT Roadmap:
-${SPRINT_SUMMARY}
+${dynamicContext}
 
 Return JSON with this exact structure.`;
 
@@ -516,7 +523,7 @@ The Manus prompt MUST:
         const response = await invokeLLM({
           messages: [
             { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the SONA Collective. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion"}` },
-            { role: 'user', content: `Triage this suggestion:\nTitle: ${input.title}\nDescription: ${input.description}\n\nContext: ${SPRINT_SUMMARY}` },
+            { role: 'user', content: `Triage this suggestion:\nTitle: ${input.title}\nDescription: ${input.description}\n\nContext: ${await getSprintSummary()}` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -628,7 +635,7 @@ The Manus prompt MUST:
 5. Be self-contained — the developer should not need additional context
 
 Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Short title for this prompt", "estimatedTokens": <number>, "prerequisites": ["What must be done before this prompt"], "validationSteps": ["How to verify the output"]}` },
-            { role: 'user', content: `Generate a Manus prompt for: ${input.promptType}${input.targetSprintId ? `\nTarget Sprint: ${input.targetSprintId}` : ''}${input.customContext ? `\nAdditional context: ${input.customContext}` : ''}\n\nProject context: ${SPRINT_SUMMARY}\n\nRepositories: bondrider/sonamusic (main app), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker)` },
+            { role: 'user', content: `Generate a Manus prompt for: ${input.promptType}${input.targetSprintId ? `\nTarget Sprint: ${input.targetSprintId}` : ''}${input.customContext ? `\nAdditional context: ${input.customContext}` : ''}\n\nProject context: ${await getSprintSummary()}\n\nRepositories: bondrider/sonamusic (main app), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker)` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -771,6 +778,7 @@ Return JSON: {
         const mark = t.status === 'completed' ? 'x' : t.status === 'in-progress' ? '~' : t.status === 'blocked' ? '!' : ' ';
         return '- [' + mark + '] ' + t.id + ': ' + t.title + ' (' + t.status + ')';
       }).join('\n');
+      const sprintDynamicCtx = await getSprintSummary();
 
       const jobId = await runAsDbJob({
         jobType: 'sprint-prompt',
@@ -798,7 +806,7 @@ Return JSON: {
 ${taskListStr}
 
 ## Project Context
-${SPRINT_SUMMARY}
+${sprintDynamicCtx}
 
 ## Repositories
 - bondrider/sonamusic (main application — Railway deployment)
@@ -930,6 +938,7 @@ Return JSON: {
   "antiDriftChecks": ["Specific checks to prevent architectural drift"]
 }`;
 
+      const gapDynamicCtx = await getSprintSummary();
       // V0.2.14: DB-backed async
       const jobId = await runAsDbJob({
         jobType: 'gap-prompt',
@@ -956,7 +965,7 @@ Return JSON: {
 - **Focus**: ${input.sprintFocus}
 
 ## Project Context
-${SPRINT_SUMMARY}
+${gapDynamicCtx}
 
 ## Repositories
 - bondrider/sonamusic (main application)
@@ -1052,7 +1061,7 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
         allSprintsData: input.allSprintsData,
         gapsData: input.gapsData,
         taskOverrides: input.taskOverrides,
-        projectContext: SPRINT_SUMMARY,
+        projectContext: await getSprintSummary(),
       });
       return result;
     }),
@@ -1179,7 +1188,7 @@ Return JSON: {
   "analysisContext": "Brief explanation of the analysis approach",
   "roadmapGaps": ["Gaps in the current roadmap that these suggestions address"]
 }` },
-            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${SPRINT_SUMMARY}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
+            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${await getSprintSummary()}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -1217,7 +1226,7 @@ Return JSON: {
   "driftWarnings": ["Potential drift risks if implemented without care"],
   "antiDriftGuards": ["Specific guards to prevent drift during implementation"]
 }` },
-            { role: 'user', content: `Analyze this request and generate aligned suggestions:\n\n"${input.userPrompt}"\n\nProject context: ${SPRINT_SUMMARY}` },
+            { role: 'user', content: `Analyze this request and generate aligned suggestions:\n\n"${input.userPrompt}"\n\nProject context: ${await getSprintSummary()}` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -1259,7 +1268,7 @@ Return JSON: {
   "refinementNotes": "What was changed and why",
   "originalAnalysis": "Analysis of the original entry"
 }` },
-            { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${SPRINT_SUMMARY}` },
+            { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${await getSprintSummary()}` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -1378,7 +1387,7 @@ Return JSON: {
     "improvementPercent": <number>
   }
 }` },
-            { role: 'user', content: `Analyze and rebalance these sprints:\n\n${JSON.stringify(input.sprintData, null, 2)}\n\nProject context: ${SPRINT_SUMMARY}` },
+            { role: 'user', content: `Analyze and rebalance these sprints:\n\n${JSON.stringify(input.sprintData, null, 2)}\n\nProject context: ${await getSprintSummary()}` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -2275,7 +2284,7 @@ ${input.priority ? `Priority: ${input.priority}` : ''}
 ${input.category ? `Category: ${input.category}` : ''}
 ${input.targetSprint ? `Target Sprint: ${input.targetSprint}` : ''}
 
-Context: ${SPRINT_SUMMARY}
+Context: ${await getSprintSummary()}
 
 The RFC MUST follow this structure:
 1. **Abstract** (2-3 sentences summarizing the proposal)
@@ -2965,12 +2974,14 @@ Analyze and return JSON:
       gapsResolved: z.array(z.string()).optional(),
       dependencies: z.array(z.string()).optional(),
     })).mutation(async ({ input, ctx }) => {
-      return createDynamicSprint({
+      const result = await createDynamicSprint({
         ...input,
         gapsResolved: input.gapsResolved ?? [],
         dependencies: input.dependencies ?? [],
         createdBy: (ctx as any)?.user?.name || 'manus',
       });
+      invalidateSprintSummaryCache();
+      return result;
     }),
     update: publicProcedure.input(z.object({
       sprintId: z.string(),
@@ -2987,9 +2998,15 @@ Analyze and return JSON:
       dependencies: z.array(z.string()).optional(),
     })).mutation(async ({ input }) => {
       const { sprintId, ...updates } = input;
-      return updateDynamicSprint(sprintId, updates);
+      const result = await updateDynamicSprint(sprintId, updates);
+      invalidateSprintSummaryCache();
+      return result;
     }),
-    delete: publicProcedure.input(z.object({ sprintId: z.string() })).mutation(async ({ input }) => deleteDynamicSprint(input.sprintId)),
+    delete: publicProcedure.input(z.object({ sprintId: z.string() })).mutation(async ({ input }) => {
+      const result = await deleteDynamicSprint(input.sprintId);
+      invalidateSprintSummaryCache();
+      return result;
+    }),
   }),
 
   // ═══════════════════════════════════════════════════════
@@ -3007,10 +3024,12 @@ Analyze and return JSON:
       source: z.string().optional(),
       description: z.string().optional(),
     })).mutation(async ({ input, ctx }) => {
-      return createDynamicTask({
+      const result = await createDynamicTask({
         ...input,
         createdBy: (ctx as any)?.user?.name || 'manus',
       });
+      invalidateSprintSummaryCache();
+      return result;
     }),
     update: publicProcedure.input(z.object({
       taskId: z.string(),
@@ -3022,9 +3041,15 @@ Analyze and return JSON:
       description: z.string().optional(),
     })).mutation(async ({ input }) => {
       const { taskId, ...updates } = input;
-      return updateDynamicTask(taskId, updates);
+      const result = await updateDynamicTask(taskId, updates);
+      invalidateSprintSummaryCache();
+      return result;
     }),
-    delete: publicProcedure.input(z.object({ taskId: z.string() })).mutation(async ({ input }) => deleteDynamicTask(input.taskId)),
+    delete: publicProcedure.input(z.object({ taskId: z.string() })).mutation(async ({ input }) => {
+      const result = await deleteDynamicTask(input.taskId);
+      invalidateSprintSummaryCache();
+      return result;
+    }),
   }),
 
   // ═══════════════════════════════════════════════════════
