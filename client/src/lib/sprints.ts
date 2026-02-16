@@ -58,6 +58,7 @@ export const sprints: Sprint[] = [
       { id: 'S1-T11', title: 'browseAllKeywords tRPC endpoint — returns all keywords for a category without limit, used by AdvancedStylePicker', status: 'completed', assignee: 'Manus', source: 'DKI-v2.1' },
       { id: 'S1-T12', title: 'GlobalConfirmBar — floating summary bar with natural-language phrase composition from all category selections, removable chips, and OK send button', status: 'completed', assignee: 'Manus', source: 'DKI-v2.1' },
       { id: 'S1-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'completed', assignee: 'User (José Moura)' },
+      { id: 'S1-T14', title: 'PrismaChat HiC Music — Socratic conversation with Intent Engine + AI + Qdrant for lyric/music style generation (post-approval addendum)', status: 'in-progress', assignee: 'Manus', source: 'V0.2.49' },
     ]
   },
   {

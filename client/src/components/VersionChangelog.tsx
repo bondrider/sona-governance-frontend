@@ -18,6 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.49",
+    date: "2026-02-16",
+    commitHash: "8c5d8df",
+    changes: [
+      "FEAT: S1-T14 PrismaChat HiC Music Integration — post-approval addendum to Sprint S1",
+      "FEAT: GAP 1 — RAG/Qdrant context injection into SocraticEngine.generateSocraticResponse (all responses now RAG-enhanced)",
+      "FEAT: GAP 2 — InteractiveKeywords widget below last assistant message in PrismaChat (full Socratic feedback loop)",
+      "FEAT: GAP 3 — IntentEngineAgentRealtime redirected from prismaUnifiedIntentEngine to intentEngineAdapter",
+      "FEAT: GlobalConfirmBar → AdvancedStylePicker → auto-send composed phrase back to chat",
+      "DOC: ADR_S1_T14_PRISMACHAT_HIC_INTEGRATION.md — architectural decision record with 3 gaps documented",
+      "SSOT: S1-T14 added to Sprint S1 task list (14 tasks, post-approval addendum)",
+      "TEST: 0 new failures introduced in sonamusic (2 pre-existing in prismaChat.intentEngine.test.ts)",
+    ],
+  },
+  {
     version: "V0.2.48",
     date: "2026-02-16",
     commitHash: "pending",

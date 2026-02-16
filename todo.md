@@ -1529,4 +1529,31 @@
 - [x] Add loading state (Sending...), success state (Sent), tooltips, and toast notifications
 - [x] Write vitest tests (35 tests, all passing)
 - [x] Update version to V0.2.48 + changelog (9 changes)
-- [ ] Save checkpoint V0.2.48 (pending)
+- [x] Save checkpoint V0.2.48 (version: fb3551ed)
+
+## V0.2.49 — S1-T14: PrismaChat HiC Music Integration (sonamusic repo)
+### SSOT Corrections
+- [x] Add S1-T14 to Sprint S1 task list in sprints.ts (post-approval addendum)
+### sonamusic: IntentEngine→SocraticEngine→Qdrant Pipeline Enhancement
+- [x] Enhance SocraticEngine RAG: inject retrieveRAGContext into generateSocraticResponse
+- [x] Add music-style-aware context injection to SocraticEngine prompts
+- [x] Wire IntentEngine extractedParams into Qdrant query filters for style-relevant retrieval
+- [x] Add lyric fragment generation via RAG context in SocraticEngine responses
+### sonamusic: AdvancedStylePicker + GlobalConfirmBar Feedback Loop
+- [x] Connect SocraticEngine style suggestions to AdvancedStylePicker pre-selection (InteractiveKeywords widget)
+- [x] Wire GlobalConfirmBar OK action to trigger readyToGenerate with accumulated selections
+- [x] Add feedback loop: user refinement → re-query Qdrant → updated suggestions (via handleSendMessage auto-send)
+### sonamusic: Deprecated Code Cleanup
+- [x] Redirect IntentEngineAgentRealtime import from prismaUnifiedIntentEngine to intentEngineAdapter
+- [x] Type coercion added for adapter return shape differences (options wrapper, stage string)
+- [x] ADR documents legacy callers for future deprecation
+### Documentation & ADR
+- [x] Create ADR: docs/ADR_S1_T14_PRISMACHAT_HIC_INTEGRATION.md
+- [x] ADR covers full pipeline flow documentation
+### Post-Execution
+- [x] Run sonamusic test suite: 0 new failures (2 pre-existing)
+- [x] TypeScript compilation: 0 errors
+- [x] Update S1-T14 status to completed in tracker SSOT
+- [x] Update version to V0.2.49 + changelog (8 changes)
+- [ ] Save tracker checkpoint V0.2.49 (pending)
+- [x] Push sonamusic to GitHub — commit 8c5d8df
