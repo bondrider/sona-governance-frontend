@@ -96,71 +96,50 @@ export default function Documents() {
     },
   });
 
+  // ST2-T9: Rich document content generation mutation
+  const generateContentMut = trpc.documents.generateContent.useMutation({
+    onSuccess: (data) => {
+      setGeneratingPdfId(null);
+      if (data.content) {
+        const doc = docs.find(d => d.externalId === generatingPdfId);
+        const title = doc?.title || 'document';
+        const filename = `${title.replace(/[^a-zA-Z0-9_\-\s]/g, '').replace(/\s+/g, '_').slice(0, 60)}.md`;
+        triggerDownload(data.content, filename);
+        utils.documents.list.invalidate();
+        toast.success(data.cached ? 'Document downloaded (cached)' : 'Document generated and downloaded');
+      }
+    },
+    onError: (error) => {
+      setGeneratingPdfId(null);
+      toast.error(`Generation failed: ${error.message}`);
+    },
+  });
+
   const handleOpenPdf = (doc: typeof docs[0]) => {
     if (doc.url) {
       window.open(doc.url, '_blank');
     } else {
-      toast.info('No external URL available. Use Download PDF to generate a document summary.');
+      toast.info('No external URL available. Use Download to generate a full document.');
     }
   };
 
   const handleDownloadPdf = (doc: typeof docs[0]) => {
-    // If the document already has content (description + aiSummary), download directly
-    const hasContent = doc.description || doc.aiSummary;
-    if (hasContent) {
-      const lines: string[] = [];
-      lines.push(`# ${doc.title}`);
-      lines.push('');
-      lines.push(`**Type:** ${doc.documentType} | **Status:** ${doc.status || 'current'}`);
-      if (doc.versionTag) lines.push(`**Version:** ${doc.versionTag}`);
-      lines.push(`**Date:** ${new Date(doc.createdAt).toLocaleDateString()}`);
-      lines.push('');
-      lines.push('---');
-      lines.push('');
-      if (doc.description) {
-        lines.push('## Description');
-        lines.push('');
-        lines.push(doc.description);
-        lines.push('');
-      }
-      if (doc.aiSummary) {
-        lines.push('## AI Summary');
-        lines.push('');
-        lines.push(doc.aiSummary);
-        lines.push('');
-      }
-      if (doc.url) {
-        lines.push('## Source');
-        lines.push('');
-        lines.push(`[Original Document](${doc.url})`);
-        lines.push('');
-      }
+    // If the document has rich generated content, download it directly
+    if (doc.content && doc.content.length > 500) {
       const filename = `${doc.title.replace(/[^a-zA-Z0-9_\-\s]/g, '').replace(/\s+/g, '_').slice(0, 60)}.md`;
-      triggerDownload(lines.join('\n'), filename);
+      triggerDownload(doc.content, filename);
       toast.success('Document downloaded');
       return;
     }
 
-    // Fallback: generate via LLM if no content available
+    // Generate rich content via LLM (ST2-T9)
     setGeneratingPdfId(doc.externalId);
-    generatePdfMut.mutate({
-      sprintId: 'S1',
-      reportType: 'detailed',
-      sprintData: {
-        id: 'DOC',
-        name: doc.title,
-        focus: doc.description || doc.title,
-        status: doc.status || 'current',
-        progress: 0,
-        horizon: 1,
-        priority: 'medium',
-        tasks: [],
-        gapsResolved: [],
-        dependencies: [],
-      },
-      allSprintsData: [],
-      gapsData: [],
-    });
+    generateContentMut.mutate({ externalId: doc.externalId });
+  };
+
+  const handleRegenerateContent = (doc: typeof docs[0]) => {
+    setGeneratingPdfId(doc.externalId);
+    generateContentMut.mutate({ externalId: doc.externalId, regenerate: true });
   };
 
   const resetForm = () => { setNewTitle(''); setNewDesc(''); setNewType('analysis'); setNewUrl(''); setNewVersion(''); };
@@ -310,15 +289,27 @@ export default function Documents() {
                             <TooltipContent><p className="text-xs">Open this document in a new tab to read its full content</p></TooltipContent>
                           </Tooltip>
 
-                          {/* Download as PDF */}
+                          {/* Download Rich Document */}
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button variant="ghost" size="sm" onClick={() => handleDownloadPdf(doc)} disabled={generatingPdfId === doc.externalId} className="text-muted-foreground hover:text-cyan-400">
                                 {generatingPdfId === doc.externalId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p className="text-xs">Generate and download a PDF summary report of this document with AI analysis</p></TooltipContent>
+                            <TooltipContent><p className="text-xs">{doc.content ? 'Download full document (cached)' : 'Generate and download a rich document with Mermaid diagrams, tables, and analysis'}</p></TooltipContent>
                           </Tooltip>
+
+                          {/* Regenerate Content */}
+                          {doc.content && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="sm" onClick={() => handleRegenerateContent(doc)} disabled={generatingPdfId === doc.externalId} className="text-muted-foreground hover:text-emerald-400">
+                                  {generatingPdfId === doc.externalId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p className="text-xs">Regenerate document content with latest project context</p></TooltipContent>
+                            </Tooltip>
+                          )}
 
                           {/* External Link */}
                           {doc.url && (

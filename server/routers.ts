@@ -9,7 +9,7 @@ import {
   saveAIInsight, getAIInsightsHistory as getAIHistory, saveObjective, getObjectives, updateObjective, deleteObjective,
   saveBucketItem, getBucketList, updateBucketItem, deleteBucketItem, voteBucketItem,
   saveVersion, getVersions, getVersionByTag, updateVersion, deleteVersion, getObjectivesByVersion,
-  saveDocument, getDocuments, updateDocument, archiveDocument,
+  saveDocument, getDocuments, updateDocument, archiveDocument, getDocumentByExternalId, updateDocumentContent,
   saveContextSnapshot, getContextSnapshots, getLatestSnapshot,
   savePromptTemplate, getPromptTemplates, updatePromptTemplate, incrementPromptUsage, deletePromptTemplate,
   getTaskStatusOverrides, getTaskStatusOverridesBySprintId, upsertTaskStatusOverride, deleteTaskStatusOverride,
@@ -655,6 +655,177 @@ The Manus prompt MUST:
           if (!content || typeof content !== 'string') throw new Error('Empty');
           return safeParseLLM(content);
         } catch { return { summary: 'Analysis unavailable', relevance: 'medium', relatedSprints: [], keyInsights: [], actionItems: [], isOutdated: false, outdatedReason: null }; }
+      }),
+
+    // ST2-T9: Rich Document Content Generation
+    generateContent: publicProcedure.input(z.object({
+      externalId: z.string(),
+      regenerate: z.boolean().optional(),
+    })).mutation(async ({ input }) => {
+      const doc = await getDocumentByExternalId(input.externalId);
+      if (!doc) throw new TRPCError({ code: 'NOT_FOUND', message: 'Document not found' });
+
+      // Return existing content if already generated (unless regenerate=true)
+      if (doc.content && !input.regenerate) {
+        return { content: doc.content, cached: true };
+      }
+
+      const projectContext = await getSprintSummary();
+
+      // Build document-type-specific instructions
+      const typeInstructions: Record<string, string> = {
+        specification: `Write a full technical specification document with these sections:
+## 1. Executive Summary
+## 2. Background & Motivation
+## 3. Technical Architecture (include a Mermaid diagram showing component relationships)
+## 4. Detailed Specification (with subsections for each component)
+## 5. Data Model (include a Mermaid ER diagram if applicable)
+## 6. API Contracts (include request/response tables)
+## 7. Implementation Roadmap (include a Mermaid Gantt chart)
+## 8. Testing Strategy
+## 9. Security & Performance Considerations
+## 10. Stakeholder Impact Analysis
+## 11. Additional Insights (minimum 5 new points not in the original scope)`,
+        analysis: `Write a comprehensive strategic analysis document with these sections:
+## 1. Executive Summary
+## 2. Context & Background
+## 3. Methodology
+## 4. Findings & Analysis (include data tables where relevant)
+## 5. System Architecture Overview (include a Mermaid diagram)
+## 6. Risk Assessment Matrix (use a table: Risk | Probability | Impact | Mitigation)
+## 7. Stakeholder Perspective Analysis
+## 8. IP & Protection Considerations
+## 9. Recommendations (prioritized with rationale)
+## 10. Implementation Timeline (include a Mermaid Gantt or flowchart)
+## 11. Additional Insights (minimum 5 new points not in the original scope)`,
+        report: `Write a detailed execution report with these sections:
+## 1. Executive Summary
+## 2. Sprint/Period Overview
+## 3. Completed Work (include a summary table: Task | Status | Assignee | Notes)
+## 4. Technical Implementation Details
+## 5. Architecture Changes (include a Mermaid diagram if architecture was modified)
+## 6. Metrics & KPIs (include data tables)
+## 7. Blockers & Resolutions
+## 8. Dependency Analysis (include a Mermaid dependency graph)
+## 9. Quality Assurance (test results, coverage)
+## 10. Lessons Learned
+## 11. Next Steps & Recommendations
+## 12. Additional Insights (minimum 5 new points not in the original scope)`,
+        guide: `Write a comprehensive implementation guide with these sections:
+## 1. Overview & Purpose
+## 2. Prerequisites
+## 3. Architecture Overview (include a Mermaid component diagram)
+## 4. Step-by-Step Implementation (detailed subsections)
+## 5. Configuration Reference (use tables for parameters)
+## 6. Integration Points (include a Mermaid sequence diagram)
+## 7. Troubleshooting Guide
+## 8. Best Practices
+## 9. Security Considerations
+## 10. Additional Insights (minimum 5 new points not in the original scope)`,
+        architecture: `Write a full architecture document with these sections:
+## 1. Executive Summary
+## 2. System Context (include a Mermaid C4 context diagram)
+## 3. Container Architecture (include a Mermaid container diagram)
+## 4. Component Design (include Mermaid component diagrams for each major subsystem)
+## 5. Data Architecture (include a Mermaid ER diagram)
+## 6. Integration Architecture (include a Mermaid sequence diagram for key flows)
+## 7. Deployment Architecture (include a Mermaid deployment diagram)
+## 8. Cross-Cutting Concerns (security, performance, observability)
+## 9. Decision Log (ADRs as a table: Decision | Context | Rationale | Status)
+## 10. Technology Stack (table format)
+## 11. Stakeholder Impact Analysis
+## 12. Additional Insights (minimum 5 new points not in the original scope)`,
+        presentation: `Write a detailed presentation companion document with these sections:
+## 1. Executive Summary
+## 2. Key Messages & Narrative Arc
+## 3. Audience Analysis
+## 4. Content Breakdown (slide-by-slide summary)
+## 5. Supporting Data & Evidence (include tables)
+## 6. Visual Architecture (include a Mermaid diagram of the presentation flow)
+## 7. Q&A Preparation
+## 8. Additional Insights (minimum 5 new points not in the original scope)`,
+        whitepaper: `Write a comprehensive whitepaper with these sections:
+## 1. Abstract
+## 2. Introduction & Problem Statement
+## 3. Literature Review / State of the Art
+## 4. Proposed Solution (include a Mermaid architecture diagram)
+## 5. Technical Deep Dive (include Mermaid diagrams for key algorithms/flows)
+## 6. Comparative Analysis (use tables for feature comparison)
+## 7. Implementation Evidence
+## 8. Results & Validation
+## 9. IP & Patent Potential Assessment
+## 10. Future Work
+## 11. Conclusion
+## 12. Additional Insights (minimum 5 new points not in the original scope)`,
+      };
+
+      const docTypeInstruction = typeInstructions[doc.documentType] || typeInstructions.analysis;
+
+      const systemPrompt = `You are AEGIS-1 — the Document Intelligence Engine for the SONA Collective.
+You generate rich, authoritative, publication-quality technical documents in English.
+
+CRITICAL RULES:
+1. NEVER produce a document shorter than 1500 words. Aim for 2000-4000 words.
+2. EVERY document MUST include at least 2 Mermaid diagrams using \`\`\`mermaid code blocks.
+3. EVERY document MUST include at least 2 data tables using Markdown table syntax.
+4. Use proper Markdown formatting: headers (##), bold, lists, code blocks, blockquotes.
+5. All content must be specific to the SONA project — reference actual sprints, tasks, components, and architecture.
+6. Include a "Additional Insights" section with minimum 5 new points not in the original description.
+7. Include stakeholder impact analysis where relevant.
+8. All data must be verifiable — never fabricate metrics. Use project context provided.
+9. Write in English. Be descriptive, analytical, and thorough.
+10. End with a "References" section linking to relevant sprints and components.`;
+
+      const userPrompt = `Generate a full, rich document for:
+
+**Title:** ${doc.title}
+**Type:** ${doc.documentType}
+**Description:** ${doc.description || 'No description provided'}
+**Version:** ${doc.versionTag || 'N/A'}
+**Related Sprints:** ${JSON.stringify(doc.relatedSprints || [])}
+**Tags:** ${JSON.stringify(doc.tags || [])}
+**AI Summary (if available):** ${doc.aiSummary || 'None'}
+
+${docTypeInstruction}
+
+**Project Context:**
+${projectContext}
+
+Remember: Write a COMPLETE, RICH document with multiple sections, Mermaid diagrams, tables, and thorough analysis. Minimum 1500 words.`;
+
+      try {
+        const response = await invokeLLM({
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+        });
+
+        const generatedContent = (response.choices?.[0]?.message?.content as string) || '';
+
+        if (generatedContent.length < 500) {
+          throw new Error('Generated content too short — LLM may have failed');
+        }
+
+        // Save to DB
+        await updateDocumentContent(input.externalId, generatedContent);
+
+        return { content: generatedContent, cached: false };
+      } catch (err) {
+        console.error('[Documents] Content generation failed:', err);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: `Content generation failed: ${err instanceof Error ? err.message : 'Unknown error'}`,
+        });
+      }
+    }),
+
+    // Get document with content
+    getWithContent: publicProcedure.input(z.object({ externalId: z.string() }))
+      .query(async ({ input }) => {
+        const doc = await getDocumentByExternalId(input.externalId);
+        if (!doc) throw new TRPCError({ code: 'NOT_FOUND', message: 'Document not found' });
+        return doc;
       }),
   }),
 

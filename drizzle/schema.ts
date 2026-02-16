@@ -134,7 +134,9 @@ export const documents = mysqlTable("documents", {
   versionTag: varchar("versionTag", { length: 32 }), // Which version this doc relates to
   relatedSprints: json("relatedSprints"), // JSON array of sprint IDs
   tags: json("tags"), // JSON array of tags
+  content: text("content"), // Full rich markdown body (sections, Mermaid diagrams, tables)
   aiSummary: text("aiSummary"), // AI-generated summary
+  contentGeneratedAt: timestamp("contentGeneratedAt"), // When rich content was last generated
   lastAnalyzedAt: timestamp("lastAnalyzedAt"), // When AI last analyzed this doc
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

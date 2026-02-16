@@ -220,6 +220,19 @@ export async function updateDocument(externalId: string, updates: Partial<Insert
   return db.update(documents).set(updates).where(eq(documents.externalId, externalId));
 }
 
+export async function getDocumentByExternalId(externalId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(documents).where(eq(documents.externalId, externalId)).limit(1);
+  return rows[0] || null;
+}
+
+export async function updateDocumentContent(externalId: string, content: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(documents).set({ content, contentGeneratedAt: new Date() }).where(eq(documents.externalId, externalId));
+}
+
 export async function archiveDocument(externalId: string, supersededBy?: string) {
   const db = await getDb();
   if (!db) return null;

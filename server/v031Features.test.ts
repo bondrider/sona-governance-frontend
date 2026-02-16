@@ -254,9 +254,9 @@ describe("V0.2.31: Sprint Approval Gates", () => {
       // Assignee can be "User (José Moura)" or "Manus" depending on sprint
       expect(approval?.assignee).toBeTruthy();
     }
-  });it("total tasks is 184 (163 tasks + 20 approval gates + 1 post-approval addendum)", () => {
+  });it("total tasks is 185 (163 tasks + 20 approval gates + 1 post-approval addendum + ST2-T9)", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(184);
+    expect(totalTasks).toBe(185);
   });
 });
 

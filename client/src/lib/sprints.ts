@@ -456,6 +456,7 @@ export const sprints: Sprint[] = [
       { id: 'ST2-T6', title: 'Export to RFC button on action items — generate formal documents from bucket list and objectives', status: 'in-progress', assignee: 'Manus', source: 'Follow-up V0.1.6' },
       { id: 'ST2-T7', title: 'Version Gap Analysis (/gap-analysis) — 5-dimension AI analysis with score rings and Manus prompts', status: 'completed', assignee: 'Manus', source: 'V0.2.6' },
       { id: 'ST2-T8', title: 'Share/Copy buttons per prompt in Gap Analysis — Web Share API + clipboard fallback', status: 'completed', assignee: 'Manus', source: 'V0.2.7' },
+      { id: 'ST2-T9', title: 'Rich Document Content Generation — LLM-powered full markdown with Mermaid diagrams, tables, and multi-section analysis (fixes empty document bug)', status: 'in-progress', assignee: 'Manus', source: 'V0.2.49' },
       { id: 'ST2-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },

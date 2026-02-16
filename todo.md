@@ -1581,3 +1581,13 @@
 - [x] Fix GPT-4o-mini max_tokens from 32768 to 16384 in sona-sprint-tracker
 - [x] Fix GPT-4o-mini max_tokens — N/A for sonamusic (uses different LLM config)
 - [x] Verify LLM tests pass without unnecessary fallback to Gemini (0 fallbacks, all 14 calls via GPT-4o-mini)
+
+## V0.2.49 — Test Fixes & Document Generation Bug
+### Test Fixes
+- [x] Fix promptEvolution test assertion (expect 'JSON' → updated assertion matching evolved prompt)
+- [x] Increase testTimeout for LLM-heavy tests (priorityActions, taxonomyAudit) to 60s in vitest.config.ts
+### Document Generation Bug (CRITICAL)
+- [ ] Diagnose why documents are generated with only title + 1-line description (no substance)
+- [ ] Add task to appropriate sprint in SONA Tracker for document generation fix
+- [ ] Fix document generation to produce full descriptive content with Mermaid diagrams
+- [ ] Verify generated documents contain rich content (sections, diagrams, tables, analysis)

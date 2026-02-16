@@ -15,5 +15,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["server/**/*.test.ts", "server/**/*.spec.ts"],
+    testTimeout: 60_000, // LLM-heavy tests (priorityActions, taxonomyAudit) need >30s
   },
 });

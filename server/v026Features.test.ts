@@ -455,10 +455,10 @@ describe("Sprint data V0.2.6 updates", () => {
     const content = fs.readFileSync(sprintsPath, "utf-8");
 
     // Count task IDs (pattern: id: 'SX-TY' or id: 'STX-TY')
-    // 163 original + 1 post-approval addendum (S1-T14)
+    // 163 original + 1 post-approval addendum (S1-T14) + ST2-T9
     const taskMatches = content.match(/id:\s*'S[^']*-T\d+'/g);
     expect(taskMatches).not.toBeNull();
-    expect(taskMatches!.length).toBe(164);
+    expect(taskMatches!.length).toBe(165);
 
     // Count sprint IDs
     const sprintMatches = content.match(/^\s*id:\s*'S(?:T?\d+)'\s*,\s*$/gm);
