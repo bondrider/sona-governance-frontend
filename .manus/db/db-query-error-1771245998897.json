@@ -1,0 +1,8 @@
+{
+  "query": "INSERT INTO task_status_overrides (task_id, sprint_id, status, previous_status, updated_by, updated_at)\nVALUES \n  ('ST1-T46', 'ST1', 'completed', 'new', 'AEGIS-1', NOW()),\n  ('ST1-T47', 'ST1', 'completed', 'new', 'AEGIS-1', NOW())\nON DUPLICATE KEY UPDATE\n  status = VALUES(status),\n  previous_status = VALUES(previous_status),\n  updated_by = VALUES(updated_by),\n  updated_at = VALUES(updated_at);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO task_status_overrides (task_id, sprint_id, status, previous_status, updated_by, updated_at)\nVALUES \n  ('ST1-T46', 'ST1', 'completed', 'new', 'AEGIS-1', NOW()),\n  ('ST1-T47', 'ST1', 'completed', 'new', 'AEGIS-1', NOW())\nON DUPLICATE KEY UPDATE\n  status = VALUES(status),\n  previous_status = VALUES(previous_status),\n  updated_by = VALUES(updated_by),\n  updated_at = VALUES(updated_at);",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'task_id' in 'field list'"
+  ]
+}

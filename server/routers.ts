@@ -38,6 +38,7 @@ import {
 } from "./db";
 import * as ghIntegration from "./githubIntegration";
 import { runAsDbJob, pollDbJob } from "./dbJobQueue";
+import { runL2MSCPipeline, selfConsistencyMerge, type SprintStateInput, type L2MSCFullResult } from "./leastToMostSC";
 // V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
 import { z } from "zod";
 
@@ -1317,14 +1318,63 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
     }),
 
     // Get feedback metrics for a specific template
-    feedbackMetrics: publicProcedure.input(z.object({
+     feedbackMetrics: publicProcedure.input(z.object({
       templateId: z.string(),
       promptVersionId: z.number().optional(),
     })).query(async ({ input }) => {
       return getPromptFeedbackMetrics(input.templateId, input.promptVersionId);
     }),
-  }),
+    // ─── L2M-SC: Least-to-Most + Self-Consistency Pipeline (ST1-T46 + ST1-T47) ───
+    // Zhou et al. (2022) + Wang et al. (2022) — ICLR 2023
+    generateL2MSC: publicProcedure.input(z.object({
+      sprintId: z.string(),
+      focusArea: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      try {
+        // Get the sprint data for the L2M pipeline
+        const { sprints: allSprints } = await getFullSprintData();
+        const sprint = allSprints.find(s => s.id === input.sprintId);
+        if (!sprint) throw new Error(`Sprint ${input.sprintId} not found`);
 
+        const sprintInput: SprintStateInput = {
+          sprintId: sprint.id,
+          sprintName: sprint.name,
+          sprintFocus: sprint.focus || sprint.name,
+          horizon: sprint.horizon,
+          progress: sprint.progress,
+          totalTasks: sprint.tasks.length,
+          completedTasks: sprint.tasks.filter(t => t.status === 'completed').length,
+          blockedTasks: sprint.tasks.filter(t => t.status === 'blocked').length,
+          inProgressTasks: sprint.tasks.filter(t => t.status === 'in-progress').length,
+          newTasks: sprint.tasks.filter(t => t.status === 'new').length,
+          dependencies: sprint.dependencies || [],
+          productLine: sprint.productLine || 'sona-music',
+        };
+
+        // Get evolved system prompt if available
+        const { content: systemPrompt, versionId, version } = await getActiveSystemPrompt(TEMPLATE_IDS.MOSCOW_GENERATOR);
+        const projectContext = await buildStructuredContext(await getSprintSummary(), TEMPLATE_IDS.MOSCOW_GENERATOR);
+
+        const result = await runL2MSCPipeline(
+          sprintInput,
+          `${projectContext}${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}`,
+          systemPrompt || undefined,
+          version,
+          versionId
+        );
+
+        return result;
+      } catch (err: any) {
+        console.error('[L2M-SC] Pipeline error:', err?.message || err);
+        return {
+          step1: { sprintId: input.sprintId, currentState: { phase: 'unknown', healthScore: 0, velocityTrend: 'stalled' as const, riskLevel: 'high' as const, completionEstimate: 'Unknown', keyMetrics: { taskCompletionRate: 0, blockerRatio: 0, newTaskRatio: 0, dependencyHealth: 'at-risk' } }, contextSummary: 'L2M-SC pipeline temporarily unavailable' },
+          step2: { gaps: [], overallDriftScore: 0, analysisChain: 'Unavailable' },
+          step3: { mustHave: [], shouldHave: [], niceToHave: [], votingMetadata: { totalCandidates: 0, unanimousCount: 0, majorityCount: 0, minorityCount: 0, temperatures: [0.3, 0.7, 1.0], executionTimeMs: 0 }, decompositionChain: { step1Summary: 'Unavailable', step2Summary: 'Unavailable', step3Summary: 'Unavailable' } },
+          metadata: { technique: 'L2M-SC' as const, papers: [], executionTimeMs: 0, generatedAt: new Date().toISOString(), promptVersion: 0, promptVersionId: 0 },
+        };
+      }
+    }),
+  }),
   // ═══════════════════════════════════════════════════════
   // VERSION SNAPSHOTS — Capture & Compare roadmap state
   // ═══════════════════════════════════════════════════════

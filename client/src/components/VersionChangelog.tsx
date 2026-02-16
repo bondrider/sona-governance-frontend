@@ -18,6 +18,21 @@ interface VersionEntry {
  */
 const CHANGELOG: VersionEntry[] = [
   {
+    version: "V0.2.43",
+    date: "2026-02-16",
+    commitHash: "pending",
+    changes: [
+      "FEAT: Least-to-Most Decomposition (ST1-T46) — 3-step MoSCoW chain: State→Gaps→Suggestions",
+      "FEAT: Self-Consistency Voting (ST1-T47) — 3 parallel LLM calls with Jaccard majority merge",
+      "FEAT: L2M-SC pipeline module (server/leastToMostSC.ts) with full type contracts",
+      "FEAT: tRPC endpoint trpc.aiBucketList.generateL2MSC for Bucket List integration",
+      "FEAT: L2M-SC button + results panel in Bucket List UI with confidence badges",
+      "DOC: Technical architecture document DOC-L2MSC-001 added to /documents",
+      "TEST: 18 vitest tests for selfConsistencyMerge, type contracts, edge cases",
+      "SCIENCE: Based on Zhou et al. 2022 (ICLR 2023) + Wang et al. 2022 (ICLR 2023)",
+    ],
+  },
+  {
     version: "V0.2.42",
     date: "2026-02-16",
     commitHash: "pending",

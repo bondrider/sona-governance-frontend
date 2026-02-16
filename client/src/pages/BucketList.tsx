@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   Activity, ArrowLeft, Plus, Bot, User, Brain, ThumbsUp, ArrowUpRight, Trash2, Filter, Loader2, Sparkles,
   Wand2, MessageSquarePlus, CheckCircle2, XCircle, Edit3, RefreshCw, ChevronDown, ChevronUp,
-  Target, Zap, Shield, AlertTriangle, TrendingUp, Copy, Check, Rocket, Crown, FileText
+  Target, Zap, Shield, AlertTriangle, TrendingUp, Copy, Check, Rocket, Crown, FileText, Layers, Vote, GitBranch
 } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -63,6 +63,12 @@ export default function BucketList() {
   const [promotingItem, setPromotingItem] = useState<any>(null);
   const [promoteSprintId, setPromoteSprintId] = useState('');
   const [exportingRfcId, setExportingRfcId] = useState<string | null>(null);
+  const [showL2MSC, setShowL2MSC] = useState(false);
+  const [l2mscResults, setL2mscResults] = useState<any>(null);
+  const [l2mscSprintId, setL2mscSprintId] = useState('');
+  const [l2mscFocusArea, setL2mscFocusArea] = useState('');
+  const [l2mscExpandedStep, setL2mscExpandedStep] = useState<string | null>('step3');
+  const [l2mscExpandedMoscow, setL2mscExpandedMoscow] = useState<string | null>(null);
 
   const utils = trpc.useUtils();
   const { data: items = [], isLoading } = trpc.bucketList.list.useQuery({ status: statusFilter });
@@ -99,6 +105,11 @@ export default function BucketList() {
     },
   });
 
+  // L2M-SC Pipeline (Least-to-Most + Self-Consistency)
+  const l2mscMut = trpc.aiBucketList.generateL2MSC.useMutation({
+    onSuccess: (data) => { setL2mscResults(data); setL2mscExpandedStep('step3'); toast.success('L2M-SC analysis complete! 3-step decomposition with Self-Consistency voting.'); },
+    onError: () => toast.error('L2M-SC pipeline failed'),
+  });
   // Custom Prompt Analyzer
   const promptMut = trpc.aiBucketList.analyzePrompt.useMutation({
     onSuccess: (data) => { setPromptResults(data); toast.success('Prompt analysis complete!'); },
@@ -331,7 +342,281 @@ export default function BucketList() {
             </TooltipTrigger>
             <TooltipContent>Adicionar manualmente uma sugestão ao bucket list. Podes depois usar o AI Refine para alinhar com o roadmap.</TooltipContent>
           </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={showL2MSC ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => { setShowL2MSC(!showL2MSC); setShowMoSCoW(false); setShowPromptAnalyzer(false); setShowAddForm(false); }}
+                className={showL2MSC ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10'}
+              >
+                <Layers className="w-4 h-4 mr-2" />
+                L2M-SC
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Least-to-Most Decomposition + Self-Consistency Voting: 3-step analysis chain (State → Gaps → MoSCoW) with 3 parallel LLM calls and majority voting</TooltipContent>
+          </Tooltip>
         </div>
+
+        {/* ═══════════════════════════════════════════════════════ */}
+        {/* L2M-SC PIPELINE PANEL (ST1-T46 + ST1-T47)             */}
+        {/* ═══════════════════════════════════════════════════════ */}
+        {showL2MSC && (
+          <div className="glass-panel rounded-xl p-6 space-y-4 border border-cyan-500/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="w-5 h-5 text-cyan-400" />
+                <h3 className="text-lg font-bold text-cyan-400">Least-to-Most + Self-Consistency</h3>
+                <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400">L2M-SC</Badge>
+                <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400">ICLR 2023</Badge>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowL2MSC(false)}><XCircle className="w-4 h-4" /></Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              3-step decomposition chain: <strong className="text-cyan-400">Step 1</strong> extracts sprint state, <strong className="text-amber-400">Step 2</strong> identifies gaps, <strong className="text-green-400">Step 3</strong> generates MoSCoW suggestions with Self-Consistency voting (3 parallel LLM calls, majority merge).
+            </p>
+            <div className="flex items-center gap-3">
+              <select value={l2mscSprintId} onChange={e => setL2mscSprintId(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground">
+                <option value="">Select Sprint...</option>
+                {sprints.map(s => <option key={s.id} value={s.id}>{s.id}: {s.name}</option>)}
+              </select>
+              <select value={l2mscFocusArea} onChange={e => setL2mscFocusArea(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground">
+                <option value="">All Areas</option>
+                <option value="architecture">Architecture</option>
+                <option value="ux">UX / Interface</option>
+                <option value="performance">Performance</option>
+                <option value="governance">Governance</option>
+                <option value="technical">Technical Debt</option>
+              </select>
+              <Button
+                onClick={() => l2mscMut.mutate({ sprintId: l2mscSprintId, focusArea: l2mscFocusArea || undefined })}
+                disabled={l2mscMut.isPending || !l2mscSprintId}
+                className="bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-500 hover:to-purple-500"
+              >
+                {l2mscMut.isPending ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Running L2M-SC Pipeline...</> : <><Layers className="w-4 h-4 mr-2" />Run L2M-SC Analysis</>}
+              </Button>
+            </div>
+
+            {/* L2M-SC Results */}
+            {l2mscResults && (
+              <div className="space-y-4 mt-4">
+                {/* Metadata Bar */}
+                <div className="bg-white/5 rounded-lg p-3 text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-cyan-400 font-bold">L2M-SC Pipeline Complete</span>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[9px] border-cyan-500/30 text-cyan-400 font-mono">
+                        {l2mscResults.metadata?.executionTimeMs ? `${(l2mscResults.metadata.executionTimeMs / 1000).toFixed(1)}s` : 'N/A'}
+                      </Badge>
+                      {l2mscResults.metadata?.promptVersion > 0 && (
+                        <Badge variant="outline" className="text-[9px] border-purple-500/30 text-purple-400 font-mono">
+                          <Brain className="w-3 h-3 mr-1" />Prompt V{l2mscResults.metadata.promptVersion}
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="text-[9px] border-green-500/30 text-green-400">
+                        <Vote className="w-3 h-3 mr-1" />Self-Consistency
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[10px]">
+                    <div className="bg-cyan-500/10 rounded p-2">
+                      <span className="text-cyan-400 font-bold">Step 1:</span> {l2mscResults.step3?.decompositionChain?.step1Summary || 'State extracted'}
+                    </div>
+                    <div className="bg-amber-500/10 rounded p-2">
+                      <span className="text-amber-400 font-bold">Step 2:</span> {l2mscResults.step3?.decompositionChain?.step2Summary || 'Gaps analyzed'}
+                    </div>
+                    <div className="bg-green-500/10 rounded p-2">
+                      <span className="text-green-400 font-bold">Step 3:</span> {l2mscResults.step3?.decompositionChain?.step3Summary || 'Suggestions generated'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Step 1: State */}
+                <div className={`rounded-xl border border-cyan-500/30 overflow-hidden`}>
+                  <button
+                    onClick={() => setL2mscExpandedStep(l2mscExpandedStep === 'step1' ? null : 'step1')}
+                    className="w-full flex items-center justify-between p-4 bg-cyan-500/10 hover:opacity-90 transition-opacity"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Activity className="w-5 h-5 text-cyan-400" />
+                      <span className="font-bold text-cyan-400">Step 1: Sprint State</span>
+                      {l2mscResults.step1?.currentState && (
+                        <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400">
+                          Health: {l2mscResults.step1.currentState.healthScore}% | {l2mscResults.step1.currentState.velocityTrend}
+                        </Badge>
+                      )}
+                    </div>
+                    {l2mscExpandedStep === 'step1' ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  </button>
+                  {l2mscExpandedStep === 'step1' && l2mscResults.step1?.currentState && (
+                    <div className="p-4 space-y-3">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div className="bg-white/5 rounded-lg p-3 text-center">
+                          <div className="text-2xl font-mono font-bold text-cyan-400">{l2mscResults.step1.currentState.healthScore}%</div>
+                          <div className="text-[10px] text-muted-foreground uppercase">Health Score</div>
+                        </div>
+                        <div className="bg-white/5 rounded-lg p-3 text-center">
+                          <div className="text-lg font-mono font-bold text-foreground">{l2mscResults.step1.currentState.phase}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase">Phase</div>
+                        </div>
+                        <div className="bg-white/5 rounded-lg p-3 text-center">
+                          <div className={`text-lg font-mono font-bold ${l2mscResults.step1.currentState.riskLevel === 'critical' ? 'text-red-400' : l2mscResults.step1.currentState.riskLevel === 'high' ? 'text-orange-400' : l2mscResults.step1.currentState.riskLevel === 'medium' ? 'text-yellow-400' : 'text-green-400'}`}>{l2mscResults.step1.currentState.riskLevel}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase">Risk Level</div>
+                        </div>
+                        <div className="bg-white/5 rounded-lg p-3 text-center">
+                          <div className="text-lg font-mono font-bold text-foreground">{l2mscResults.step1.currentState.velocityTrend}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase">Velocity</div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{l2mscResults.step1.contextSummary}</p>
+                      <p className="text-xs text-muted-foreground/70">Completion estimate: {l2mscResults.step1.currentState.completionEstimate}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 2: Gaps */}
+                <div className={`rounded-xl border border-amber-500/30 overflow-hidden`}>
+                  <button
+                    onClick={() => setL2mscExpandedStep(l2mscExpandedStep === 'step2' ? null : 'step2')}
+                    className="w-full flex items-center justify-between p-4 bg-amber-500/10 hover:opacity-90 transition-opacity"
+                  >
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5 text-amber-400" />
+                      <span className="font-bold text-amber-400">Step 2: Gap Analysis</span>
+                      {l2mscResults.step2 && (
+                        <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400">
+                          {l2mscResults.step2.gaps?.length || 0} gaps | Drift: {l2mscResults.step2.overallDriftScore}%
+                        </Badge>
+                      )}
+                    </div>
+                    {l2mscExpandedStep === 'step2' ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  </button>
+                  {l2mscExpandedStep === 'step2' && l2mscResults.step2?.gaps && (
+                    <div className="p-4 space-y-3">
+                      {l2mscResults.step2.gaps.map((gap: any, i: number) => (
+                        <div key={i} className="p-3 rounded-lg border border-white/10 bg-white/5 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className={`text-[10px] ${gap.severity === 'critical' ? 'border-red-500/30 text-red-400' : gap.severity === 'high' ? 'border-orange-500/30 text-orange-400' : gap.severity === 'medium' ? 'border-yellow-500/30 text-yellow-400' : 'border-gray-500/30 text-gray-400'}`}>{gap.severity}</Badge>
+                            <Badge variant="outline" className={`text-[10px] ${CATEGORY_COLORS[gap.category] || CATEGORY_COLORS.general}`}>{gap.category}</Badge>
+                            <span className="text-sm font-bold text-foreground">{gap.title}</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground">{gap.description}</p>
+                          <div className="flex items-center gap-2 text-[10px] text-muted-foreground/70">
+                            <span>Sprints: {gap.affectedSprints?.join(', ')}</span>
+                            <span>| Drift: {gap.driftRisk}</span>
+                            <span>| Root: {gap.rootCause}</span>
+                          </div>
+                        </div>
+                      ))}
+                      <p className="text-xs text-muted-foreground/70 italic">{l2mscResults.step2.analysisChain}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 3: MoSCoW with Self-Consistency Voting */}
+                <div className={`rounded-xl border border-green-500/30 overflow-hidden`}>
+                  <button
+                    onClick={() => setL2mscExpandedStep(l2mscExpandedStep === 'step3' ? null : 'step3')}
+                    className="w-full flex items-center justify-between p-4 bg-green-500/10 hover:opacity-90 transition-opacity"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Vote className="w-5 h-5 text-green-400" />
+                      <span className="font-bold text-green-400">Step 3: MoSCoW + Self-Consistency</span>
+                      {l2mscResults.step3?.votingMetadata && (
+                        <div className="flex items-center gap-1">
+                          <Badge variant="outline" className="text-[10px] border-green-500/30 text-green-400">
+                            {l2mscResults.step3.votingMetadata.unanimousCount} unanimous
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400">
+                            {l2mscResults.step3.votingMetadata.majorityCount} majority
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px] border-gray-500/30 text-gray-400">
+                            {l2mscResults.step3.votingMetadata.minorityCount} minority
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+                    {l2mscExpandedStep === 'step3' ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  </button>
+                  {l2mscExpandedStep === 'step3' && (
+                    <div className="p-4 space-y-3">
+                      {/* Voting metadata */}
+                      <div className="bg-white/5 rounded-lg p-3 text-xs flex items-center gap-4">
+                        <span className="text-muted-foreground">Total candidates: <strong className="text-foreground">{l2mscResults.step3.votingMetadata?.totalCandidates || 0}</strong></span>
+                        <span className="text-muted-foreground">Temperatures: <strong className="text-foreground">{l2mscResults.step3.votingMetadata?.temperatures?.join(', ') || '0.3, 0.7, 1.0'}</strong></span>
+                      </div>
+
+                      {/* MoSCoW Categories with confidence badges */}
+                      {(['mustHave', 'shouldHave', 'niceToHave'] as const).map(cat => {
+                        const suggestions = l2mscResults.step3?.[cat] || [];
+                        const moscowKey = cat === 'mustHave' ? 'must-have' : cat === 'shouldHave' ? 'should-have' : 'nice-to-have';
+                        const moscowStyle = MOSCOW_COLORS[moscowKey];
+                        const label = cat === 'mustHave' ? 'MUST HAVE' : cat === 'shouldHave' ? 'SHOULD HAVE' : 'NICE TO HAVE';
+                        const MoscowIcon = moscowStyle.icon;
+                        const isExpanded = l2mscExpandedMoscow === cat;
+                        return (
+                          <div key={cat} className={`rounded-xl border ${moscowStyle.border} overflow-hidden`}>
+                            <button
+                              onClick={() => setL2mscExpandedMoscow(isExpanded ? null : cat)}
+                              className={`w-full flex items-center justify-between p-3 ${moscowStyle.bg} hover:opacity-90 transition-opacity`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <MoscowIcon className={`w-4 h-4 ${moscowStyle.text}`} />
+                                <span className={`font-bold text-sm ${moscowStyle.text}`}>{label}</span>
+                                <Badge variant="outline" className={`text-[10px] ${moscowStyle.border} ${moscowStyle.text}`}>{suggestions.length}</Badge>
+                              </div>
+                              {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                            </button>
+                            {isExpanded && (
+                              <div className="p-3 space-y-2">
+                                {suggestions.map((s: any, i: number) => (
+                                  <div key={i} className="p-3 rounded-lg border border-white/10 bg-white/5 space-y-2">
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="flex-1">
+                                        <div className="flex items-center gap-2">
+                                          <h4 className="font-bold text-sm text-foreground">{s.title}</h4>
+                                          {/* Self-Consistency confidence badge */}
+                                          <Badge variant="outline" className={`text-[9px] font-mono ${
+                                            s.consensusLevel === '3/3' ? 'border-green-500/50 text-green-400 bg-green-500/10' :
+                                            s.consensusLevel === '2/3' ? 'border-amber-500/50 text-amber-400 bg-amber-500/10' :
+                                            'border-gray-500/50 text-gray-400 bg-gray-500/10'
+                                          }`}>
+                                            <Vote className="w-3 h-3 mr-1" />{s.consensusLevel} ({Math.round((s.confidence || 0) * 100)}%)
+                                          </Badge>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground mt-1">{s.description}</p>
+                                      </div>
+                                      <div className="flex gap-1 shrink-0">
+                                        <Button variant="ghost" size="sm" onClick={() => handleApproveMoSCoW(s, moscowKey)} className="text-green-400 hover:bg-green-500/10">
+                                          <CheckCircle2 className="w-4 h-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="sm" onClick={() => handleRejectMoSCoW(s, moscowKey)} className="text-red-400 hover:bg-red-500/10">
+                                          <XCircle className="w-4 h-4" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 flex-wrap text-xs">
+                                      <Badge variant="outline" className={`text-[10px] ${CATEGORY_COLORS[s.category] || CATEGORY_COLORS.general}`}>{s.category}</Badge>
+                                      <span className="text-primary">→ {s.targetSprint}</span>
+                                      <span className="text-muted-foreground">Effort: {s.effort}</span>
+                                      <span className={PRIORITY_COLORS[s.impact] || 'text-gray-400'}>Impact: {s.impact}</span>
+                                      <span className="text-cyan-400">Alignment: {s.alignmentScore}%</span>
+                                    </div>
+                                    {s.scientificBasis && <p className="text-[10px] text-muted-foreground/70 italic">Basis: {s.scientificBasis}</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════════ */}
         {/* AI MoSCoW GENERATOR PANEL                             */}

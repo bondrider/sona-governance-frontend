@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO task_status_overrides (taskId, sprintId, status, previousStatus, updatedBy, updatedAt)\nVALUES \n  ('ST1-T46', 'ST1', 'completed', 'new', 'AEGIS-1', NOW()),\n  ('ST1-T47', 'ST1', 'completed', 'new', 'AEGIS-1', NOW())\nON DUPLICATE KEY UPDATE\n  status = VALUES(status),\n  previousStatus = VALUES(previousStatus),\n  updatedBy = VALUES(updatedBy),\n  updatedAt = VALUES(updatedAt);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute INSERT INTO task_status_overrides (taskId, sprintId, status, previousStatus, updatedBy, updatedAt)\nVALUES \n  ('ST1-T46', 'ST1', 'completed', 'new', 'AEGIS-1', NOW()),\n  ('ST1-T47', 'ST1', 'completed', 'new', 'AEGIS-1', NOW())\nON DUPLICATE KEY UPDATE\n  status = VALUES(status),\n  previousStatus = VALUES(previousStatus),\n  updatedBy = VALUES(updatedBy),\n  updatedAt = VALUES(updatedAt);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 53
+}

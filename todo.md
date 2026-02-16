@@ -1361,3 +1361,36 @@
 - [x] All 649 tests passing, 0 failures
 - [x] Version bumped to V0.2.42, changelog updated
 - [x] Save checkpoint V0.2.42 and publish to production
+
+## V0.2.43 — GENIUS-MODE: Least-to-Most Decomposition + Self-Consistency Voting
+
+### Research Phase
+- [x] Research Least-to-Most prompting (Zhou et al. 2022) — academic papers, GitHub implementations, HuggingFace
+- [x] Research Self-Consistency (Wang et al. 2022) — majority voting, temperature sampling, parallel inference
+- [x] Research CoT (Chain-of-Thought) integration with both techniques
+- [x] Save research findings to reference document
+
+### ST1-T46: Least-to-Most 3-Step MoSCoW Chain (state→gaps→suggestions)
+- [x] Step 1 (State): Extract current sprint state with structured context (l2mStep1_ExtractState)
+- [x] Step 2 (Gaps): Analyze gaps between current state and target using Step 1 output (l2mStep2_AnalyzeGaps)
+- [x] Step 3 (Suggestions): Generate MoSCoW-prioritized suggestions using Step 1+2 outputs (generateSuggestionsAtTemperature)
+- [x] Chain orchestration: sequential pipeline with context accumulation (runL2MSCPipeline)
+- [x] tRPC endpoint: trpc.aiBucketList.generateL2MSC
+- [x] UI: L2M-SC button + results panel in Bucket List page with confidence badges
+- [x] Mark ST1-T46 as completed in DB
+
+### ST1-T47: Self-Consistency Voting (3 Parallel LLM Calls + Majority Merge)
+- [x] Parallel inference: 3 LLM calls with temperature variation (0.3, 0.7, 1.0)
+- [x] Majority voting: Jaccard similarity clustering + majority merge (selfConsistencyMerge)
+- [x] Confidence scoring: agreement ratio per suggestion (1/3, 2/3, 3/3)
+- [x] Merge algorithm: union with consensus weighting, longest description as representative
+- [x] Combined with L2M in single endpoint: trpc.aiBucketList.generateL2MSC
+- [x] UI: Voting results with confidence badges (cyan/amber/gray) and consensus indicators
+- [x] Mark ST1-T47 as completed in DB
+
+### Integration & Documentation
+- [x] Write 18 vitest tests for selfConsistencyMerge + type contracts (all passing)
+- [x] Update ST1-T46 and ST1-T47 task statuses to completed in DB
+- [x] Create DOC-L2MSC-001 technical architecture document with Mermaid diagrams
+- [x] Update version to V0.2.43, changelog entry added
+- [x] Run full test suite (667 passed, 0 failures), save checkpoint, publish
