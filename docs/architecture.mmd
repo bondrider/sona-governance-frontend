@@ -1,0 +1,62 @@
+graph TB
+    subgraph Client["Frontend — React 19 + Tailwind 4"]
+        direction TB
+        Pages["24 Pages<br/>(Home, SprintDetail, Insights, etc.)"]
+        Components["36 Custom Components<br/>+ 53 shadcn/ui"]
+        TRPC_Client["tRPC Client<br/>(type-safe hooks)"]
+        Auth["Manus OAuth<br/>(useAuth hook)"]
+    end
+
+    subgraph Server["Backend — Express 4 + tRPC 11"]
+        direction TB
+        Routers["tRPC Routers<br/>(public + protected procedures)"]
+        AI_Engine["AI Advisory Engine<br/>(GENIUS Prompt v2)"]
+        Reports["Report Generator<br/>(Markdown + PDF)"]
+        GitHub_Sync["GitHub Integration<br/>(Issues, PRs, Webhooks)"]
+        SSE["SSE Server<br/>(Real-time notifications)"]
+        JobQueue["Async Job Queue<br/>(DB-backed, timeout-safe)"]
+        PromptEvol["Prompt Evolution<br/>(A/B testing, feedback)"]
+        CritPath["Critical Path Analysis<br/>(DAG solver)"]
+        L2MSC["Least-to-Most SC<br/>(Self-consistency merge)"]
+    end
+
+    subgraph Data["Data Layer"]
+        direction TB
+        MySQL["TiDB / MySQL<br/>(23 tables)"]
+        S3["S3 Storage<br/>(documents, exports)"]
+    end
+
+    subgraph External["External Services"]
+        direction TB
+        LLM["Multi-Provider LLM<br/>(OpenAI, Gemini, Kimi, Qwen)"]
+        GH_API["GitHub API<br/>(repos, issues, PRs)"]
+        ManusOAuth["Manus OAuth<br/>(SSO)"]
+    end
+
+    Pages --> TRPC_Client
+    Components --> TRPC_Client
+    TRPC_Client -->|"type-safe RPC"| Routers
+    Auth -->|"session cookie"| Routers
+    Routers --> AI_Engine
+    Routers --> Reports
+    Routers --> GitHub_Sync
+    Routers --> SSE
+    Routers --> JobQueue
+    Routers --> PromptEvol
+    Routers --> CritPath
+    Routers --> L2MSC
+    AI_Engine --> LLM
+    JobQueue --> MySQL
+    Routers --> MySQL
+    Routers --> S3
+    GitHub_Sync --> GH_API
+    Auth --> ManusOAuth
+
+    classDef client fill:#0d1117,stroke:#00e5ff,color:#e0e0e0
+    classDef server fill:#0d1117,stroke:#a855f7,color:#e0e0e0
+    classDef data fill:#0d1117,stroke:#22c55e,color:#e0e0e0
+    classDef external fill:#0d1117,stroke:#f59e0b,color:#e0e0e0
+    class Client client
+    class Server server
+    class Data data
+    class External external

@@ -215,14 +215,18 @@ describe("V0.2.31: Document Creation", () => {
 import { sprints } from "../client/src/lib/sprints";
 
 describe("V0.2.31: Sprint Approval Gates", () => {
-  it("every sprint has an APPROVAL gate task as the last task", () => {
+  it("every sprint has an APPROVAL gate task (last or penultimate if post-approval addendum exists)", () => {
     for (const sprint of sprints) {
       const approvalTask = sprint.tasks.find(t => t.id === `${sprint.id}-APPROVAL`);
       expect(approvalTask, `Sprint ${sprint.id} missing APPROVAL gate`).toBeDefined();
       expect(approvalTask?.title).toContain("Sprint Approval Gate");
-      // Approval gate should be the last task
-      const lastTask = sprint.tasks[sprint.tasks.length - 1];
-      expect(lastTask.id).toBe(`${sprint.id}-APPROVAL`);
+      // Approval gate should be the last task OR second-to-last if a post-approval addendum exists
+      const approvalIndex = sprint.tasks.findIndex(t => t.id === `${sprint.id}-APPROVAL`);
+      const tasksAfterApproval = sprint.tasks.slice(approvalIndex + 1);
+      // Any tasks after approval must be post-approval addenda
+      for (const addendum of tasksAfterApproval) {
+        expect(addendum.title).toContain('post-approval');
+      }
     }
   });
 
@@ -250,9 +254,9 @@ describe("V0.2.31: Sprint Approval Gates", () => {
       // Assignee can be "User (José Moura)" or "Manus" depending on sprint
       expect(approval?.assignee).toBeTruthy();
     }
-  });it("total tasks is 183 (163 tasks + 20 approval gates)", () => {
+  });it("total tasks is 184 (163 tasks + 20 approval gates + 1 post-approval addendum)", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(183);
+    expect(totalTasks).toBe(184);
   });
 });
 

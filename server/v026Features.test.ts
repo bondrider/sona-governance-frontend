@@ -450,14 +450,15 @@ describe("Global error capture system", () => {
 
 // ─── Sprint Data Validation ────────────────────────────────────────────
 describe("Sprint data V0.2.6 updates", () => {
-  it("has 163 total tasks across 20 sprints (excluding approval gates)", () => {
+  it("has 164 total tasks across 20 sprints (excluding approval gates)", () => {
     const sprintsPath = path.join(__dirname, "../client/src/lib/sprints.ts");
     const content = fs.readFileSync(sprintsPath, "utf-8");
 
     // Count task IDs (pattern: id: 'SX-TY' or id: 'STX-TY')
+    // 163 original + 1 post-approval addendum (S1-T14)
     const taskMatches = content.match(/id:\s*'S[^']*-T\d+'/g);
     expect(taskMatches).not.toBeNull();
-    expect(taskMatches!.length).toBe(163);
+    expect(taskMatches!.length).toBe(164);
 
     // Count sprint IDs
     const sprintMatches = content.match(/^\s*id:\s*'S(?:T?\d+)'\s*,\s*$/gm);

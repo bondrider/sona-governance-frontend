@@ -1555,5 +1555,24 @@
 - [x] TypeScript compilation: 0 errors
 - [x] Update S1-T14 status to completed in tracker SSOT
 - [x] Update version to V0.2.49 + changelog (8 changes)
-- [ ] Save tracker checkpoint V0.2.49 (pending)
+- [x] Save tracker checkpoint V0.2.49 (version: 34f10151)
 - [x] Push sonamusic to GitHub — commit 8c5d8df
+
+## V0.2.49 — Tech Debt Cleanup & Documentation
+### sonamusic: Tech Debt Cleanup
+- [x] Fix circular import in IntentEngineAgentRealtime (adapter → engine → adapter loop)
+- [x] Revert import from intentEngineAdapter back to prismaUnifiedIntentEngine (19 `as any` removed)
+- [x] Add proper type imports (PrimaryEmotion, ResponseTone, DialogueApproach, DialogueStage)
+- [x] Fix `as any` in intentEngineAdapter.ts (ExtractionMethod enum, IntentClassificationResult)
+- [x] Add deprecation timeline to intentEngineAdapter.ts header (removal target: ST5 Q2 2026)
+- [x] Push sonamusic tech debt fix to GitHub
+### Tracker: Test Fixes
+- [x] Fix v026Features.test.ts — update task count from 163 to 164 (S1-T14 post-approval addendum)
+- [x] Fix v028Stabilization.test.ts — update total from 183 to 184
+- [x] Fix v031Features.test.ts — allow post-approval addendum after APPROVAL gate, update total to 184
+- [x] Create .github/workflows/version-bump.yml (missing file causing versionBump.test.ts failure)
+- [x] All 4 previously failing test files now pass (92/92)
+### Documentation
+- [x] Create comprehensive SONA Sprint Tracker documentation (docs/SONA_SPRINT_TRACKER_DOCUMENTATION.md)
+- [x] Create architecture diagram (docs/architecture.mmd → docs/architecture.png)
+- [x] Documentation covers: architecture, features, sprint roadmap, tech stack, testing, deployment, IP, stakeholders
