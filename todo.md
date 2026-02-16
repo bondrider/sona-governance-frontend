@@ -1247,3 +1247,19 @@
 - [x] Re-ingestion included in rag-migrate-to-3072.ts (PENDING EXECUTION on production)
 - [x] Create RAG-MIG-001 document with 10 Mermaid diagrams (pushed to /documents)
 - [x] Update SONA Tracker sprints S6-T6/T7/T8/T9 + pushed RAG-MIG-001 to /documents
+
+## V0.2.36 — Download Fix + Test Messages + Qdrant Migration + Version Bump
+- [x] Fix document download button — should trigger file download, not open in new tab
+- [ ] Fix test error messages — show meaningful context instead of generic "test error"
+- [ ] Execute Qdrant migration 384→3072 on production
+- [ ] Execute keyword vectorization (760+ terms) on production Qdrant
+- [ ] Update sonamusic version from v0.2.30-alpha to v0.2.36
+- [ ] Commit sonamusic with version bump
+- [ ] Archive all new documents to Qdrant via RAG process
+- [ ] Deploy SONA Tracker to update production from V0.2.32
+
+## V0.2.36 — Document Download Fix
+- [x] Fix document download button — replaced window.open with Blob+anchor download pattern
+- [x] Direct download from document content (description + AI summary) without LLM generation
+- [x] LLM-generated report download as fallback when no content available
+- [x] Vitest tests for document download (3 tests passing)

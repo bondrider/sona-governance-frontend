@@ -56,23 +56,43 @@ export default function Documents() {
     onError: () => setAnalyzingId(null),
   });
 
+  // Helper: force-download a file from a URL or content string
+  const triggerDownload = (content: string, filename: string, mimeType = 'text/markdown') => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   // PDF generation mutation using the reports endpoint
   const generatePdfMut = trpc.reports.generate.useMutation({
     onSuccess: (data) => {
       setGeneratingPdfId(null);
-      if (data.pdfUrl) {
-        // Open the S3-hosted PDF in a new tab for viewing/download
-        window.open(data.pdfUrl, '_blank');
-        toast.success('PDF generated — opened in new tab');
-      } else if (data.markdownContent) {
-        // Fallback: copy markdown content
-        navigator.clipboard.writeText(data.markdownContent);
-        toast.info('PDF generation unavailable — markdown content copied to clipboard');
+      if (data.markdownContent) {
+        // Force download as .md file
+        const filename = `report_${Date.now()}.md`;
+        triggerDownload(data.markdownContent, filename);
+        toast.success('Report downloaded');
+      } else if (data.pdfUrl) {
+        // Fallback: fetch from S3 and force download
+        fetch(data.pdfUrl)
+          .then(res => res.text())
+          .then(text => {
+            const filename = data.pdfUrl!.split('/').pop() || `report_${Date.now()}.md`;
+            triggerDownload(text, filename);
+            toast.success('Report downloaded');
+          })
+          .catch(() => toast.error('Download failed'));
       }
     },
     onError: () => {
       setGeneratingPdfId(null);
-      toast.error('Failed to generate PDF');
+      toast.error('Failed to generate report');
     },
   });
 
@@ -85,8 +105,44 @@ export default function Documents() {
   };
 
   const handleDownloadPdf = (doc: typeof docs[0]) => {
+    // If the document already has content (description + aiSummary), download directly
+    const hasContent = doc.description || doc.aiSummary;
+    if (hasContent) {
+      const lines: string[] = [];
+      lines.push(`# ${doc.title}`);
+      lines.push('');
+      lines.push(`**Type:** ${doc.documentType} | **Status:** ${doc.status || 'current'}`);
+      if (doc.versionTag) lines.push(`**Version:** ${doc.versionTag}`);
+      lines.push(`**Date:** ${new Date(doc.createdAt).toLocaleDateString()}`);
+      lines.push('');
+      lines.push('---');
+      lines.push('');
+      if (doc.description) {
+        lines.push('## Description');
+        lines.push('');
+        lines.push(doc.description);
+        lines.push('');
+      }
+      if (doc.aiSummary) {
+        lines.push('## AI Summary');
+        lines.push('');
+        lines.push(doc.aiSummary);
+        lines.push('');
+      }
+      if (doc.url) {
+        lines.push('## Source');
+        lines.push('');
+        lines.push(`[Original Document](${doc.url})`);
+        lines.push('');
+      }
+      const filename = `${doc.title.replace(/[^a-zA-Z0-9_\-\s]/g, '').replace(/\s+/g, '_').slice(0, 60)}.md`;
+      triggerDownload(lines.join('\n'), filename);
+      toast.success('Document downloaded');
+      return;
+    }
+
+    // Fallback: generate via LLM if no content available
     setGeneratingPdfId(doc.externalId);
-    // Generate a detailed report about this document using the reports endpoint
     generatePdfMut.mutate({
       sprintId: 'S1',
       reportType: 'detailed',
