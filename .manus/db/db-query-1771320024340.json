@@ -1,0 +1,64 @@
+{
+  "query": "SELECT id, externalId, title, documentType, status, versionTag, createdAt FROM documents WHERE title LIKE '%VORA%' OR externalId LIKE '%VORA%' OR title LIKE '%Compatibility%';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute SELECT id, externalId, title, documentType, status, versionTag, createdAt FROM documents WHERE title LIKE '%VORA%' OR externalId LIKE '%VORA%' OR title LIKE '%Compatibility%';",
+  "rows": [
+    {
+      "id": "4",
+      "externalId": "DOC-004",
+      "title": "VORA Engine — 8-Dimension Emotional Analysis Specification",
+      "documentType": "specification",
+      "status": "current",
+      "versionTag": "v2.0-collective",
+      "createdAt": "2026-02-12 23:59:05"
+    },
+    {
+      "id": "90005",
+      "externalId": "DOC-V0245",
+      "title": "V0.2.45 — Critical Path Visualization + VORA Foundation Architecture",
+      "documentType": "specification",
+      "status": "current",
+      "versionTag": "V0.2.45",
+      "createdAt": "2026-02-16 14:21:41"
+    },
+    {
+      "id": "150001",
+      "externalId": "DOC-S2-REPORT",
+      "title": "Sprint S2 VORA Foundation — Execution Report",
+      "documentType": "sprint-report",
+      "status": "current",
+      "versionTag": "V0.2.49",
+      "createdAt": "2026-02-17 02:43:43"
+    },
+    {
+      "id": "150002",
+      "externalId": "DOC-S2-T1-ADR",
+      "title": "ADR: VoraAgentRealtime — Event-Driven VORA Agent Architecture",
+      "documentType": "adr",
+      "status": "current",
+      "versionTag": "V0.2.49",
+      "createdAt": "2026-02-17 02:43:51"
+    },
+    {
+      "id": "150003",
+      "externalId": "DOC-S2-T2-DESIGN",
+      "title": "Design: UnifiedVoraService — Facade Pattern for VORA Subsystem",
+      "documentType": "design",
+      "status": "current",
+      "versionTag": "V0.2.49",
+      "createdAt": "2026-02-17 02:43:51"
+    },
+    {
+      "id": "150004",
+      "externalId": "DOC-S2-T3-ADR",
+      "title": "ADR: 5 VORA-Specific AgentEventBus Topics",
+      "documentType": "adr",
+      "status": "current",
+      "versionTag": "V0.2.49",
+      "createdAt": "2026-02-17 02:43:51"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\texternalId\ttitle\tdocumentType\tstatus\tversionTag\tcreatedAt\n4\tDOC-004\tVORA Engine — 8-Dimension Emotional Analysis Specification\tspecification\tcurrent\tv2.0-collective\t2026-02-12 23:59:05\n90005\tDOC-V0245\tV0.2.45 — Critical Path Visualization + VORA Foundation Architecture\tspecification\tcurrent\tV0.2.45\t2026-02-16 14:21:41\n150001\tDOC-S2-REPORT\tSprint S2 VORA Foundation — Execution Report\tsprint-report\tcurrent\tV0.2.49\t2026-02-17 02:43:43\n150002\tDOC-S2-T1-ADR\tADR: VoraAgentRealtime — Event-Driven VORA Agent Architecture\tadr\tcurrent\tV0.2.49\t2026-02-17 02:43:51\n150003\tDOC-S2-T2-DESIGN\tDesign: UnifiedVoraService — Facade Pattern for VORA Subsystem\tdesign\tcurrent\tV0.2.49\t2026-02-17 02:43:51\n150004\tDOC-S2-T3-ADR\tADR: 5 VORA-Specific AgentEventBus Topics\tadr\tcurrent\tV0.2.49\t2026-02-17 02:43:51\n",
+  "stderr": "",
+  "execution_time_ms": 142
+}
