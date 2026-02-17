@@ -19,6 +19,8 @@ import {
   errorLogArchives, InsertErrorLogArchive,
   promptEvolutionVersions, InsertPromptEvolutionVersion,
   promptFeedback, InsertPromptFeedbackRecord,
+  uatDefinitions, InsertUATDefinition,
+  uatSubmissions, InsertUATSubmission,
 } from "../drizzle/schema";
 import { staticSprints } from "@shared/sprintSeedData";
 import { ENV } from './_core/env';
@@ -1042,4 +1044,63 @@ export async function countFeedbackSinceLastEvolution(templateId: string): Promi
       gte(promptFeedback.createdAt, latestVersion.createdAt)
     ));
   return all.length;
+}
+
+
+// ==================== UAT Definitions ====================
+
+export async function getUATDefinitions(sprintId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(uatDefinitions)
+    .where(eq(uatDefinitions.sprintId, sprintId))
+    .orderBy(uatDefinitions.sortOrder);
+}
+
+export async function createUATDefinition(def: InsertUATDefinition) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(uatDefinitions).values(def);
+}
+
+export async function updateUATDefinition(id: number, updates: Partial<InsertUATDefinition>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(uatDefinitions).set(updates).where(eq(uatDefinitions.id, id));
+}
+
+export async function deleteUATDefinition(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.delete(uatDefinitions).where(eq(uatDefinitions.id, id));
+}
+
+// ==================== UAT Submissions ====================
+
+export async function getUATSubmissions(sprintId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(uatSubmissions)
+    .where(eq(uatSubmissions.sprintId, sprintId))
+    .orderBy(desc(uatSubmissions.createdAt));
+}
+
+export async function getUATSubmissionsByUatId(uatId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(uatSubmissions)
+    .where(eq(uatSubmissions.uatId, uatId))
+    .orderBy(desc(uatSubmissions.createdAt));
+}
+
+export async function createUATSubmission(sub: InsertUATSubmission) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.insert(uatSubmissions).values(sub);
+}
+
+export async function updateUATSubmission(id: number, updates: Partial<InsertUATSubmission>) {
+  const db = await getDb();
+  if (!db) return null;
+  return db.update(uatSubmissions).set(updates).where(eq(uatSubmissions.id, id));
 }

@@ -166,6 +166,8 @@ export const sprints: Sprint[] = [
       { id: 'S6-T8', title: 'RAG Migration: Migrate SocraticEngine and BaseAutonomousAgent from Python subprocess to OpenAI API embeddings', status: 'completed', source: 'RAG-MIG-001' },
       { id: 'S6-T9', title: 'Archive 22 superseded/duplicate documents to docs/archive/', status: 'completed', source: 'DOC-CONS-001' },
       { id: 'S6-T10', title: 'Connect UserProfileAgent to episodic memory for warm-start personalization', status: 'pending', source: 'Insight-1' },
+      { id: 'S6-TD1', title: 'Create subscriptionsDb.ts data access layer — migrate inline DB queries from subscriptions.test.ts mock to real implementation', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
+      { id: 'S6-TD2', title: 'Create ipManagementDb.ts data access layer — migrate inline DB queries from ipManagement.test.ts mock to real implementation', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
       { id: 'S6-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
@@ -202,6 +204,8 @@ export const sprints: Sprint[] = [
       { id: 'S8-T2', title: 'Implement Authentication', status: 'pending' },
       { id: 'S8-T3', title: 'Create @sona/types shared Zod schema package', status: 'pending', source: 'Insight-2' },
       { id: 'S8-T4', title: 'Implement compile-time + runtime API contract validation', status: 'pending', source: 'Insight-2' },
+      { id: 'S8-TD1', title: 'Create integration test suite with test database — replace 16 DB mocks with real DB integration tests', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
+      { id: 'S8-TD2', title: 'Add contract tests for VORAEngine, metaPrompt, and stripe modules — prevent mock drift', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
       { id: 'S8-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
@@ -265,6 +269,9 @@ export const sprints: Sprint[] = [
       { id: 'S10-T25', title: 'Notification queries: retry:2 + staleTime + reduced polling frequency for production stability', status: 'completed', assignee: 'Manus', source: 'V0.2.8' },
       { id: 'S10-T26', title: 'Replace WebSocket with SSE (Server-Sent Events) for production proxy compatibility — /api/sse endpoint, EventSource client, heartbeat keepalive', status: 'completed', assignee: 'Manus', source: 'V0.2.10' },
       { id: 'S10-T27', title: 'Fix CSP directives for Tone.js — worker-src/child-src blob:, font-src data:/blob:, script-src blob: (eliminates 4 console CSP violations)', status: 'completed', assignee: 'Manus', source: 'V0.2.32' },
+      { id: 'S10-TD1', title: 'Mock consistency audit CI tool — verify mock shapes match real module exports on every PR', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
+      { id: 'S10-TD2', title: 'Replace MaestroSquadCoordinator mock in SupervisorPattern.test.ts with real implementation', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
+      { id: 'S10-TD3', title: 'LLM smoke test suite — real API calls with budget cap ($0.50/run) for regression detection', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
       { id: 'S10-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
@@ -307,6 +314,7 @@ export const sprints: Sprint[] = [
       { id: 'S12-T6', title: 'Deprecate socraticDialog.ts legacy engine with migration path', status: 'pending', source: 'R2' },
       { id: 'S12-T7', title: 'Implement capability changelog (time-series evolution tracking)', status: 'pending', source: 'Insight-5' },
       { id: 'S12-T8', title: 'Fix heartbeat bridge disconnect — connect agentMailbox.agentHeartbeat tRPC endpoint to HealthCheckManager.recordHeartbeat() + port mismatch fix (localhost:5000→PORT) + agent name normalization (resolveAgentName)', status: 'completed', assignee: 'Manus', source: 'Railway-Log-Analysis' },
+      { id: 'S12-TD1', title: 'Standardize agent mock patterns — create shared mock factory for BaseRealtimeAgent, ReasoningMixin, etc. (reduce 18 duplicate mocks)', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
       { id: 'S12-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },

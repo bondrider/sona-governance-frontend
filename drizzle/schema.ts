@@ -555,3 +555,63 @@ export const sprintApprovals = mysqlTable("sprint_approvals", {
 });
 export type SprintApproval = typeof sprintApprovals.$inferSelect;
 export type InsertSprintApproval = typeof sprintApprovals.$inferInsert;
+
+
+/**
+ * UAT (User Acceptance Testing) definitions per sprint.
+ * Each sprint can have multiple UAT scenarios that the user must validate.
+ * The AI engine generates resolution prompts based on UAT results.
+ */
+export const uatDefinitions = mysqlTable("uat_definitions", {
+  id: int("id").autoincrement().primaryKey(),
+  sprintId: varchar("sprintId", { length: 32 }).notNull(),
+  taskId: varchar("taskId", { length: 64 }),
+  /** Short title for the UAT scenario */
+  title: varchar("title", { length: 256 }).notNull(),
+  /** Detailed description of what the user should test */
+  description: text("description"),
+  /** Expected result / acceptance criteria */
+  expectedResult: text("expectedResult"),
+  /** Steps to reproduce */
+  steps: text("steps"),
+  /** Priority: critical, high, medium, low */
+  priority: varchar("priority", { length: 16 }).default("medium"),
+  /** Status: pending, passed, failed, blocked */
+  status: varchar("status", { length: 16 }).default("pending"),
+  /** Order within the sprint */
+  sortOrder: int("sortOrder").default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  createdBy: varchar("createdBy", { length: 64 }),
+});
+export type UATDefinition = typeof uatDefinitions.$inferSelect;
+export type InsertUATDefinition = typeof uatDefinitions.$inferInsert;
+
+/**
+ * UAT submissions — user feedback with file uploads, screenshots, and pasted content.
+ * The AI engine analyzes submissions to generate resolution prompts.
+ */
+export const uatSubmissions = mysqlTable("uat_submissions", {
+  id: int("id").autoincrement().primaryKey(),
+  uatId: int("uatId").notNull(),
+  sprintId: varchar("sprintId", { length: 32 }).notNull(),
+  /** User verdict: passed, failed, partial, blocked */
+  verdict: varchar("verdict", { length: 16 }).notNull(),
+  /** Free-text feedback from the user */
+  feedback: text("feedback"),
+  /** JSON array of file attachments: [{url, filename, mimeType, size}] */
+  attachments: text("attachments"),
+  /** Pasted content (text, logs, error messages) */
+  pastedContent: text("pastedContent"),
+  /** AI analysis result (generated after submission) */
+  aiAnalysis: text("aiAnalysis"),
+  /** AI-generated resolution prompt */
+  resolutionPrompt: text("resolutionPrompt"),
+  /** AI confidence score (0-100) */
+  aiConfidence: int("aiConfidence"),
+  submittedBy: varchar("submittedBy", { length: 128 }),
+  submittedByUserId: int("submittedByUserId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type UATSubmission = typeof uatSubmissions.$inferSelect;
+export type InsertUATSubmission = typeof uatSubmissions.$inferInsert;

@@ -11,6 +11,7 @@ import { useSprintData, type Sprint, type Task } from "@/hooks/useSprintData";
 import { getGapDescription, type GapDescription } from "@/lib/gapDescriptions";
 import { cn } from "@/lib/utils";
 import { GanttChart as GanttChartComponent } from "@/components/GanttChart";
+import { SprintUATPanel } from "@/components/SprintUATPanel";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
@@ -943,6 +944,10 @@ export default function SprintDetail() {
               <FileDown className="w-4 h-4" />
               Reports
             </TabsTrigger>
+            <TabsTrigger value="uat" className="gap-1.5">
+              <CheckCircle2 className="w-4 h-4" />
+              UAT
+            </TabsTrigger>
           </TabsList>
 
           {/* Tasks Tab */}
@@ -1184,6 +1189,11 @@ export default function SprintDetail() {
           {/* Reports Tab */}
           <TabsContent value="reports" className="mt-6">
             <ReportsPanel sprint={sprint} effectiveTasks={effectiveTasks} />
+          </TabsContent>
+
+          {/* UAT Tab */}
+          <TabsContent value="uat" className="mt-6">
+            <SprintUATPanel sprintId={sprint.id} />
           </TabsContent>
 
         </Tabs>

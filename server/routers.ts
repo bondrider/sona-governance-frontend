@@ -44,6 +44,11 @@ import { resolveDependencies } from "./dependencyResolver";
 import { VORA_TOPICS, VORA_DIMENSIONS, VORA_AGENT_SPEC, UNIFIED_VORA_SERVICE_SPEC, getVoraIntegrationStatus, generateVoraArchitectureDoc } from "./voraFoundation";
 import { scanStaleItems, runAutoEscalation, getStaleSummary, getStaleAlertConfig, updateStaleAlertConfig } from "./staleAlerts";
 import { getApproval, approveSprint, getAuditLog, getApprovalSummary } from "./sprintApproval";
+import {
+  getUATDefinitions, createUATDefinition, updateUATDefinition, deleteUATDefinition,
+  getUATSubmissions, getUATSubmissionsByUatId, createUATSubmission, updateUATSubmission,
+} from "./db";
+import { storagePut } from "./storage";
 // V0.2.14: DB-backed async job queue for LLM calls (survives server restarts)
 import { z } from "zod";
 
@@ -4212,6 +4217,222 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
     architectureDoc: publicProcedure.query(() => {
       return { content: generateVoraArchitectureDoc() };
     }),
+  }),
+  // ═══════════════════════════════════════════════════════
+  // UAT (User Acceptance Testing) Framework
+  // ═══════════════════════════════════════════════════════
+  uat: router({
+    /** Get all UAT definitions for a sprint */
+    definitions: publicProcedure
+      .input(z.object({ sprintId: z.string() }))
+      .query(async ({ input }) => {
+        return getUATDefinitions(input.sprintId);
+      }),
+
+    /** Create a new UAT definition */
+    createDefinition: protectedProcedure
+      .input(z.object({
+        sprintId: z.string(),
+        taskId: z.string().optional(),
+        title: z.string().min(1),
+        description: z.string().optional(),
+        expectedResult: z.string().optional(),
+        steps: z.string().optional(),
+        priority: z.enum(['critical', 'high', 'medium', 'low']).default('medium'),
+        sortOrder: z.number().default(0),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const user = (ctx as any).user;
+        await createUATDefinition({
+          ...input,
+          createdBy: user?.name || 'system',
+        });
+        return { success: true };
+      }),
+
+    /** Update a UAT definition */
+    updateDefinition: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        expectedResult: z.string().optional(),
+        steps: z.string().optional(),
+        priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
+        status: z.enum(['pending', 'passed', 'failed', 'blocked']).optional(),
+        sortOrder: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...updates } = input;
+        await updateUATDefinition(id, updates);
+        return { success: true };
+      }),
+
+    /** Delete a UAT definition */
+    deleteDefinition: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteUATDefinition(input.id);
+        return { success: true };
+      }),
+
+    /** Get all submissions for a sprint */
+    submissions: publicProcedure
+      .input(z.object({ sprintId: z.string() }))
+      .query(async ({ input }) => {
+        return getUATSubmissions(input.sprintId);
+      }),
+
+    /** Get submissions for a specific UAT definition */
+    submissionsByUat: publicProcedure
+      .input(z.object({ uatId: z.number() }))
+      .query(async ({ input }) => {
+        return getUATSubmissionsByUatId(input.uatId);
+      }),
+
+    /** Submit UAT feedback with optional file attachments */
+    submit: protectedProcedure
+      .input(z.object({
+        uatId: z.number(),
+        sprintId: z.string(),
+        verdict: z.enum(['passed', 'failed', 'partial', 'blocked']),
+        feedback: z.string().optional(),
+        pastedContent: z.string().optional(),
+        attachments: z.string().optional(), // JSON array of {url, filename, mimeType}
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const user = (ctx as any).user;
+        await createUATSubmission({
+          ...input,
+          submittedBy: user?.name || 'anonymous',
+          submittedByUserId: user?.id,
+        });
+        // Update the UAT definition status based on verdict
+        const statusMap: Record<string, string> = { passed: 'passed', failed: 'failed', partial: 'failed', blocked: 'blocked' };
+        await updateUATDefinition(input.uatId, { status: statusMap[input.verdict] || 'pending' });
+        return { success: true };
+      }),
+
+    /** Upload a file attachment for UAT submission */
+    uploadAttachment: protectedProcedure
+      .input(z.object({
+        sprintId: z.string(),
+        filename: z.string(),
+        contentBase64: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const buffer = Buffer.from(input.contentBase64, 'base64');
+        const suffix = Math.random().toString(36).substring(2, 8);
+        const fileKey = `uat/${input.sprintId}/${suffix}-${input.filename}`;
+        const { url } = await storagePut(fileKey, buffer, input.mimeType);
+        return { url, filename: input.filename, mimeType: input.mimeType, fileKey };
+      }),
+
+    /** AI analysis of UAT submissions — generates resolution prompt */
+    analyzeSubmissions: protectedProcedure
+      .input(z.object({
+        sprintId: z.string(),
+        uatId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const submissions = await getUATSubmissionsByUatId(input.uatId);
+        const definitions = await getUATDefinitions(input.sprintId);
+        const targetDef = definitions.find(d => d.id === input.uatId);
+        if (!targetDef) throw new TRPCError({ code: 'NOT_FOUND', message: 'UAT definition not found' });
+        if (submissions.length === 0) throw new TRPCError({ code: 'BAD_REQUEST', message: 'No submissions to analyze' });
+
+        const sprintSummary = await getSprintSummary();
+        const submissionDetails = submissions.map(s => {
+          let attachmentInfo = '';
+          if (s.attachments) {
+            try {
+              const atts = JSON.parse(s.attachments);
+              attachmentInfo = `\nAttachments: ${atts.map((a: any) => `${a.filename} (${a.mimeType})`).join(', ')}`;
+            } catch { /* ignore */ }
+          }
+          return `Verdict: ${s.verdict}\nFeedback: ${s.feedback || 'N/A'}\nPasted Content: ${s.pastedContent || 'N/A'}${attachmentInfo}\nDate: ${s.createdAt}`;
+        }).join('\n---\n');
+
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: 'system',
+              content: `You are AEGIS-1, the AI governance engine for the SONA Collective. You analyze UAT (User Acceptance Testing) results and generate actionable resolution prompts.\n\nProject Context:\n${sprintSummary}\n\nYou MUST respond in valid JSON with this schema:\n{\n  "analysis": "Detailed analysis of the UAT results",\n  "rootCause": "Identified root cause of failures",\n  "severity": "critical|high|medium|low",\n  "affectedComponents": ["list of affected components"],\n  "resolutionPrompt": "A complete, ready-to-execute Manus prompt that will fix the identified issues",\n  "confidence": 85,\n  "recommendations": ["list of additional recommendations"]\n}`
+            },
+            {
+              role: 'user',
+              content: `Analyze these UAT results for sprint ${input.sprintId}:\n\nUAT Definition:\nTitle: ${targetDef.title}\nDescription: ${targetDef.description || 'N/A'}\nExpected Result: ${targetDef.expectedResult || 'N/A'}\nSteps: ${targetDef.steps || 'N/A'}\nPriority: ${targetDef.priority}\n\nSubmissions (${submissions.length}):\n${submissionDetails}\n\nGenerate a comprehensive analysis and a resolution prompt.`
+            }
+          ],
+          response_format: { type: 'json_object' as const },
+        });
+
+        const content = (response.choices?.[0]?.message?.content as string) || '{}';
+        let parsed;
+        try { parsed = safeParseLLM(content); } catch { parsed = { analysis: content, resolutionPrompt: 'Unable to parse AI response', confidence: 0 }; }
+
+        // Save AI analysis back to the latest submission
+        const latestSub = submissions[0];
+        if (latestSub) {
+          await updateUATSubmission(latestSub.id, {
+            aiAnalysis: parsed.analysis || content,
+            resolutionPrompt: parsed.resolutionPrompt || '',
+            aiConfidence: parsed.confidence || 0,
+          });
+        }
+
+        return parsed;
+      }),
+
+    /** Auto-generate UAT definitions for a sprint based on its tasks */
+    autoGenerate: protectedProcedure
+      .input(z.object({ sprintId: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const user = (ctx as any).user;
+        const sprintSummary = await getSprintSummary();
+        const { sprints } = await getFullSprintData();
+        const sprint = sprints.find(s => s.id === input.sprintId);
+        if (!sprint) throw new TRPCError({ code: 'NOT_FOUND', message: 'Sprint not found' });
+
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: 'system',
+              content: `You are AEGIS-1. Generate UAT (User Acceptance Testing) scenarios for a sprint. Each UAT should be a concrete, testable scenario that a user can validate.\n\nProject Context:\n${sprintSummary}\n\nRespond in valid JSON: { "uats": [{ "taskId": "S3-T1", "title": "...", "description": "...", "expectedResult": "...", "steps": "Step 1: ...\\nStep 2: ...", "priority": "high" }] }`
+            },
+            {
+              role: 'user',
+              content: `Generate UAT scenarios for sprint ${sprint.id} (${sprint.name}).\nTasks:\n${sprint.tasks.map(t => `- ${t.id}: ${t.title} [${t.status}]`).join('\n')}\n\nGenerate 1-2 UAT scenarios per task, focusing on user-visible functionality.`
+            }
+          ],
+          response_format: { type: 'json_object' as const },
+        });
+
+        const content = (response.choices?.[0]?.message?.content as string) || '{}';
+        let parsed;
+        try { parsed = safeParseLLM(content); } catch { return { success: false, error: 'Failed to parse AI response', generated: 0 }; }
+
+        const uats = parsed.uats || [];
+        let created = 0;
+        for (let i = 0; i < uats.length; i++) {
+          const uat = uats[i];
+          await createUATDefinition({
+            sprintId: input.sprintId,
+            taskId: uat.taskId || null,
+            title: uat.title || `UAT ${i + 1}`,
+            description: uat.description || '',
+            expectedResult: uat.expectedResult || '',
+            steps: uat.steps || '',
+            priority: uat.priority || 'medium',
+            sortOrder: i,
+            createdBy: user?.name || 'AEGIS-1',
+          });
+          created++;
+        }
+
+        return { success: true, generated: created };
+      }),
   }),
   // ═══════════════════════════════════════════════════════
   seed: router({
