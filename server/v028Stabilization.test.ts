@@ -84,10 +84,10 @@ describe("V0.2.18: SseContext — Unified Connection", () => {
     expect(matches).toHaveLength(1);
   });
 
-  it("SseContext should dispatch sona-job-completed events", async () => {
+  it("SseContext should dispatch quantum-job-completed events", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/contexts/SseContext.tsx", "utf-8");
-    expect(content).toContain("sona-job-completed");
+    expect(content).toContain("quantum-job-completed");
   });
 
   it("SseContext should implement progressive reconnection", async () => {
@@ -155,10 +155,10 @@ describe("V0.2.18: SprintRebalancing — Empty Array Guard", () => {
 
 // ── 6. useAsyncJob Improvements Tests ──
 describe("V0.2.18: useAsyncJob — Timeout & SSE Integration", () => {
-  it("should listen for sona-job-completed events", async () => {
+  it("should listen for quantum-job-completed events", async () => {
     const fs = await import("fs");
     const content = fs.readFileSync("client/src/hooks/useAsyncJob.ts", "utf-8");
-    expect(content).toContain("sona-job-completed");
+    expect(content).toContain("quantum-job-completed");
   });
 
   it("should have MAX_POLL_DURATION constant", async () => {
@@ -213,9 +213,9 @@ describe("V0.2.30: Version Badge", () => {
 
 // ── 9. Sprint Data Integrity ──
 describe("V0.2.18: Sprint Data Integrity", () => {
-  it("should have 185 total tasks across all sprints (164 tasks + 20 approval gates + ST2-T9)", () => {
+  it("should have 194 total tasks across all sprints", () => {
     const totalTasks = sprints.reduce((sum, s) => sum + s.tasks.length, 0);
-    expect(totalTasks).toBe(185);
+    expect(totalTasks).toBe(194);
   });
 
   it("should have 20 sprints", () => {

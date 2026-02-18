@@ -22,7 +22,7 @@ export function AntiDriftPanel() {
     {
       icon: Users,
       title: "Agent-Centric Arch",
-      desc: "Features implemented via SONA Collective agents. 5 canonical Intelligence Cells."
+      desc: "Features implemented via Quantum Collective agents. 5 canonical Intelligence Cells."
     },
     {
       icon: Brain,

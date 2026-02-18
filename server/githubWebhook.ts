@@ -2,7 +2,7 @@
  * GitHub Webhook Handler
  * 
  * Receives GitHub events and automatically updates task status
- * in the SONA Sprint Tracker via the taskStatusOverrides table.
+ * in the Quantum Tracker via the taskStatusOverrides table.
  * 
  * Event mapping:
  *   - issue.closed → task status = 'completed'

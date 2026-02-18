@@ -1,5 +1,5 @@
 /**
- * SONA Sprint Tracker — Sprint & Task Seed Script
+ * Quantum Tracker — Sprint & Task Seed Script
  * 
  * Syncs ALL sprints and tasks from the canonical sprints.ts (SSOT)
  * into the sprints_dynamic and tasks_dynamic database tables.

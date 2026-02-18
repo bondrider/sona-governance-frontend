@@ -5,7 +5,7 @@
  * Shows a bell icon with unread count badge. Clicking opens a dropdown
  * with recent notifications (comments, task status changes).
  *
- * Sprint: ST4 — SONA Tracker Enhancements (T8: Notification Persistence)
+ * Sprint: ST4 — Quantum Tracker Enhancements (T8: Notification Persistence)
  */
 
 import { useState, useRef, useEffect, useMemo } from "react";

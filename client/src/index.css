@@ -47,7 +47,7 @@
 
 :root {
   /* Cyber-Organic Futurism Palette - Light Mode (Not primary, but defined) */
-  --primary: oklch(0.75 0.15 190); /* SONA Cyan */
+  --primary: oklch(0.75 0.15 190); /* Quantum Cyan */
   --primary-foreground: oklch(0.1 0.05 190);
   --sidebar-primary: oklch(0.75 0.15 190);
   --sidebar-primary-foreground: oklch(0.1 0.05 190);
@@ -84,7 +84,7 @@
 
 .dark {
   /* Cyber-Organic Futurism Palette - Dark Mode (Primary) */
-  --primary: oklch(0.75 0.15 190); /* SONA Cyan #00D4D4 */
+  --primary: oklch(0.75 0.15 190); /* Quantum Cyan #00D4D4 */
   --primary-foreground: oklch(0.1 0.05 190); /* Dark Teal */
   --sidebar-primary: oklch(0.75 0.15 190);
   --sidebar-primary-foreground: oklch(0.1 0.05 190);

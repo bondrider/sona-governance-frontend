@@ -1,7 +1,7 @@
 /**
  * GitHub Sync Module — Outbound (Tracker → GitHub)
  * 
- * When a task status changes in the SONA Tracker UI, this module
+ * When a task status changes in the Quantum Tracker UI, this module
  * automatically updates the corresponding GitHub issue:
  *   - completed → close issue
  *   - in-progress/pending → reopen issue (if closed)
@@ -46,14 +46,14 @@ interface SyncResult {
 // ── Constants ──
 
 const REPO_MAP: Record<string, string> = {
-  'sona-music': 'bondrider/sonamusic',
-  'sona-tracker': 'bondrider/sona-governance-frontend',
+  'sonamusic': 'bondrider/sonamusic',
+  'quantum-tracker': 'bondrider/sona-governance-frontend',
 };
 
 // Sprint prefix → product line mapping
 const SPRINT_PREFIX_MAP: Record<string, string> = {
-  'S': 'sona-music',
-  'ST': 'sona-tracker',
+  'S': 'sonamusic',
+  'ST': 'quantum-tracker',
 };
 
 const STATUS_LABELS = ['status:new', 'status:pending', 'status:in-progress', 'status:completed', 'status:blocked'];
@@ -63,14 +63,14 @@ const GITHUB_API_BASE = 'https://api.github.com';
 // ── Helpers ──
 
 function getProductLineFromSprintId(sprintId: string): string {
-  if (sprintId.startsWith('ST')) return 'sona-tracker';
-  if (sprintId.startsWith('S')) return 'sona-music';
-  return 'sona-music'; // default
+  if (sprintId.startsWith('ST')) return 'quantum-tracker';
+  if (sprintId.startsWith('S')) return 'sonamusic';
+  return 'sonamusic'; // default
 }
 
 function getRepoFromSprintId(sprintId: string): string {
   const productLine = getProductLineFromSprintId(sprintId);
-  return REPO_MAP[productLine] || REPO_MAP['sona-music'];
+  return REPO_MAP[productLine] || REPO_MAP['sonamusic'];
 }
 
 async function githubRequest(
@@ -88,7 +88,7 @@ async function githubRequest(
   const headers: Record<string, string> = {
     'Authorization': `Bearer ${token}`,
     'Accept': 'application/vnd.github.v3+json',
-    'User-Agent': 'SONA-Sprint-Tracker/0.2.17',
+    'User-Agent': 'Quantum-Tracker/0.2.17',
     'X-GitHub-Api-Version': '2022-11-28',
   };
 

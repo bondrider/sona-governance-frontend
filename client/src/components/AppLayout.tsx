@@ -2,7 +2,7 @@
  * AppLayout — Persistent layout wrapper for ALL pages.
  * 
  * Provides:
- * - Sticky header with SONA branding, hamburger menu, WS indicator, NotificationBell, UserMenu
+ * - Sticky header with QUANTUM TRACKER branding, hamburger menu, WS indicator, NotificationBell, UserMenu
  * - Fallback banner when data is served from static sprints.ts (DB empty)
  * - Consistent footer across all pages
  * - Version badge (dynamic from shared/version.ts)
@@ -72,7 +72,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Sticky Header */}
       <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-xl">
         <div className="container flex h-14 sm:h-16 items-center justify-between">
-          {/* Left side: Hamburger + SONA branding */}
+          {/* Left side: Hamburger + QUANTUM TRACKER branding */}
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
@@ -89,7 +89,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                   <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 </div>
                 <span className="font-display font-bold text-lg sm:text-xl tracking-tight">
-                  SONA <span className="text-primary">TRACKER</span>
+                  QUANTUM <span className="text-primary">TRACKER</span>
                 </span>
                 <Badge variant="outline" className="hidden sm:inline-flex ml-2 font-mono text-[10px] border-primary/30 text-primary">
 {TRACKER_VERSION}</Badge>
@@ -181,7 +181,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Footer */}
       <footer className="border-t border-white/5 py-6 mt-8 bg-black/20">
         <div className="container text-center text-sm text-muted-foreground">
-          <p>SONA Collective &copy; 2026. Powered by Manus AI (AEGIS-1).</p>
+          <p>Quantum Tracker &copy; 2026. Product-Agnostic Governance Engine.</p>
           <p className="mt-1 font-mono text-xs opacity-50">System Status: ONLINE | Drift Levels: 0%</p>
         </div>
       </footer>

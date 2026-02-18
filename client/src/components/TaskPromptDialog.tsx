@@ -229,7 +229,7 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
         `Methodology: ${generateJob.data.geniusInspiration || 'Multi-framework'}`,
         `---`,
         `The prompt has been copied to clipboard and is ready for execution.`,
-        `Open the SONA project in Manus and paste the prompt to begin.`,
+        `Open the Quantum Tracker project in Manus and paste the prompt to begin.`,
       ].join('\n');
       try {
         await notifyMutation.mutateAsync({ title: notifTitle, content: notifContent });
@@ -663,7 +663,7 @@ export function TaskPromptDialog({ open, onOpenChange, task, sprint }: TaskPromp
                 </div>
                 <div className="flex items-center gap-2">
                   <ExternalLink className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                  <span><strong>Open</strong> the SONA project in Manus (new tab)</span>
+                  <span><strong>Open</strong> the Quantum Tracker project in Manus (new tab)</span>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground pt-1">

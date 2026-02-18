@@ -168,19 +168,19 @@ describe("V0.2.21: SSE State Change Tracking", () => {
 
 // ─── 5. Hamburger Position (Left Side) ──────────────────────────
 describe("V0.2.21: Hamburger Menu Position", () => {
-  it("should have hamburger button before the SONA logo in the JSX render", () => {
+  it("should have hamburger button before the QUANTUM logo in the JSX render", () => {
     const appLayoutSource = fs.readFileSync(
       path.resolve(__dirname, "../client/src/components/AppLayout.tsx"),
       "utf-8"
     );
-    // Find the hamburger aria-label and the SONA TRACKER text in the JSX
+    // Find the hamburger aria-label and the QUANTUM TRACKER text in the JSX
     const toggleMenuIndex = appLayoutSource.indexOf('aria-label="Toggle menu"');
-    // Find the SONA TRACKER display text (not comments)
-    const sonaTrackerIndex = appLayoutSource.indexOf('SONA <span');
+    // Find the QUANTUM TRACKER display text (not comments)
+    const quantumTrackerIndex = appLayoutSource.indexOf('QUANTUM <span');
     expect(toggleMenuIndex).toBeGreaterThan(-1);
-    expect(sonaTrackerIndex).toBeGreaterThan(-1);
-    // Hamburger button should come before the SONA TRACKER text
-    expect(toggleMenuIndex).toBeLessThan(sonaTrackerIndex);
+    expect(quantumTrackerIndex).toBeGreaterThan(-1);
+    // Hamburger button should come before the QUANTUM TRACKER text
+    expect(toggleMenuIndex).toBeLessThan(quantumTrackerIndex);
   });
 });
 

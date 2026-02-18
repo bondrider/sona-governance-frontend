@@ -120,7 +120,7 @@ describe('Critical Endpoints Use Dynamic Context', () => {
   it('analyzeEvolution should use await getSprintSummary()', async () => {
     const fs = await import('fs');
     const content = fs.readFileSync('./server/routers.ts', 'utf-8');
-    const section = content.indexOf('Analyze the evolution of the SONA Collective');
+    const section = content.indexOf('Analyze the evolution of the Governed Product');
     expect(section).toBeGreaterThan(0);
     const lineStart = content.lastIndexOf('\n', section);
     const lineEnd = content.indexOf('\n', section);
@@ -156,11 +156,11 @@ describe('productVersions Endpoint', () => {
     expect(content).toContain('bondrider/sona-sprint-tracker');
   });
 
-  it('should return sonaMusic and sonaTracker version objects', async () => {
+  it('should return sonaMusic and quantumTracker version objects', async () => {
     const fs = await import('fs');
     const content = fs.readFileSync('./server/routers.ts', 'utf-8');
     expect(content).toContain('sonaMusic');
-    expect(content).toContain('sonaTracker');
+    expect(content).toContain('quantumTracker');
     expect(content).toContain('fetchedAt');
   });
 });

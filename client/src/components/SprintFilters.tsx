@@ -21,8 +21,8 @@ interface SprintFiltersProps {
 
 const productLineOptions: { value: ProductLine | 'all'; label: string; icon: typeof Music; color: string; activeColor: string }[] = [
   { value: 'all', label: 'All Products', icon: Filter, color: 'text-foreground', activeColor: 'bg-primary/20 border-primary/40 text-primary' },
-  { value: 'sona-music', label: 'SONA Music', icon: Music, color: 'text-cyan-400', activeColor: 'bg-cyan-500/20 border-cyan-500/40 text-cyan-400' },
-  { value: 'sona-tracker', label: 'SONA Tracker', icon: Gauge, color: 'text-amber-400', activeColor: 'bg-amber-500/20 border-amber-500/40 text-amber-400' },
+  { value: 'sonamusic', label: 'Product: SONAMUSIC', icon: Music, color: 'text-cyan-400', activeColor: 'bg-cyan-500/20 border-cyan-500/40 text-cyan-400' },
+  { value: 'quantum-tracker', label: 'Governance: Quantum Tracker', icon: Gauge, color: 'text-amber-400', activeColor: 'bg-amber-500/20 border-amber-500/40 text-amber-400' },
 ];
 
 const horizonOptions: { value: SprintHorizon | 'all'; label: string; icon: typeof Zap; color: string }[] = [

@@ -13,8 +13,8 @@
 - Building Momentum | 15% complete | 5 in progress badges ✅
 
 ## Product Lines
-- SONA Music: 16 sprints · 85 tasks · 12% ✅
-- SONA Tracker: 4 sprints · 28 tasks · 25% ✅
+- SONAMUSIC: 16 sprints · 85 tasks · 12% ✅
+- Quantum Tracker: 4 sprints · 28 tasks · 25% ✅
 
 ## KPIs
 - Sprint Progress: 15% ✅

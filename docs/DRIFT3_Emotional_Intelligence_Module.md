@@ -434,6 +434,6 @@ The structured emotional processing pipeline opens the door to **therapeutic app
 
 - **Sprint S5:** Emotional Arc Engine — original implementation
 - **Sprint S3:** Emotional State Detection — lexicon-based analysis
-- **DRIFT-3 Report:** Anti-Drift Panel, SONA Tracker
+- **DRIFT-3 Report:** Anti-Drift Panel, Quantum Tracker
 - **sonamusic commit:** `73c424f` — feat(DRIFT-3): add EmotionalIntelligenceModule facade
 - **VA-Space Theory:** Russell, J.A. (1980). A circumplex model of affect.

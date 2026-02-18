@@ -89,7 +89,7 @@ export function AIInsightsPanel() {
   const [copiedInsightId, setCopiedInsightId] = useState<string | null>(null);
 
   const copyInsightToManus = useCallback((insight: AIInsight) => {
-    const prompt = `Execute the following AEGIS-1 insight as a Manus task for the SONA Collective:
+    const prompt = `Execute the following AEGIS-1 insight as a Manus task for the governed product portfolio:
 
 ## ${insight.title}
 **Category:** ${insight.category} | **Severity:** ${insight.severity}
@@ -195,7 +195,7 @@ Implement this recommendation following the SSOT roadmap. Write tests, update do
           </div>
           <p className="text-lg font-display font-bold text-foreground">AEGIS-1 is analyzing...</p>
           <p className="text-sm text-muted-foreground mt-2">
-            {asyncJob.progress || 'Applying neuroscience, CAS theory, cybernetics, and 5 more disciplines to your SONA Collective'}
+            {asyncJob.progress || 'Applying neuroscience, CAS theory, cybernetics, and 5 more disciplines to your governed product portfolio'}
           </p>
           {asyncJob.jobId && (
             <p className="text-[10px] text-muted-foreground/40 mt-3 font-mono">
@@ -449,7 +449,7 @@ Implement this recommendation following the SSOT roadmap. Write tests, update do
           <Brain className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
           <p className="text-lg font-display font-bold text-muted-foreground">No analysis yet</p>
           <p className="text-sm text-muted-foreground/60 mt-2 max-w-md mx-auto">
-            Click "Run Analysis" to have AEGIS-1 analyze the SONA Collective using neuroscience, CAS theory, cybernetics, game theory, and more.
+            Click "Run Analysis" to have AEGIS-1 analyze the governed product portfolio using neuroscience, CAS theory, cybernetics, game theory, and more.
           </p>
         </div>
       )}

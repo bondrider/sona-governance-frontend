@@ -69,7 +69,7 @@ export function DriftAlertSystem() {
       return `${s.id} "${s.name}" [${s.horizon}/${s.priority}/${s.status}] ${done}/${total} (${pct}%)${blockedTasks.length > 0 ? ` BLOCKED: ${blockedTasks.map(t => t.id).join(',')}` : ''}${inProgressTasks.length > 0 ? ` IN-PROGRESS: ${inProgressTasks.map(t => t.id).join(',')}` : ''}${s.dependencies?.length ? ` deps:[${s.dependencies.join(',')}]` : ''}`;
     }).join('\n');
 
-    return `# SONA Drift Alert System — AI Analysis Request
+    return `# Quantum Drift Alert System — AI Analysis Request
 
 ## Current State Snapshot
 - **Total Sprints:** ${sprints.length} (${completedSprints.length} completed, ${activeSprints.length} active, ${sprints.length - completedSprints.length - activeSprints.length} planned)
@@ -116,10 +116,10 @@ Respond with structured analysis using headers and bullet points. Include a Merm
         .map(t => `- [${s.id}] ${t.id}: ${t.title}`)
     );
 
-    return `# Manus Execution Instruction — SONA Sprint Tracker
+    return `# Manus Execution Instruction — Quantum Tracker
 
 ## Context
-You are continuing development on the SONA Sprint Tracker (V0.2.31).
+You are continuing development on the Quantum Tracker (V0.2.31).
 Current state: ${metrics.completedTasks}/${metrics.totalTasks} tasks completed (${metrics.overallProgress}%).
 Alert level: ${alertLevel.toUpperCase()} | Cognitive load: ${cognitiveLoad}%
 
@@ -128,7 +128,7 @@ ${nextTasks.join('\n')}
 
 ${blockedTasks.length > 0 ? `## Blocked Tasks (Needs Unblocking)\n${blockedTasks.join('\n')}\n` : ''}
 ## Execution Rules
-1. **Anti-Drift Protocol:** Before starting any task, validate it exists in the SONA Tracker sprints.ts. If not, add it to the appropriate sprint.
+1. **Anti-Drift Protocol:** Before starting any task, validate it exists in the Quantum Tracker sprints.ts. If not, add it to the appropriate sprint.
 2. **SSOT Compliance:** After completing each task, update the task status in sprints.ts and run the database seed.
 3. **Version Tracking:** All changes must be reflected in the VersionChangelog and shared/version.ts.
 4. **Documentation:** Every significant change requires a Mermaid diagram in the execution report.
@@ -136,9 +136,9 @@ ${blockedTasks.length > 0 ? `## Blocked Tasks (Needs Unblocking)\n${blockedTasks
 6. **Test Coverage:** Write vitest tests for all new server-side functionality.
 
 ## Workflow
-1. Read the current sprint state from the SONA Tracker dashboard
+1. Read the current sprint state from the Quantum Tracker dashboard
 2. Pick the highest-priority pending task from the queue above
-3. Implement the task following the SONA Anti-Drift methodology
+3. Implement the task following the Quantum Anti-Drift methodology
 4. Update sprints.ts task status to 'completed'
 5. Run \`pnpm test\` to verify no regressions
 6. Save checkpoint with detailed description

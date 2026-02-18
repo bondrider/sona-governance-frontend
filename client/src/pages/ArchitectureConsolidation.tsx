@@ -71,7 +71,7 @@ const PRIORITY_ACTIONS: PriorityAction[] = [
     id: 'component-audit',
     number: 4,
     title: 'Shared Component Library',
-    subtitle: 'Audit cross-repo duplicates and design @sona/ui-governance package',
+    subtitle: 'Audit cross-repo duplicates and design @quantum/ui-governance package',
     icon: <Cpu className="w-5 h-5" />,
     color: 'text-cyan-400',
     bgGlow: 'shadow-[0_0_30px_rgba(34,211,238,0.15)]',

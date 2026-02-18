@@ -18,7 +18,7 @@ Sprint S1 unified three parallel Intent Engine implementations into a single can
 
 ## 2. Problem Statement (Pre-Sprint State)
 
-Before S1, the SONA Collective had three independent Intent Engine implementations operating in parallel:
+Before S1, the Quantum Collective had three independent Intent Engine implementations operating in parallel:
 
 | Engine | File | Lines | Pattern | Callers |
 |--------|------|-------|---------|---------|

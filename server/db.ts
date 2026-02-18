@@ -592,7 +592,7 @@ export async function getFullSprintData(): Promise<{ sprints: typeof staticSprin
       horizon: (sprint.horizon ?? 'evolution') as 'stabilization' | 'consolidation' | 'evolution',
       priority: (sprint.priority ?? 'medium') as 'critical' | 'high' | 'medium' | 'low',
       dependencies: (sprint.dependencies as string[]) ?? [],
-      productLine: (sprint.productLine ?? 'sona-music') as 'sona-music' | 'sona-tracker',
+      productLine: (sprint.productLine ?? 'sonamusic') as 'sonamusic' | 'quantum-tracker',
     };
   });
 

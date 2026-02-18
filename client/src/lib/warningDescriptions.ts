@@ -6,7 +6,7 @@
  * - techExplanation: Technical details for engineers
  * - manusPrompt: A copiable instruction prompt for Manus to resolve the issue
  * - severity: critical | high | medium
- * - relatedDrifts: DRIFT IDs from the SONA audit
+ * - relatedDrifts: DRIFT IDs from the audit
  * - relatedSprints: Sprint IDs that address this issue
  */
 
@@ -29,9 +29,9 @@ export const warningDescriptions: Record<string, WarningDescription> = {
     severity: 'critical',
     nonTechExplanation: 'The system that understands what users want to do has been built three separate times by different teams. This means the same feature exists in three different versions, which creates confusion, wastes resources, and makes it harder to fix bugs — because a fix in one version doesn\'t automatically apply to the others. Think of it like having three different reception desks in a hotel, each with different rules.',
     techExplanation: 'DRIFT-3 identified 3 parallel Intent Engine implementations across the sonamusic codebase: (1) IntentEngine.ts in /core, (2) IntentParser.ts in /agents, (3) NLPIntentExtractor.ts in /services. Each has divergent intent taxonomies, different confidence thresholds, and incompatible output schemas. The canonical implementation should be IntentEngine.ts with a unified IntentResult interface. The other two should be refactored to delegate to the canonical engine via the Nexus.ai Agent gateway.',
-    manusPrompt: `SONA COLLECTIVE — CRITICAL FIX: Intent Engine Unification (DRIFT-3)
+    manusPrompt: `QUANTUM COLLECTIVE — CRITICAL FIX: Intent Engine Unification (DRIFT-3)
 
-CONTEXT: The SONA Collective codebase has 3 parallel Intent Engine implementations that need to be consolidated into a single canonical engine. This is Sprint S1's primary objective.
+CONTEXT: The Quantum Collective codebase has 3 parallel Intent Engine implementations that need to be consolidated into a single canonical engine. This is Sprint S1's primary objective.
 
 TASK: Analyse the bondrider/sonamusic repository and execute the following:
 
@@ -66,9 +66,9 @@ RELATED: DRIFT-3, Sprint S1, Gap G1 (Naming Inconsistency)`,
     severity: 'high',
     nonTechExplanation: 'The dialogue system that asks users thoughtful questions to understand their creative intent has been built four times. One of these versions is in Portuguese and was never properly retired. This means the system might sometimes use outdated Portuguese logic instead of the current English version, leading to inconsistent user experiences.',
     techExplanation: 'DRIFT-5 identified 4 Socratic Engine variants: (1) SocraticEngine.ts (primary), (2) SocraticDialogManager.ts (v2), (3) SocraticFlowController.ts (v3), (4) SocraticEngine_PT.ts (legacy Portuguese, no deprecation path). The PT variant uses hardcoded Portuguese prompts and a different question taxonomy. All 4 share similar logic but with divergent state machines. Consolidation target: SocraticFlowController.ts (most recent) with i18n support replacing the PT variant.',
-    manusPrompt: `SONA COLLECTIVE — HIGH PRIORITY: Socratic Engine Consolidation (DRIFT-5)
+    manusPrompt: `QUANTUM COLLECTIVE — HIGH PRIORITY: Socratic Engine Consolidation (DRIFT-5)
 
-CONTEXT: The SONA Collective has 4 Socratic Engine implementations, including 1 legacy Portuguese version without a deprecation path. Sprint S4 addresses this consolidation.
+CONTEXT: The Quantum Collective has 4 Socratic Engine implementations, including 1 legacy Portuguese version without a deprecation path. Sprint S4 addresses this consolidation.
 
 TASK: Analyse the bondrider/sonamusic repository and execute:
 
@@ -101,7 +101,7 @@ RELATED: DRIFT-5, Sprint S4, PRISMA HiC governance framework`,
     severity: 'medium',
     nonTechExplanation: 'The Nexus agent is the central "translator" that connects the system to different AI models (like GPT, Claude, etc.). While it works well, some parts of the codebase still call AI models directly instead of going through Nexus. This is like having employees who bypass the company switchboard to make calls — it works, but you lose control and visibility over what\'s happening.',
     techExplanation: 'Nexus.ai Agent serves as the model-agnostic LLM gateway, but audit found 5 direct LLM API calls that bypass Nexus in the sonamusic codebase. These direct calls use hardcoded model names and API keys, creating vendor lock-in risk. All LLM invocations should route through Nexus for: (1) unified rate limiting, (2) model fallback chains, (3) cost tracking, (4) prompt caching. Current bypass locations need to be identified and refactored.',
-    manusPrompt: `SONA COLLECTIVE — MEDIUM PRIORITY: Nexus.ai Gateway Enforcement
+    manusPrompt: `QUANTUM COLLECTIVE — MEDIUM PRIORITY: Nexus.ai Gateway Enforcement
 
 CONTEXT: The Nexus.ai Agent is the model-agnostic LLM gateway, but some code bypasses it with direct API calls. This creates vendor lock-in and loses observability.
 
@@ -134,7 +134,7 @@ RELATED: Sprint S1, Nexus.ai centralisation`,
     severity: 'medium',
     nonTechExplanation: 'VORA is the engine that understands the emotional qualities of music across 8 dimensions (like energy, tension, novelty). The risk is that some of these dimensions haven\'t been fully calibrated with real user data yet, so the emotional readings might not always match what listeners actually feel. It\'s like a thermometer that hasn\'t been tested against a known temperature.',
     techExplanation: 'The VORA Engine implements 8-dimensional emotional analysis (Valence, Arousal, Dominance, Tension, Novelty, Complexity, Familiarity, Engagement) but calibration data is limited. Dimensions 5-8 (Novelty, Complexity, Familiarity, Engagement) rely on heuristic weights rather than ML-trained models. The confidence intervals for these dimensions are wider than acceptable (>0.3 variance). Sprints S2-S4 address progressive calibration with real user feedback loops.',
-    manusPrompt: `SONA COLLECTIVE — MEDIUM PRIORITY: VORA Engine Calibration Enhancement
+    manusPrompt: `QUANTUM COLLECTIVE — MEDIUM PRIORITY: VORA Engine Calibration Enhancement
 
 CONTEXT: The VORA Engine's 8-dimensional emotional analysis has calibration gaps in dimensions 5-8 (Novelty, Complexity, Familiarity, Engagement).
 
@@ -165,7 +165,7 @@ RELATED: Sprints S2, S3, S4, VORA 8-Dimension Specification`,
     severity: 'medium',
     nonTechExplanation: 'The Agent Orchestrator is like a conductor leading an orchestra of 38 AI musicians. The risk is that as more agents are added, the conductor might struggle to keep everyone in sync. If one agent takes too long or fails, it could create a chain reaction affecting other agents. The system needs better "sheet music" (protocols) for handling these situations.',
     techExplanation: 'The Agent Orchestrator manages 38 autonomous agents but lacks formal circuit breaker patterns and backpressure mechanisms. Current failure mode: if an agent times out, the orchestrator retries indefinitely without degrading gracefully. Missing: (1) circuit breaker per agent, (2) bulkhead isolation between agent groups, (3) priority queue for critical vs. non-critical agent tasks, (4) health check aggregation dashboard. Sprint S7 addresses orchestration hardening.',
-    manusPrompt: `SONA COLLECTIVE — MEDIUM PRIORITY: Agent Orchestrator Resilience
+    manusPrompt: `QUANTUM COLLECTIVE — MEDIUM PRIORITY: Agent Orchestrator Resilience
 
 CONTEXT: The Agent Orchestrator manages 38 agents but lacks circuit breakers and backpressure mechanisms.
 
@@ -199,7 +199,7 @@ RELATED: Sprint S7, S14, Agent Infrastructure`,
     severity: 'medium',
     nonTechExplanation: 'The Swarm Healing Manager is the system\'s "doctor" — it detects when AI agents get sick (fail) and tries to heal them. The risk is that the healing protocols don\'t cover all types of failures yet. Some failures might go undetected, and the system doesn\'t yet learn from past failures to prevent them from happening again.',
     techExplanation: 'The Swarm Healing Manager handles agent recovery but has gaps: (1) no persistent failure log for post-mortem analysis, (2) recovery strategies are hardcoded rather than configurable per agent type, (3) no escalation path when self-healing fails (should notify human operator via PRISMA HiC), (4) missing correlation between failures across agents (cascade detection). Sprint S14 addresses swarm intelligence improvements.',
-    manusPrompt: `SONA COLLECTIVE — MEDIUM PRIORITY: Swarm Healing Enhancement
+    manusPrompt: `QUANTUM COLLECTIVE — MEDIUM PRIORITY: Swarm Healing Enhancement
 
 CONTEXT: The Swarm Healing Manager needs persistent failure logging, configurable recovery strategies, and PRISMA HiC escalation.
 
@@ -233,7 +233,7 @@ RELATED: Sprint S14, PRISMA HiC Framework`,
     severity: 'medium',
     nonTechExplanation: 'The Shared Ontology is like the project\'s dictionary — it defines what every term means so all AI agents speak the same language. The problem is that 22 terms (like the names of "Intelligence Cells") are spelled or named differently in different parts of the system. It\'s like having some documents call it "HR Department" and others call it "People Team" — technically the same thing, but confusing.',
     techExplanation: 'DRIFT-1 identified 22 inconsistent Intelligence Cell naming conventions across the codebase. The Shared Ontology should provide canonical names, but the mapping is incomplete. Examples: "EmotionAnalyzer" vs "EmotionalAnalysisCell" vs "VORA_EmotionCell" all refer to the same component. Sprint S12 addresses ontology standardisation with a canonical name registry and automated linting.',
-    manusPrompt: `SONA COLLECTIVE — MEDIUM PRIORITY: Shared Ontology Standardisation (DRIFT-1)
+    manusPrompt: `QUANTUM COLLECTIVE — MEDIUM PRIORITY: Shared Ontology Standardisation (DRIFT-1)
 
 CONTEXT: 22 Intelligence Cell names are inconsistent across the codebase. The Shared Ontology needs a canonical mapping.
 
@@ -267,7 +267,7 @@ RELATED: DRIFT-1, Sprint S12, Shared Ontology`,
     severity: 'medium',
     nonTechExplanation: 'Currently, the AI agents have no long-term memory. Each time a user starts a new session, the agents forget everything from before. The Episodic Memory Store will give agents the ability to remember past interactions, user preferences, and creative decisions — like a personal assistant who remembers your favourite coffee order.',
     techExplanation: 'Insight-1 identified that agents lack persistent episodic memory. Current state: agents use only session-scoped context (lost on restart). Planned implementation: vector-based episodic memory store with temporal decay, allowing agents to recall past interactions weighted by recency and relevance. Integration points: Socratic Engine (remember user preferences), VORA (remember emotional patterns), CreationFlowAgent (remember creative decisions). Sprint S6 addresses this.',
-    manusPrompt: `SONA COLLECTIVE — PLANNED: Episodic Memory Store Implementation
+    manusPrompt: `QUANTUM COLLECTIVE — PLANNED: Episodic Memory Store Implementation
 
 CONTEXT: Agents currently lack persistent memory across sessions. Sprint S6 plans the Episodic Memory Store.
 

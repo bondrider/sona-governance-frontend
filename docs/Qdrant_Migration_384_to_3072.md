@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-This document describes the production migration of the SONA Music knowledge base from **all-MiniLM-L6-v2** (384 dimensions) to **text-embedding-3-large** (3072 dimensions) in the Qdrant vector database hosted on Railway. The migration re-embeds all 7,817 existing knowledge points with the higher-dimensional model, significantly improving semantic search accuracy for music generation context retrieval.
+This document describes the production migration of the SONAMUSIC knowledge base from **all-MiniLM-L6-v2** (384 dimensions) to **text-embedding-3-large** (3072 dimensions) in the Qdrant vector database hosted on Railway. The migration re-embeds all 7,817 existing knowledge points with the higher-dimensional model, significantly improving semantic search accuracy for music generation context retrieval.
 
 ---
 
@@ -231,7 +231,7 @@ graph TB
 
 ---
 
-## 7. Impact on SONA Music Features
+## 7. Impact on SONAMUSIC Features
 
 | Feature | Impact | Expected Improvement |
 |---------|--------|---------------------|

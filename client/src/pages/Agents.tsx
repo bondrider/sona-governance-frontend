@@ -46,7 +46,7 @@ interface AgentInfo {
   icon: typeof Bot;
 }
 
-// Known SONA agent roster (38 agents)
+// Known agent roster (38 agents)
 const AGENT_ROSTER: AgentInfo[] = [
   // Core Agents
   { name: "MaestroAgent", role: "Central Orchestrator", category: "orchestration", icon: Zap },

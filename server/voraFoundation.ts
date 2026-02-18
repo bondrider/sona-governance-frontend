@@ -2,7 +2,7 @@
  * VORA Foundation Module — Sprint S2
  * 
  * Implements the architectural foundation for integrating VORA (Voice Recommendation Agent)
- * into the SONA Collective as a first-class agent with dedicated EventBus topics.
+ * into the Quantum Collective as a first-class agent with dedicated EventBus topics.
  * 
  * Based on analysis of bondrider/sonamusic:
  * - server/agents/core/AgentEventBus.ts (Redis Pub/Sub with TOPICS constant)
@@ -14,7 +14,7 @@
  * - S2-T2: UnifiedVoraService specification
  * - S2-T3: 5 VORA-specific EventBus topics
  * 
- * @author SONA Sprint Tracker (AEGIS-1)
+ * @author Quantum Tracker (AEGIS-1)
  * @date 2026-02-16
  */
 
@@ -358,7 +358,7 @@ export function generateVoraArchitectureDoc(): string {
 
 ## Executive Summary
 
-The VORA Foundation sprint (S2) establishes VORA as a first-class agent within the SONA Collective
+The VORA Foundation sprint (S2) establishes VORA as a first-class agent within the Quantum Collective
 by defining dedicated EventBus topics, a realtime agent specification, and a unified service facade.
 This resolves drifts DRIFT-4, G1, G3, and G9 from the SSOT roadmap.
 

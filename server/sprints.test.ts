@@ -979,8 +979,8 @@ describe("Document Library — Data Model Validation", () => {
   it("should validate a well-formed document", () => {
     const doc = {
       externalId: 'DOC-001',
-      title: 'SONA Collective Strategic Ecosystem Analysis',
-      description: 'Comprehensive analysis of the SONA ecosystem with 10 recommendations.',
+      title: 'Quantum Collective Strategic Ecosystem Analysis',
+      description: 'Comprehensive analysis of the ecosystem with 10 recommendations.',
       url: 'https://example.com/doc.md',
       category: 'analysis',
       status: 'current',
@@ -1090,7 +1090,7 @@ describe("Tech Stack — Data Model Validation", () => {
       version: '19.2.1',
       category: 'frontend',
       health: 'healthy',
-      description: 'UI framework for the SONA ecosystem',
+      description: 'UI framework for the ecosystem',
       usedIn: ['sonamusic', 'sona-governance-frontend', 'sona-sprint-tracker'],
       dependencies: ['react-dom', 'wouter', 'tailwindcss'],
       relatedSprints: ['S9', 'S13'],

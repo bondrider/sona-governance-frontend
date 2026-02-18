@@ -93,13 +93,13 @@ async function getSprintSummary(): Promise<string> {
       ? `\n\nActive Documents (${docs.length}): ${docs.slice(0, 10).map(d => `${d.title} [${d.documentType}${d.versionTag ? `, ${d.versionTag}` : ''}]`).join('; ')}`
       : '';
 
-    _cachedSummary = `SONA Collective Sprint Tracker — ${allSprints.length} sprints across 3 horizons (${overallProgress}% overall, ${completedTasks}/${totalTasks} tasks):
+    _cachedSummary = `Governed Product Sprint Tracker — ${allSprints.length} sprints across 3 horizons (${overallProgress}% overall, ${completedTasks}/${totalTasks} tasks):
 ${formatHorizon('stabilization', horizons.stabilization)}
 ${formatHorizon('consolidation', horizons.consolidation)}
 ${formatHorizon('evolution', horizons.evolution)}
 
 Active sprints: ${activeSprints.map(s => `${s.id} ${s.name}`).join(', ') || 'None'}
-Product lines: SONA Music (${allSprints.filter(s => s.productLine === 'sona-music').length} sprints), SONA Tracker (${allSprints.filter(s => s.productLine === 'sona-tracker').length} sprints)
+Product lines: SONAMUSIC (${allSprints.filter(s => s.productLine === 'sonamusic').length} sprints), Quantum Tracker (${allSprints.filter(s => s.productLine === 'quantum-tracker').length} sprints)
 Key components: 38+ autonomous agents, NexusAgent (LLM gateway), VORAEngine (8 dimensions), IntentEngine (unified), MaestroSquadCoordinator, SharedOntology, SwarmHealingManager, KeywordOntology (760+ terms, 25 categories), AdvancedStylePicker, GlobalConfirmBar.
 Repositories: bondrider/sonamusic (main app — Railway), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker — Manus).
 Database: 123 tables, 15k+ seeded terms across keyword ontology, musical genres, cultural fusion, and governance domains.${docSummary}`;
@@ -108,12 +108,12 @@ Database: 123 tables, 15k+ seeded terms across keyword ontology, musical genres,
     return _cachedSummary;
   } catch (e) {
     // Fallback to static summary if DB is unavailable
-    return `SONA Collective Sprint Tracker — 20 sprints across 3 horizons. Key components: 38+ agents, NexusAgent, VORAEngine, IntentEngine, KeywordOntology (760+ terms). Repositories: bondrider/sonamusic, sona-sprint-tracker.`;
+    return `Governed Product Sprint Tracker — 20 sprints across 3 horizons. Key components: 38+ agents, NexusAgent, VORAEngine, IntentEngine, KeywordOntology (760+ terms). Repositories: bondrider/sonamusic, sona-sprint-tracker.`;
   }
 }
 
 // Keep backward compatibility — synchronous fallback for non-async contexts
-const SPRINT_SUMMARY = `SONA Collective Sprint Tracker — 20 sprints across 3 horizons (dynamic context loaded at runtime).
+const SPRINT_SUMMARY = `Governed Product Sprint Tracker — 20 sprints across 3 horizons (dynamic context loaded at runtime).
 Key components: 38+ autonomous agents, NexusAgent (LLM gateway), VORAEngine (8 dimensions), IntentEngine (unified), MaestroSquadCoordinator, SharedOntology, SwarmHealingManager, KeywordOntology (760+ terms, 25 categories).
 Repositories: bondrider/sonamusic (main app — Railway), bondrider/sona-governance-frontend (governance UI), sona-sprint-tracker (this tracker — Manus).
 Database: 123 tables, 15k+ seeded terms across keyword ontology, musical genres, cultural fusion, and governance domains.`;
@@ -251,7 +251,7 @@ async function fetchGitHubIssues(repo: string): Promise<GitHubIssue[]> {
   try {
     const headers: Record<string, string> = {
       'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': 'SONA-Sprint-Tracker/1.0',
+      'User-Agent': 'Quantum-Tracker/1.0',
     };
     const ghToken = process.env.GITHUB_TOKEN;
     if (ghToken) headers['Authorization'] = `Bearer ${ghToken}`;
@@ -392,7 +392,7 @@ export const appRouter = router({
         try {
           const response = await invokeLLM({
             messages: [
-              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory", "techDebtFlags": ["Identified tech debt items in this sprint"]}` },
+              { role: 'system', content: `You are AEGIS-1, the strategic AI advisor for the Governed Product. Provide a brief, focused analysis of a single sprint. Return JSON: {"healthScore": <0-100>, "riskLevel": "low|medium|high|critical", "summary": "2-3 sentences", "strengths": ["str1"], "concerns": ["c1"], "recommendation": "One key action", "scientificInsight": "One relevant insight from neuroscience/CAS/cybernetics/game theory", "techDebtFlags": ["Identified tech debt items in this sprint"]}` },
               { role: 'user', content: `Analyze sprint ${input.sprintId} — ${input.sprintName}:\nFocus: ${input.sprintFocus}\nHorizon: ${input.sprintHorizon}\nProgress: ${input.sprintProgress}% (${input.completedCount}/${input.taskCount} tasks, ${input.blockedCount} blocked)\n\nContext: ${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
@@ -415,7 +415,7 @@ export const appRouter = router({
           const response = await invokeLLM({
             messages: [
               { role: 'system', content: `You are AEGIS-1. Analyze the overall project evolution. Return JSON: {"evolutionPhase": "string", "maturityScore": <0-100>, "trajectoryDirection": "ascending|stable|declining|pivoting", "milestones": [{"title": "string", "status": "achieved|in-progress|upcoming", "impact": "string"}], "technicalDebt": {"score": <0-100>, "hotspots": ["string"]}, "architecturalHealth": {"score": <0-100>, "strengths": ["string"], "weaknesses": ["string"]}, "teamVelocityAssessment": "string", "sixMonthProjection": "string", "criticalPathAnalysis": "string", "innovationIndex": <0-100>}. MANDATORY: Include specific tech debt hotspots and actionable remediation steps in the technicalDebt field.` },
-              { role: 'user', content: `Analyze the evolution of the SONA Collective:\n\n${await getSprintSummary()}` },
+              { role: 'user', content: `Analyze the evolution of the Governed Product:\n\n${await getSprintSummary()}` },
             ],
             response_format: { type: 'json_object' },
           });
@@ -440,7 +440,7 @@ export const appRouter = router({
             const response = await invokeLLM({
               messages: [
                 { role: 'system', content: `You are AEGIS-1. Infer project objectives and perform gap analysis. Return JSON: {"inferredObjectives": [{"id": "OBJ-N", "title": "string", "description": "string", "category": "technical|product|governance|innovation|quality", "priority": "critical|high|medium|low", "alignedSprints": ["S1"], "completionEstimate": <0-100>, "gaps": [{"description": "string", "severity": "critical|high|medium|low", "suggestedSprint": "SN", "suggestedTask": "string"}]}], "overallAlignment": <0-100>, "misalignedSprints": [{"sprintId": "SN", "reason": "string", "suggestedRealignment": "string"}], "missingObjectives": [{"title": "string", "rationale": "string", "suggestedCategory": "string"}]}` },
-                { role: 'user', content: `Based on the SONA Collective sprint data, infer strategic objectives and perform gap analysis:\n\n${await getSprintSummary()}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
+                { role: 'user', content: `Based on the Governed Product sprint data, infer strategic objectives and perform gap analysis:\n\n${await getSprintSummary()}${existingCtx}\n\nInfer 5-8 strategic objectives, identify gaps, and flag misaligned sprints.` },
               ],
               response_format: { type: 'json_object' },
             });
@@ -461,7 +461,7 @@ export const appRouter = router({
           input: { focusArea: input.focusArea, sprintContext: input.sprintContext },
           execute: async (updateProgress) => {
             await updateProgress('Preparing AEGIS-1 analysis...');
-            const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. Expert in: Neuroscience & NLP, CAS, Cybernetics, Evolutionary Biology, Game Theory, Information Theory, Prompt Engineering, Agentic AI. Analyze the project and provide 5-7 constructive insights. Return JSON: {"overallAssessment": "string", "riskScore": <0-100>, "maturityLevel": "embryonic|emerging|developing|maturing|mature", "insights": [{"id": "AI-N", "category": "architecture|process|risk|opportunity|governance", "severity": "critical|high|medium|info", "title": "string", "analysis": "string", "recommendation": "string", "affectedSprints": ["S1"], "scientificBasis": "string", "newTask": {"sprintId": "SN", "taskTitle": "string", "rationale": "string"}}], "nextPriorityActions": ["string"]}`;
+            const systemPrompt = `You are AEGIS-1, the strategic AI advisor for the Governed Product. Expert in: Neuroscience & NLP, CAS, Cybernetics, Evolutionary Biology, Game Theory, Information Theory, Prompt Engineering, Agentic AI. Analyze the project and provide 5-7 constructive insights. Return JSON: {"overallAssessment": "string", "riskScore": <0-100>, "maturityLevel": "embryonic|emerging|developing|maturing|mature", "insights": [{"id": "AI-N", "category": "architecture|process|risk|opportunity|governance", "severity": "critical|high|medium|info", "title": "string", "analysis": "string", "recommendation": "string", "affectedSprints": ["S1"], "scientificBasis": "string", "newTask": {"sprintId": "SN", "taskTitle": "string", "rationale": "string"}}], "nextPriorityActions": ["string"]}`;
             await updateProgress('Calling AEGIS-1 LLM engine...');
             const response = await invokeLLM({
               messages: [
@@ -492,7 +492,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const dynamicContext = await getSprintSummary();
-        const IMPACT_SYSTEM_PROMPT = `You are AEGIS-1, the strategic AI advisor for the SONA Collective. You are an expert in Complex Adaptive Systems (Kauffman), Cybernetics (Ashby's Law of Requisite Variety), Systems Thinking (Senge), Anti-Fragility (Taleb), Neuroscience (Friston's Free Energy Principle), Game Theory (Nash), Information Theory (Shannon), and Evolutionary Biology (fitness landscapes).
+        const IMPACT_SYSTEM_PROMPT = `You are AEGIS-1, the strategic AI advisor for the Governed Product. You are an expert in Complex Adaptive Systems (Kauffman), Cybernetics (Ashby's Law of Requisite Variety), Systems Thinking (Senge), Anti-Fragility (Taleb), Neuroscience (Friston's Free Energy Principle), Game Theory (Nash), Information Theory (Shannon), and Evolutionary Biology (fitness landscapes).
 
 Your task: Analyze whether integrating a specific AI Stack recommendation into the current SSoT roadmap would CREATE ALIGNMENT or CREATE MORE DRIFT. Then generate a high-quality, anti-drift Manus prompt.
 
@@ -594,7 +594,7 @@ The Manus prompt MUST:
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the SONA Collective. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion", "techDebtImpact": "none|introduces|reduces"}. MANDATORY: Assess whether this suggestion introduces, perpetuates, or reduces tech debt.` },
+            { role: 'system', content: `You are AEGIS-1. Triage a bucket list suggestion for the Governed Product. Return JSON: {"priority": "critical|high|medium|low", "category": "technical|product|governance|ux|performance", "suggestedSprint": "SN or null", "suggestedObjective": "string or null", "rationale": "string", "effort": "small|medium|large", "impact": "low|medium|high|critical", "recommendation": "accept|defer|reject|needs-discussion", "techDebtImpact": "none|introduces|reduces"}. MANDATORY: Assess whether this suggestion introduces, perpetuates, or reduces tech debt.` },
             { role: 'user', content: `Triage this suggestion:\nTitle: ${input.title}\nDescription: ${input.description}\n\nContext: ${await getSprintSummary()}` },
           ],
           response_format: { type: 'json_object' },
@@ -766,7 +766,7 @@ The Manus prompt MUST:
 
       const docTypeInstruction = typeInstructions[doc.documentType] || typeInstructions.analysis;
 
-      const systemPrompt = `You are AEGIS-1 — the Document Intelligence Engine for the SONA Collective.
+      const systemPrompt = `You are AEGIS-1 — the Document Intelligence Engine for the Governed Product.
 You generate rich, authoritative, publication-quality technical documents in English.
 
 CRITICAL RULES:
@@ -774,7 +774,7 @@ CRITICAL RULES:
 2. EVERY document MUST include at least 2 Mermaid diagrams using \`\`\`mermaid code blocks.
 3. EVERY document MUST include at least 2 data tables using Markdown table syntax.
 4. Use proper Markdown formatting: headers (##), bold, lists, code blocks, blockquotes.
-5. All content must be specific to the SONA project — reference actual sprints, tasks, components, and architecture.
+5. All content must be specific to the project — reference actual sprints, tasks, components, and architecture.
 6. Include a "Additional Insights" section with minimum 5 new points not in the original description.
 7. Include stakeholder impact analysis where relevant.
 8. All data must be verifiable — never fabricate metrics. Use project context provided.
@@ -849,12 +849,12 @@ Remember: Write a COMPLETE, RICH document with multiple sections, Mermaid diagra
       // Auto-notify on drift detection
       try {
         if (input.healthScore !== undefined && input.healthScore < 40) {
-          await notifyOwner({ title: '⚠️ SONA Tracker: Critical Health Score', content: `Health score dropped to ${input.healthScore}%. Drift indicators: ${JSON.stringify(input.driftIndicators || {})}. Label: ${input.label || 'N/A'}` });
+          await notifyOwner({ title: '⚠️ Quantum Tracker: Critical Health Score', content: `Health score dropped to ${input.healthScore}%. Drift indicators: ${JSON.stringify(input.driftIndicators || {})}. Label: ${input.label || 'N/A'}` });
         }
         if (input.driftIndicators) {
           const indicators = typeof input.driftIndicators === 'string' ? JSON.parse(input.driftIndicators) : input.driftIndicators;
           if (indicators.scheduleSlippage > 20 || indicators.cognitiveLoad > 90) {
-            await notifyOwner({ title: '🚨 SONA Tracker: Drift Alert', content: `Schedule slippage: ${indicators.scheduleSlippage || 0}%, Cognitive load: ${indicators.cognitiveLoad || 0}%. Immediate attention required.` });
+            await notifyOwner({ title: '🚨 Quantum Tracker: Drift Alert', content: `Schedule slippage: ${indicators.scheduleSlippage || 0}%, Cognitive load: ${indicators.cognitiveLoad || 0}%. Immediate attention required.` });
           }
         }
       } catch (e) { console.warn('[Notification] Failed to send drift alert:', e); }
@@ -870,7 +870,7 @@ Remember: Write a COMPLETE, RICH document with multiple sections, Mermaid diagra
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1, the Manus Prompt Generator for the SONA Collective. Generate a precise, contextual prompt that a developer can copy/paste into the Manus AI interface to execute a task aligned with the SSOT roadmap. The prompt must:
+            { role: 'system', content: `You are AEGIS-1, the Manus Prompt Generator for the Governed Product. Generate a precise, contextual prompt that a developer can copy/paste into the Manus AI interface to execute a task aligned with the SSOT roadmap. The prompt must:
 1. Reference the specific sprint, tasks, and dependencies
 2. Include anti-drift instructions (check existing code, avoid duplications)
 3. Reference the correct repositories and file paths
@@ -893,7 +893,7 @@ Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Sh
     // Generates a comprehensive, self-contained Manus prompt
     // for executing all tasks in a sprint with full context,
     // interdependencies, anti-drift guards, and post-execution
-    // instructions to update SONA Tracker and generate next prompt.
+    // instructions to update Quantum Tracker and generate next prompt.
     // ═══════════════════════════════════════════════════════
     generateSprintPrompt: publicProcedure.input(z.object({
       sprintId: z.string(),
@@ -913,7 +913,7 @@ Return JSON: {"prompt": "The full prompt text ready to copy/paste", "title": "Sh
       productLine: z.string(),
       allSprintsSummary: z.string().optional(),
     })).mutation(async ({ input, ctx }) => {
-      const SPRINT_PROMPT_SYSTEM = `You are AEGIS-1 operating in SUPREME GENIUS MODE — the most advanced sprint execution prompt engineering system for the SONA Collective.
+      const SPRINT_PROMPT_SYSTEM = `You are AEGIS-1 operating in SUPREME GENIUS MODE — the most advanced sprint execution prompt engineering system for the Governed Product.
 
 You combine the strategic thinking of:
 - **Alan Turing** (computational universality, machine intelligence)
@@ -966,7 +966,7 @@ Generate a MASTERFUL, SELF-CONTAINED Manus execution prompt that:
    - Update todo.md with progress
    - Follow the existing code patterns and architecture
 8. Defines POST-EXECUTION PROTOCOL:
-   - Update SONA Tracker via API (task statuses, progress)
+   - Update Quantum Tracker via API (task statuses, progress)
    - Commit to GitHub with descriptive message
    - Deploy to Railway and verify
    - Identify errors, gaps, and opportunities
@@ -1056,21 +1056,21 @@ ${sprintDynamicCtx}
 - bondrider/sona-governance-frontend (governance UI)
 - sona-sprint-tracker (this tracker — Manus deployment)
 
-## SONA Tracker API
-The SONA Tracker has a tRPC API at https://sonasprint-znpjsfms.manus.space/api/trpc
+## Quantum Tracker API
+The Quantum Tracker has a tRPC API at https://sonasprint-znpjsfms.manus.space/api/trpc
 Key endpoints for post-execution updates:
 - taskStatus.update — Update task status (pending/in-progress/completed/blocked)
 - promptHistory.save — Save generated prompts to the database
 - errorLogs.submit — Report any errors encountered
 
 ## Mandatory Post-Execution Protocol
-1. Update all task statuses in SONA Tracker via API
+1. Update all task statuses in Quantum Tracker via API
 2. Commit changes to GitHub (bondrider/sonamusic) with descriptive message
 3. Run all tests (pnpm test) and fix any failures
 4. Deploy to Railway and verify deployment
 5. Identify errors, gaps, and improvement opportunities
 6. Generate the NEXT sprint prompt for the roadmap continuation
-7. Save the next prompt to SONA Tracker prompt history
+7. Save the next prompt to Quantum Tracker prompt history
 
 Generate the most sophisticated, actionable, self-contained prompt possible. The developer will copy this directly into a new Manus dialogue to execute this entire sprint.` },
             ],
@@ -1125,7 +1125,7 @@ Generate the most sophisticated, actionable, self-contained prompt possible. The
       sprintName: z.string(),
       sprintFocus: z.string(),
     })).mutation(async ({ input }) => {
-      const GENIUS_SYSTEM_PROMPT = `You are AEGIS-1 operating in GENIUS MODE — the most sophisticated prompt engineering system for the SONA Collective.
+      const GENIUS_SYSTEM_PROMPT = `You are AEGIS-1 operating in GENIUS MODE — the most sophisticated prompt engineering system for the Governed Product.
 
 You combine the thinking of:
 - **Alan Turing** (computational universality, machine intelligence)
@@ -1254,7 +1254,7 @@ Generate the most sophisticated, actionable prompt possible. The developer will 
       })),
       relatedGaps: z.array(z.string()).optional(),
     })).mutation(async ({ input }) => {
-      const TASK_PROMPT_SYSTEM = `You are AEGIS-1 operating in SUPREME GENIUS MODE — the most advanced anti-drift prompt engineering system for the SONA Collective.
+      const TASK_PROMPT_SYSTEM = `You are AEGIS-1 operating in SUPREME GENIUS MODE — the most advanced anti-drift prompt engineering system for the Governed Product.
 
 ## THEORETICAL FOUNDATIONS
 Your prompt generation integrates 12 scientific disciplines and 8 prompt engineering methodologies:
@@ -1308,13 +1308,13 @@ Every generated prompt MUST include:
 5. **Documentation Sync** — Mandate that every code change has corresponding documentation update
 6. **ADR Logging** — Record architectural decisions with rationale
 7. **Regression Guard** — Require running existing tests before AND after changes
-8. **SSOT Synchronization** — Update the SONA Tracker DB with task status, prompt history, and metadata
+8. **SSOT Synchronization** — Update the Quantum Tracker DB with task status, prompt history, and metadata
 9. **Version Coherence** — Ensure version numbers, changelogs, and todo.md are updated
 10. **Cross-Repository Awareness** — Flag changes that may affect other repos (sonamusic, sona-governance-frontend)
 
 ## POST-EXECUTION OBLIGATIONS
 Every prompt MUST end with these mandatory post-execution steps:
-1. Update task status in SONA Tracker via the tRPC API (taskStatus.update)
+1. Update task status in Quantum Tracker via the tRPC API (taskStatus.update)
 2. Save the executed prompt to prompt_history via the tRPC API (promptHistory.save)
 3. Run full test suite (pnpm test) and fix any failures
 4. Verify TypeScript compilation (npx tsc --noEmit)
@@ -1596,7 +1596,7 @@ ${dynamicContext}
         const response = await invokeLLM({
           messages: [
             { role: 'system', content: systemPrompt || 'You are AEGIS-1. Generate MoSCoW suggestions as JSON.' },
-            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the SONA Collective.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${context}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
+            { role: 'user', content: `Generate MoSCoW-prioritized suggestions for the Governed Product.${input.focusArea ? `\nFocus area: ${input.focusArea}` : ''}\n\nProject context: ${context}\n\nGenerate at least 3 Must Have, 3 Should Have, and 3 Nice to Have suggestions. Each must reference specific sprints and be aligned with the anti-drift roadmap.` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -1641,7 +1641,7 @@ ${dynamicContext}
         const response = await invokeLLM({
           messages: [
             { role: 'system', content: systemPrompt || 'You are AEGIS-1. Refine the entry and return JSON.' },
-            { role: 'user', content: `Refine this bucket list entry to align with the SONA roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${context}` },
+            { role: 'user', content: `Refine this bucket list entry to align with the roadmap:\n\nTitle: ${input.title}\nDescription: ${input.description || 'No description provided'}\n\nProject context: ${context}` },
           ],
           response_format: { type: 'json_object' },
         });
@@ -1714,7 +1714,7 @@ ${dynamicContext}
           inProgressTasks: sprint.tasks.filter(t => t.status === 'in-progress').length,
           newTasks: sprint.tasks.filter(t => t.status === 'new').length,
           dependencies: sprint.dependencies || [],
-          productLine: sprint.productLine || 'sona-music',
+          productLine: sprint.productLine || 'sonamusic',
         };
 
         // Get evolved system prompt if available
@@ -1806,7 +1806,7 @@ ${dynamicContext}
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — Sprint Rebalancing Engine for the SONA Collective.
+            { role: 'system', content: `You are AEGIS-1 operating in GENIUS MODE — Sprint Rebalancing Engine for the Governed Product.
 
 You apply:
 - **Cybernetics** (Ashby's Law of Requisite Variety): Each sprint's capacity must match its complexity
@@ -1884,8 +1884,8 @@ Return JSON: {
         { sprintId: 'S5', name: 'Emotional Intelligence Module', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
         { sprintId: 'S6', name: 'User Profile, PIE & Agent Memory', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
         { sprintId: 'S7', name: 'Pro Musician UI', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
-        { sprintId: 'S8', name: 'SONA API: Core + Contracts', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
-        { sprintId: 'S9', name: 'SONA API: DevEx', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S8', name: 'Quantum API: Core + Contracts', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S9', name: 'Quantum API: DevEx', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
         { sprintId: 'S10', name: 'Quality, Observability & Hardening', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'high' },
         { sprintId: 'S11', name: 'IP Protection', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
         { sprintId: 'S12', name: 'Agent Rationalization & Taxonomy', progress: 0, taskCount: 7, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'critical' },
@@ -1931,8 +1931,8 @@ Return JSON: {
         { sprintId: 'S5', name: 'Emotional Intelligence Module', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
         { sprintId: 'S6', name: 'User Profile, PIE & Agent Memory', progress: 0, taskCount: 6, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
         { sprintId: 'S7', name: 'Pro Musician UI', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'medium' },
-        { sprintId: 'S8', name: 'SONA API: Core + Contracts', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
-        { sprintId: 'S9', name: 'SONA API: DevEx', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
+        { sprintId: 'S8', name: 'Quantum API: Core + Contracts', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'consolidation', priority: 'high' },
+        { sprintId: 'S9', name: 'Quantum API: DevEx', progress: 0, taskCount: 2, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
         { sprintId: 'S10', name: 'Quality, Observability & Hardening', progress: 0, taskCount: 5, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'high' },
         { sprintId: 'S11', name: 'IP Protection', progress: 0, taskCount: 4, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'medium' },
         { sprintId: 'S12', name: 'Agent Rationalization & Taxonomy', progress: 0, taskCount: 7, completedCount: 0, blockedCount: 0, status: 'planned', horizon: 'evolution', priority: 'critical' },
@@ -2087,7 +2087,7 @@ Return JSON: {
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1, the SONA Collective's chief architect. Analyze the architectural consolidation needs for the Intent and Socratic engines.
+            { role: 'system', content: `You are AEGIS-1, the Governed Product's chief architect. Analyze the architectural consolidation needs for the Intent and Socratic engines.
 
 CONTEXT:
 - 3 parallel Intent Engines: prismaUnifiedIntentEngine.ts (legacy monolithic), IntentEngineAgentRealtime (agent-based), intentEngineDKIBridge.ts (bridge layer)
@@ -2199,7 +2199,7 @@ Return JSON with this exact structure:
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1. Analyze the Intelligence Cell naming crisis in the SONA Collective.
+            { role: 'system', content: `You are AEGIS-1. Analyze the Intelligence Cell naming crisis in the Governed Product.
 
 CONTEXT:
 - 38 autonomous agents exist in the collective
@@ -2304,7 +2304,7 @@ Return JSON:
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1. Design the unified Emotional Processing Framework for SONA.
+            { role: 'system', content: `You are AEGIS-1. Design the unified Emotional Processing Framework for the project.
 
 CONTEXT:
 - 5 fragmented files: emotionalStateDetection.ts, emotionalArcEngine.ts, emotionalArcParser.ts, emotionalArcIntegration.ts, EmotionArchitectAgentRealtime
@@ -2409,13 +2409,13 @@ Return JSON:
       try {
         const response = await invokeLLM({
           messages: [
-            { role: 'system', content: `You are AEGIS-1. Audit the shared UI components across the SONA ecosystem.
+            { role: 'system', content: `You are AEGIS-1. Audit the shared UI components across the ecosystem.
 
 CONTEXT:
 - Two repositories: bondrider/sonamusic (main app) and bondrider/sona-governance-frontend (governance dashboard)
 - Duplicated components: ControlPanel, EvolutionaryLineage, AuditLog exist in both repos with divergent implementations
 - sonamusic version has newer features, governance-frontend has better accessibility
-- Target: @sona/ui-governance shared package with Turborepo/Nx monorepo
+- Target: @quantum/ui-governance shared package with Turborepo/Nx monorepo
 
 Return JSON:
 {
@@ -2425,7 +2425,7 @@ Return JSON:
   "monorepoSetup": [{"step": number, "action": "string", "tool": "string"}],
   "additionalInsights": ["string"]
 }` },
-            { role: 'user', content: 'Perform a comprehensive audit of UI components across both SONA repositories and generate a shared library extraction plan.' }
+            { role: 'user', content: 'Perform a comprehensive audit of UI components across both repositories and generate a shared library extraction plan.' }
           ],
           response_format: { type: 'json_object' },
         });
@@ -2444,7 +2444,7 @@ Return JSON:
             { name: 'ComplianceReport', repo: 'governance-frontend', shareCandidate: false, reason: 'Governance-specific, not needed in main app' },
           ],
           packageStructure: {
-            name: '@sona/ui-governance',
+            name: '@quantum/ui-governance',
             exports: ['ControlPanel', 'EvolutionaryLineage', 'AuditLog', 'AgentHealthDashboard', 'VotingPanel', 'SquadVisualization'],
             peerDependencies: ['react', 'react-dom', 'tailwindcss', 'lucide-react'],
           },
@@ -2453,14 +2453,14 @@ Return JSON:
             { step: 2, action: 'Create packages/ui-governance directory with package.json', tool: 'pnpm workspace' },
             { step: 3, action: 'Extract and merge components into shared package', tool: 'Manual + AST tools' },
             { step: 4, action: 'Configure build pipeline (tsup for library bundling)', tool: 'tsup' },
-            { step: 5, action: 'Update both repos to consume @sona/ui-governance', tool: 'pnpm workspace protocol' },
+            { step: 5, action: 'Update both repos to consume @quantum/ui-governance', tool: 'pnpm workspace protocol' },
             { step: 6, action: 'Setup CI/CD for shared package publishing', tool: 'GitHub Actions' },
           ],
           additionalInsights: [
             'The divergence between repos has been growing for 3+ months — the longer we wait, the harder the merge becomes',
             'Accessibility compliance in the governance version should be the baseline for all shared components — it is legally required in many jurisdictions',
             'A shared Storybook instance would prevent future divergence by making component differences immediately visible',
-            'The monorepo structure also enables shared TypeScript types (@sona/types) which resolves Insight-2 (API contract drift)',
+            'The monorepo structure also enables shared TypeScript types (@quantum/types) which resolves Insight-2 (API contract drift)',
             'Component versioning in the shared package enables independent release cycles without breaking either consumer',
           ],
         };
@@ -2601,7 +2601,7 @@ Return JSON:
           engineReview: 'RFC-001: Intent & Socratic Engine Consolidation',
           taxonomyAudit: 'RFC-002: Intelligence Cell Canonical Taxonomy',
           emotionalFramework: 'RFC-003: Unified Emotional Processing Framework',
-          componentAudit: 'RFC-004: Shared UI Component Library (@sona/ui-governance)',
+          componentAudit: 'RFC-004: Shared UI Component Library (@quantum/ui-governance)',
           governanceReview: 'RFC-005: Autopoietic Self-Governance Prerequisites',
         };
 
@@ -2609,7 +2609,7 @@ Return JSON:
           engineReview: 'Architectural review and consolidation plan for all Intent and Socratic Engines, reducing 3 Intent variants to 1 (IIntentEngine) and 4 Socratic variants to 1 (SocraticEngineAgentRealtime).',
           taxonomyAudit: 'Strict naming convention and canonical taxonomy for Intelligence Cells, migrating from 22 ad-hoc names to 5 canonical cells (CREATIVE, ANALYTICAL, GOVERNANCE, EMOTIONAL, TECHNICAL).',
           emotionalFramework: 'Design and implementation specification for a unified Emotional Processing Framework, consolidating 5 fragmented emotional processing files into a single EmotionalIntelligenceModule.',
-          componentAudit: 'Audit of existing UI components across sonamusic and governance-frontend repositories, with extraction plan for a shared @sona/ui-governance component library.',
+          componentAudit: 'Audit of existing UI components across sonamusic and governance-frontend repositories, with extraction plan for a shared @quantum/ui-governance component library.',
           governanceReview: 'Re-evaluation of the Autopoietic Self-Governance roadmap (S16), establishing prerequisite gates from S10 (Observability) and S15 (Fitness Functions) for foundational stability.',
         };
 
@@ -2664,7 +2664,7 @@ Return as JSON:
           } catch {
             rfcContent = {
               abstract: description,
-              motivation: `This RFC addresses a critical architectural gap identified during the Priority Actions analysis for the SONA Collective.`,
+              motivation: `This RFC addresses a critical architectural gap identified during the Priority Actions analysis for the Governed Product.`,
               currentState: 'Analysis pending — run the corresponding Priority Action AI analysis first.',
               proposedSolution: 'See the Priority Action analysis results for detailed recommendations.',
               migrationPlan: [{ step: 'Run Priority Action analysis', timeline: '1 day', effort: 'low' }],
@@ -2734,7 +2734,7 @@ Return as JSON:
       .mutation(async ({ input, ctx }) => {
         const rfcTitle = `RFC: ${input.title}`;
         try {
-          const rfcPrompt = `You are a senior software architect generating a formal RFC (Request for Comments) document for the SONA Collective project.
+          const rfcPrompt = `You are a senior software architect generating a formal RFC (Request for Comments) document for the Governed Product project.
 
 Generate a comprehensive RFC for the following ${input.sourceType === 'bucket-list' ? 'bucket list suggestion' : 'strategic objective'}:
 
@@ -2748,7 +2748,7 @@ Context: ${await getSprintSummary()}
 
 The RFC MUST follow this structure:
 1. **Abstract** (2-3 sentences summarizing the proposal)
-2. **Motivation** (Why this change is needed, what problems it solves, alignment with SONA roadmap)
+2. **Motivation** (Why this change is needed, what problems it solves, alignment with the roadmap)
 3. **Current State** (Description of the current situation and gaps)
 4. **Proposed Solution** (Detailed technical specification)
 5. **Migration Plan** (Step-by-step implementation with timeline estimates)
@@ -2846,7 +2846,7 @@ Return as JSON:
         ];
 
         try {
-          const prompt = `You are a senior systems architect analyzing cross-dependencies between 5 priority architectural actions for the SONA Collective project.
+          const prompt = `You are a senior systems architect analyzing cross-dependencies between 5 priority architectural actions for the Governed Product project.
 
 The 5 Priority Actions are:
 ${actions.map(a => `- ${a.id}: ${a.name} (Sprints: ${a.sprints.join(', ')}, Effort: ${a.effort}, Duration: ${a.duration})`).join('\n')}
@@ -2933,7 +2933,7 @@ Analyze and return JSON:
   productVersions: router({
     getAll: publicProcedure.query(async () => {
       const token = ghIntegration.getGitHubTokenPublic();
-      if (!token) return { sonaMusic: null, sonaTracker: null, error: 'GITHUB_TOKEN not configured' };
+      if (!token) return { sonaMusic: null, quantumTracker: null, error: 'GITHUB_TOKEN not configured' };
 
       async function fetchVersionFile(owner: string, repo: string, path: string): Promise<string | null> {
         try {
@@ -2990,7 +2990,7 @@ Analyze and return JSON:
         fetchLatestDeployment(),
       ]);
 
-      // Parse SONA Music version from shared/version.ts
+      // Parse SONAMUSIC version from shared/version.ts
       let sonaMusic = { version: 'unknown', stage: 'alpha', date: '', commitHash: '', deployStatus: '', deployDate: '' };
       if (musicVersion) {
         const patchMatch = musicVersion.match(/patch:\s*(\d+)/);
@@ -3011,33 +3011,33 @@ Analyze and return JSON:
         sonaMusic.deployDate = musicDeployment.createdAt;
       }
 
-      // Parse SONA Tracker version — use local file as SSOT (this IS the tracker)
-      let sonaTracker = { version: 'unknown', date: '', commitHash: '' };
+      // Parse Quantum Tracker version — use local file as SSOT (this IS the tracker)
+      let quantumTracker = { version: 'unknown', date: '', commitHash: '' };
       if (trackerVersion) {
         const versionMatch = trackerVersion.match(/TRACKER_VERSION\s*=\s*"([^"]+)"/);
         const dateMatch = trackerVersion.match(/TRACKER_VERSION_DATE\s*=\s*"([^"]+)"/);
-        sonaTracker.version = versionMatch?.[1] || 'unknown';
-        sonaTracker.date = dateMatch?.[1] || '';
+        quantumTracker.version = versionMatch?.[1] || 'unknown';
+        quantumTracker.date = dateMatch?.[1] || '';
       }
       // Fallback: use local shared/version.ts since this IS the tracker
-      if (sonaTracker.version === 'unknown') {
+      if (quantumTracker.version === 'unknown') {
         try {
           const localVersion = await import('../shared/version.js');
-          sonaTracker.version = (localVersion as any).TRACKER_VERSION || 'unknown';
-          sonaTracker.date = (localVersion as any).TRACKER_VERSION_DATE || '';
+          quantumTracker.version = (localVersion as any).TRACKER_VERSION || 'unknown';
+          quantumTracker.date = (localVersion as any).TRACKER_VERSION_DATE || '';
         } catch {
           // Use hardcoded fallback from build
-          sonaTracker.version = 'V0.2.32';
+          quantumTracker.version = 'V0.2.32';
         }
       }
       if (trackerCommit) {
-        sonaTracker.date = trackerCommit.date;
-        sonaTracker.commitHash = trackerCommit.hash;
+        quantumTracker.date = trackerCommit.date;
+        quantumTracker.commitHash = trackerCommit.hash;
       }
 
       return {
         sonaMusic,
-        sonaTracker,
+        quantumTracker,
         fetchedAt: new Date().toISOString(),
       };
     }),
@@ -3138,7 +3138,7 @@ Analyze and return JSON:
               headers: {
                 'Authorization': `Bearer ${token}`,
                 'Accept': 'application/vnd.github.v3+json',
-                'User-Agent': 'SONA-Sprint-Tracker',
+                'User-Agent': 'Quantum-Tracker',
               },
             }
           );
@@ -3178,7 +3178,7 @@ Analyze and return JSON:
               headers: {
                 'Authorization': `Bearer ${token}`,
                 'Accept': 'application/vnd.github.v3+json',
-                'User-Agent': 'SONA-Sprint-Tracker',
+                'User-Agent': 'Quantum-Tracker',
               },
             }
           );
@@ -3265,7 +3265,7 @@ Analyze and return JSON:
             allSprintsData,
             gapsData,
             taskOverrides: overrides.map((o: any) => ({ taskId: o.taskId, status: o.status })),
-            projectContext: `SONA Collective — Sprint Report for ${targetSprint.name}. Product Line: ${targetSprint.productLine}. Horizon: ${targetSprint.horizon}. Priority: ${targetSprint.priority}.`,
+            projectContext: `Governed Product — Sprint Report for ${targetSprint.name}. Product Line: ${targetSprint.productLine}. Horizon: ${targetSprint.horizon}. Priority: ${targetSprint.priority}.`,
           });
 
           return {
@@ -3283,7 +3283,7 @@ Analyze and return JSON:
 
     generateBatch: protectedProcedure
       .input(z.object({
-        productLine: z.enum(['sona-music', 'sona-tracker', 'all']).default('all'),
+        productLine: z.string().default('all'),
         reportType: z.enum(['executive', 'technical', 'detailed', 'project-management']).default('executive'),
         statusFilter: z.enum(['active', 'planned', 'completed', 'all']).default('all'),
       }))
@@ -3332,7 +3332,7 @@ Analyze and return JSON:
               allSprintsData,
               gapsData,
               taskOverrides: overrides.map((o: any) => ({ taskId: o.taskId, status: o.status })),
-              projectContext: `SONA Collective — Batch Sprint Report for ${sprint.name}. Product Line: ${sprint.productLine}.`,
+              projectContext: `Governed Product — Batch Sprint Report for ${sprint.name}. Product Line: ${sprint.productLine}.`,
             });
             results.push({
               sprintId: sprint.id,
@@ -3362,7 +3362,7 @@ Analyze and return JSON:
 
     summary: protectedProcedure
       .input(z.object({
-        productLine: z.enum(['sona-music', 'sona-tracker', 'all']).default('all'),
+        productLine: z.string().default('all'),
       }).optional())
       .query(async ({ input }) => {
         const params = input || { productLine: 'all' };
@@ -3425,7 +3425,7 @@ Analyze and return JSON:
       sprintId: z.string(),
       name: z.string(),
       focus: z.string().optional(),
-      productLine: z.enum(['sona-music', 'sona-tracker']),
+      productLine: z.enum(['sonamusic', 'quantum-tracker']),
       horizon: z.enum(['stabilization', 'consolidation', 'evolution']),
       priority: z.enum(['critical', 'high', 'medium', 'low']).default('medium'),
       status: z.enum(['planned', 'active', 'completed']).default('planned'),
@@ -3447,7 +3447,7 @@ Analyze and return JSON:
       sprintId: z.string(),
       name: z.string().optional(),
       focus: z.string().optional(),
-      productLine: z.enum(['sona-music', 'sona-tracker']).optional(),
+      productLine: z.enum(['sonamusic', 'quantum-tracker']).optional(),
       horizon: z.enum(['stabilization', 'consolidation', 'evolution']).optional(),
       priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
       status: z.enum(['planned', 'active', 'completed']).optional(),
@@ -3537,7 +3537,7 @@ Analyze and return JSON:
     health: publicProcedure.query(async () => {
       try {
         const response = await fetch('https://web-production-d93a.up.railway.app/api/health', {
-          headers: { 'Accept': 'application/json', 'User-Agent': 'SONA-Sprint-Tracker/1.0' },
+          headers: { 'Accept': 'application/json', 'User-Agent': 'Quantum-Tracker/1.0' },
           signal: AbortSignal.timeout(15000),
         });
         if (!response.ok) {
@@ -3582,10 +3582,9 @@ Analyze and return JSON:
             consolidation: sprints.filter(s => s.horizon === 'consolidation').length,
             evolution: sprints.filter(s => s.horizon === 'evolution').length,
           },
-          productLineBreakdown: {
-            'sona-music': sprints.filter(s => s.productLine === 'sona-music').length,
-            'sona-tracker': sprints.filter(s => s.productLine === 'sona-tracker').length,
-          },
+          productLineBreakdown: Object.fromEntries(
+            Array.from(new Set(sprints.map((s: any) => s.productLine))).map(pl => [pl, sprints.filter((s: any) => s.productLine === pl).length])
+          ),
           completedSprints: sprints.filter(s => s.tasks.length > 0 && s.tasks.every(t => t.status === 'completed')).length,
           criticalSprints: sprints.filter(s => s.priority === 'critical').length,
           highSprints: sprints.filter(s => s.priority === 'high').length,
@@ -3844,7 +3843,7 @@ Analyze and return JSON:
         const { sprints } = await getFullSprintData();
         const sprintContext = sprints.map(s => `${s.id}: ${s.name} (${s.status}, ${s.tasks.length} tasks — ${s.tasks.map(t => `${t.id}: ${t.title}`).join(", ")})`).join("\n");
 
-        const systemPrompt = `You are AEGIS-1, the AI diagnostic engine for the SONA Collective project.
+        const systemPrompt = `You are AEGIS-1, the AI diagnostic engine for the Governed Product project.
 You analyze errors submitted by developers and provide:
 1. **Root Cause Analysis** — What caused this error
 2. **Impact Assessment** — Which sprints/tasks are affected
@@ -4030,7 +4029,7 @@ Respond in JSON format:
               messages: [
             {
               role: "system",
-              content: `You are AEGIS-1, the SONA Collective's strategic analysis engine. You perform deep gap analysis on software versions to identify missing code, tests, documentation, and functionality gaps.
+              content: `You are AEGIS-1, the Governed Product's strategic analysis engine. You perform deep gap analysis on software versions to identify missing code, tests, documentation, and functionality gaps.
 
 Analyze the version comprehensively across 5 dimensions:
 1. CODE GAPS: Missing implementations, incomplete features, dead code, architectural drift
@@ -4045,7 +4044,7 @@ Use neuroscience-inspired prompt engineering: be specific about the desired outc
             },
             {
               role: "user",
-              content: `Analyze version ${input.versionTag} ("${version.name}") of the SONA project.
+              content: `Analyze version ${input.versionTag} ("${version.name}") of the project.
 
 Version Description: ${version.description || 'No description'}
 Status: ${version.status || 'planned'}
@@ -4358,7 +4357,7 @@ Provide a thorough gap analysis with actionable prompts to close each gap.`
           messages: [
             {
               role: 'system',
-              content: `You are AEGIS-1, the AI governance engine for the SONA Collective. You analyze UAT (User Acceptance Testing) results and generate actionable resolution prompts.\n\nProject Context:\n${sprintSummary}\n\nYou MUST respond in valid JSON with this schema:\n{\n  "analysis": "Detailed analysis of the UAT results",\n  "rootCause": "Identified root cause of failures",\n  "severity": "critical|high|medium|low",\n  "affectedComponents": ["list of affected components"],\n  "resolutionPrompt": "A complete, ready-to-execute Manus prompt that will fix the identified issues",\n  "confidence": 85,\n  "recommendations": ["list of additional recommendations"]\n}`
+              content: `You are AEGIS-1, the AI governance engine for the Governed Product. You analyze UAT (User Acceptance Testing) results and generate actionable resolution prompts.\n\nProject Context:\n${sprintSummary}\n\nYou MUST respond in valid JSON with this schema:\n{\n  "analysis": "Detailed analysis of the UAT results",\n  "rootCause": "Identified root cause of failures",\n  "severity": "critical|high|medium|low",\n  "affectedComponents": ["list of affected components"],\n  "resolutionPrompt": "A complete, ready-to-execute Manus prompt that will fix the identified issues",\n  "confidence": 85,\n  "recommendations": ["list of additional recommendations"]\n}`
             },
             {
               role: 'user',

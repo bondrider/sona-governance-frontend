@@ -37,7 +37,7 @@ describe('V0.2.48 — Execute Prompt Button', () => {
 
   describe('Execution Flow Steps', () => {
     it('Step 1: should copy prompt to clipboard', () => {
-      const prompt = 'SONA COLLECTIVE — SUPREME GENIUS MODE\n## Task: S1-T1\n...';
+      const prompt = 'QUANTUM COLLECTIVE — SUPREME GENIUS MODE\n## Task: S1-T1\n...';
       expect(prompt.length).toBeGreaterThan(0);
       // Clipboard write would be called with the full prompt
       const clipboardContent = prompt;
@@ -58,7 +58,7 @@ describe('V0.2.48 — Execute Prompt Button', () => {
         `Methodology: Multi-framework`,
         `---`,
         `The prompt has been copied to clipboard and is ready for execution.`,
-        `Open the SONA project in Manus and paste the prompt to begin.`,
+        `Open the project in Manus and paste the prompt to begin.`,
       ].join('\n');
 
       expect(notifTitle).toContain(taskId);
@@ -298,7 +298,7 @@ describe('V0.2.48 — Execute Prompt Button', () => {
     });
 
     it('should require prompt data to be non-empty', () => {
-      const promptData = { prompt: 'SONA COLLECTIVE...' };
+      const promptData = { prompt: 'QUANTUM COLLECTIVE...' };
       const canExecute = !!promptData?.prompt;
       expect(canExecute).toBe(true);
     });

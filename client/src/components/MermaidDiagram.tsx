@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import mermaid from "mermaid";
 
-// Initialize mermaid with dark theme matching SONA Tracker
+// Initialize mermaid with dark theme matching Quantum Tracker
 mermaid.initialize({
   startOnLoad: false,
   theme: "dark",

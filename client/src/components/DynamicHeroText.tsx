@@ -170,7 +170,7 @@ export function DynamicHeroText() {
         <span className="text-purple-400 font-semibold">{metrics.horizonCount} horizons</span>{" "}
         —{" "}
         <span className="text-cyan-400 font-semibold">{metrics.totalTasks} tasks</span>{" "}
-        to restore and evolve the SONA Collective.
+        across the governed product portfolio.
       </p>
 
       {/* Progress evaluation row */}

@@ -24,7 +24,7 @@ function buildTaskPromptInput(overrides: Record<string, any> = {}) {
     sprintProgress: 60,
     sprintStatus: 'active',
     sprintDependencies: [],
-    sprintProductLine: 'SONA Music',
+    sprintProductLine: 'SONAMUSIC',
     allTasks: [
       { id: 'S1-T1', title: 'Deprecate prismaUnifiedIntentEngine.ts', status: 'completed' },
       { id: 'S1-T2', title: 'Create IntentEngineAgentRealtime', status: 'completed' },
@@ -169,7 +169,7 @@ describe('generateTaskPrompt — Anti-Drift Mechanisms', () => {
 // ── Test: Post-Execution Obligations ──
 describe('generateTaskPrompt — Post-Execution Obligations', () => {
   const REQUIRED_POST_EXECUTION = [
-    'Update task status in SONA Tracker',
+    'Update task status in Quantum Tracker',
     'Save the executed prompt to prompt_history',
     'Run full test suite',
     'Verify TypeScript compilation',

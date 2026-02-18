@@ -364,7 +364,7 @@ export default function ErrorLogViewer() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sona-errors-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `quantum-errors-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -373,7 +373,7 @@ export default function ErrorLogViewer() {
   }, [errors, filterStatus, filterSeverity, filterSource, filterDateFrom, filterDateTo, sortField, sortDirection]);
 
   const formatErrorForShare = (err: any) => {
-    let text = `SONA Error #${err.id}\n`;
+    let text = `Error #${err.id}\n`;
     text += `Severity: ${err.severity}\n`;
     text += `Status: ${err.status}\n`;
     text += `Timestamp: ${formatFullTimestamp(err.createdAt)}\n`;
@@ -837,7 +837,7 @@ export default function ErrorLogViewer() {
                           <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Original Error</h4>
                           <div className="flex items-center gap-1">
                             <CopyButton text={err.errorText} label="Error" />
-                            <ShareButton text={formatErrorForShare(err)} title={`SONA Error #${err.id}`} />
+                            <ShareButton text={formatErrorForShare(err)} title={`Error #${err.id}`} />
                           </div>
                         </div>
                         <pre className="p-3 rounded-lg bg-black/60 border border-white/5 text-xs font-mono text-red-300 whitespace-pre-wrap overflow-x-auto max-h-60 overflow-y-auto">

@@ -13,7 +13,7 @@
 
 This document serves as the **Single Source of Truth (SSOT)** for the complete SONA MUSIC data model. It catalogues all **123 database tables** (118 in `schema.ts` + 5 in `governanceSchema.ts`), **760 unique keyword ontology entries** across **25 semantic categories**, **52 musical genres** with regional taxonomy, and **6,691 lines of seed data** accumulated over the last 10 days of intensive development.
 
-The purpose of this reference is threefold: (1) prevent architectural drift by providing a canonical map of every table and its domain, (2) eliminate code duplication by documenting shared data structures that multiple subsystems reference, and (3) serve as the validation baseline for the SONA Tracker advisory system (AEGIS-1).
+The purpose of this reference is threefold: (1) prevent architectural drift by providing a canonical map of every table and its domain, (2) eliminate code duplication by documenting shared data structures that multiple subsystems reference, and (3) serve as the validation baseline for the Quantum Tracker advisory system (AEGIS-1).
 
 ---
 
@@ -219,7 +219,7 @@ The following table provides the canonical registry of all 123 tables, organized
 | 45 | Marketplace | `creatorProfiles` | Creator/artist profiles | — |
 | 46 | Marketplace | `marketplaceAnalytics` | Marketplace performance metrics | — |
 | 47 | Marketplace | `cover_art_history` | Cover art generation history | — |
-| 48 | Agent Collective | `agent_identities` | 21 SONA Collective agent registry | 21 agents |
+| 48 | Agent Collective | `agent_identities` | 21 Quantum Collective agent registry | 21 agents |
 | 49 | Agent Collective | `agent_tasks` | Inter-agent task assignments | — |
 | 50 | Agent Collective | `agent_messages` | Agent-to-agent mailbox | — |
 | 51 | Agent Collective | `agent_logs` | Agent execution logs | — |
@@ -486,7 +486,7 @@ All seed data files and their contents, for audit and anti-drift tracking:
 | `drizzle/seeds/seed_keyword_ontology_v2_ext.sql` | 110 | DKI v2.0 extension | mood (62), genre (33), theme (56), instrument (27+28), vora_texture (41), musical_key (24), dynamics (15), structure (18), lyric_style (24), color_synesthesia (20) |
 | `server/seedGenres.ts` | 1,135 | Musical genres with regional taxonomy | 52 genres across 7 regions |
 | `scripts/seed-voras.mjs` | 140 | VORA vocal interpreter definitions | Multiple VORAs with compatibility |
-| `scripts/seedAgentIdentities.ts` | 193 | 21 SONA Collective agent definitions | 6 intelligence cells |
+| `scripts/seedAgentIdentities.ts` | 193 | 21 Quantum Collective agent definitions | 6 intelligence cells |
 | `scripts/seed-prisma.mjs` | 402 | PRISMA HiC prompt templates | Clinical, Educational, Creative, Technical |
 | `scripts/seed-instrument-quick-actions.mjs` | 953 | Instrument quick action definitions | Multiple instrument families |
 | `scripts/seed-governance-data.ts` | 260 | Governance streams and gates | 5 governance streams |

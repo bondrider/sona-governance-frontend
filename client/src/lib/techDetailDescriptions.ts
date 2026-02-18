@@ -4,7 +4,7 @@
  * Each item includes:
  * - nonTechExplanation: Plain language explanation for non-technical stakeholders
  * - techExplanation: Technical details for engineers
- * - purpose: What the technology does in the SONA ecosystem
+ * - purpose: What the technology does in the product ecosystem
  * - costInfo: Cost implications (free, paid, usage-based)
  * - limitations: Known limitations or constraints
  * - ifStopped: What happens if this technology is removed or stops working
@@ -27,9 +27,9 @@ export interface TechDetailDescription {
 export const techDetailDescriptions: Record<string, TechDetailDescription> = {
   'node': {
     id: 'node',
-    nonTechExplanation: 'Node.js is the engine that runs all the behind-the-scenes code of SONA. Think of it as the electricity that powers the entire building — without it, nothing works. It takes the instructions written by developers and executes them on the server.',
-    techExplanation: 'Node.js v22.x provides the V8 JavaScript runtime for all SONA backend services. It handles HTTP request processing, WebSocket connections, tRPC procedure execution, database queries via Drizzle ORM, and agent orchestration. The event-loop architecture enables high concurrency for I/O-bound operations without threading complexity.',
-    purpose: 'Server runtime for all SONA backend services — API endpoints, WebSocket server, agent orchestration, and background jobs.',
+    nonTechExplanation: 'Node.js is the engine that runs all the behind-the-scenes code of the system. Think of it as the electricity that powers the entire building — without it, nothing works. It takes the instructions written by developers and executes them on the server.',
+    techExplanation: 'Node.js v22.x provides the V8 JavaScript runtime for all backend services. It handles HTTP request processing, WebSocket connections, tRPC procedure execution, database queries via Drizzle ORM, and agent orchestration. The event-loop architecture enables high concurrency for I/O-bound operations without threading complexity.',
+    purpose: 'Server runtime for all backend services — API endpoints, WebSocket server, agent orchestration, and background jobs.',
     costInfo: 'Free and open-source. No licensing costs. Server hosting costs apply (Railway, Modal, etc.).',
     limitations: [
       'Single-threaded event loop — CPU-intensive tasks block other operations',
@@ -37,7 +37,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
       'Memory limited to ~4GB by default (configurable)',
       'Breaking changes between major versions require migration effort',
     ],
-    ifStopped: 'Complete system shutdown. No API endpoints, no WebSocket, no agent orchestration, no data processing. The entire SONA backend becomes unavailable. Frontend would show connection errors.',
+    ifStopped: 'Complete system shutdown. No API endpoints, no WebSocket, no agent orchestration, no data processing. The entire backend becomes unavailable. Frontend would show connection errors.',
     alternatives: ['Deno (compatible runtime)', 'Bun (faster alternative)', 'Python/FastAPI (different ecosystem)', 'Go (for performance-critical services)'],
   },
 
@@ -45,7 +45,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
     id: 'react',
     nonTechExplanation: 'React is the framework that builds everything you see on screen — buttons, menus, cards, charts. It is like the architect that designs and constructs the visual interface. When you click a button or see data update in real-time, React is making that happen.',
     techExplanation: 'React 19.x provides the component-based UI framework with concurrent rendering, Suspense for data fetching, and automatic batching. Used with TypeScript for type safety, Tailwind CSS 4 for styling, and shadcn/ui for component primitives. The virtual DOM diffing algorithm ensures efficient re-renders.',
-    purpose: 'Frontend UI framework for all client applications — Sprint Tracker, future SONA Music frontend.',
+    purpose: 'Frontend UI framework for all client applications — Sprint Tracker, governed product frontends.',
     costInfo: 'Free and open-source (MIT license). No costs.',
     limitations: [
       'Large bundle size if not code-split properly',
@@ -75,7 +75,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'express': {
     id: 'express',
-    nonTechExplanation: 'Express.js is the receptionist of the SONA server — it receives all incoming requests from users and routes them to the right department. When your browser asks for data, Express decides which part of the system should handle that request.',
+    nonTechExplanation: 'Express.js is the receptionist of the server — it receives all incoming requests from users and routes them to the right department. When your browser asks for data, Express decides which part of the system should handle that request.',
     techExplanation: 'Express.js 4.x serves as the HTTP middleware layer. In the Sprint Tracker, it hosts the tRPC endpoint at /api/trpc, serves the Vite-built SPA, handles OAuth callbacks at /api/oauth/callback, and manages session cookies. In sonamusic, it handles REST API endpoints for the music creation pipeline.',
     purpose: 'HTTP server framework for API endpoints and static file serving.',
     costInfo: 'Free and open-source (MIT). No costs.',
@@ -124,7 +124,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
   'tailwind': {
     id: 'tailwind',
     nonTechExplanation: 'Tailwind CSS is the design system that makes everything look consistent and professional. Instead of writing custom visual styles for every element, developers use pre-built building blocks like "make this text blue" or "add padding around this box".',
-    techExplanation: 'Tailwind CSS 4.x provides utility-first CSS with JIT compilation. Uses @theme directive with OKLCH colour format for the SONA dark theme. Custom utilities include glass-panel, font-display, and animation classes. Integrated with shadcn/ui component variants for consistent design tokens.',
+    techExplanation: 'Tailwind CSS 4.x provides utility-first CSS with JIT compilation. Uses @theme directive with OKLCH colour format for the dark theme. Custom utilities include glass-panel, font-display, and animation classes. Integrated with shadcn/ui component variants for consistent design tokens.',
     purpose: 'Utility-first CSS framework for styling — ensures visual consistency across all components.',
     costInfo: 'Free and open-source (MIT). No costs.',
     limitations: [
@@ -139,7 +139,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'nexus-agent': {
     id: 'nexus-agent',
-    nonTechExplanation: 'Nexus.ai is the universal translator for AI models. Instead of each part of SONA talking directly to GPT, Claude, or Gemini, everything goes through Nexus. This means we can switch AI providers without changing the rest of the code — like having a universal power adapter.',
+    nonTechExplanation: 'Nexus.ai is the universal translator for AI models. Instead of each part of the system talking directly to GPT, Claude, or Gemini, everything goes through Nexus. This means we can switch AI providers without changing the rest of the code — like having a universal power adapter.',
     techExplanation: 'Nexus.ai Agent provides model-agnostic LLM routing with: (1) unified API interface across GPT-4, Claude 3, Gemini Pro, and local models, (2) automatic fallback chains (if GPT fails, try Claude), (3) rate limiting and cost tracking per model, (4) prompt caching for repeated queries, (5) streaming support for real-time responses.',
     purpose: 'Central LLM gateway — routes all AI calls through a single, controllable interface.',
     costInfo: 'The gateway itself is free (custom code). LLM API costs vary: GPT-4 ~$30/1M tokens, Claude 3 ~$15/1M tokens, Gemini Pro ~$7/1M tokens. Estimated monthly cost for MVP: $50-200.',
@@ -155,7 +155,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'vora-engine': {
     id: 'vora-engine',
-    nonTechExplanation: 'VORA is the emotional intelligence of SONA. It analyses music across 8 emotional dimensions — like how energetic, tense, or familiar a piece feels. This helps the system understand and create music that matches the emotional intent of the user.',
+    nonTechExplanation: 'VORA is the emotional intelligence of the system. It analyses music across 8 emotional dimensions — like how energetic, tense, or familiar a piece feels. This helps the system understand and create music that matches the emotional intent of the user.',
     techExplanation: 'VORA (Voice-Oriented Responsive Architecture) implements 8-dimensional emotional analysis: Valence (positive/negative), Arousal (energy level), Dominance (power), Tension (stress), Novelty (surprise), Complexity (musical intricacy), Familiarity (recognition), Engagement (attention capture). Dimensions 1-4 use ML models; 5-8 use heuristic weights pending calibration.',
     purpose: '8-dimensional emotional analysis engine — core to understanding and creating emotionally resonant music.',
     costInfo: 'Custom code (no licensing). Compute costs for ML inference: ~$0.01 per analysis on GPU. Monthly estimate: $10-50 for MVP.',
@@ -203,7 +203,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'agent-orchestrator': {
     id: 'agent-orchestrator',
-    nonTechExplanation: 'The Agent Orchestrator is the conductor of SONA\'s 38 AI agents. It decides which agents work on which tasks, manages their communication, and ensures they do not step on each other\'s toes. Like a project manager coordinating a large team.',
+    nonTechExplanation: 'The Agent Orchestrator is the conductor of the system\'s 38 AI agents. It decides which agents work on which tasks, manages their communication, and ensures they do not step on each other\'s toes. Like a project manager coordinating a large team.',
     techExplanation: 'Central coordination layer managing 38 autonomous agents. Handles: agent lifecycle (start/stop/restart), task assignment via priority queue, inter-agent messaging via EventBus, health monitoring, and failure recovery delegation to Swarm Healing Manager. Missing: circuit breakers, bulkhead isolation, backpressure.',
     purpose: 'Central coordination layer for all 38 autonomous agents — task assignment, lifecycle management, and inter-agent communication.',
     costInfo: 'Custom code. Compute costs scale with number of active agents. Estimated: $20-100/month for orchestration overhead.',
@@ -250,7 +250,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'shared-ontology': {
     id: 'shared-ontology',
-    nonTechExplanation: 'The Shared Ontology is SONA\'s dictionary — it defines what every term means so all 38 AI agents understand each other. The problem is 22 terms are named differently in different parts of the code, causing confusion.',
+    nonTechExplanation: 'The Shared Ontology is the system\'s dictionary — it defines what every term means so all 38 AI agents understand each other. The problem is 22 terms are named differently in different parts of the code, causing confusion.',
     techExplanation: 'Collective vocabulary and concept mapping for inter-agent communication. Provides canonical names for Intelligence Cells, emotional dimensions, intent types, and music concepts. DRIFT-1: 22 inconsistent names need canonical mapping. Sprint S12 addresses standardisation.',
     purpose: 'Collective vocabulary and concept mapping for inter-agent communication — ensures all agents speak the same language.',
     costInfo: 'Custom code. No costs.',
@@ -298,9 +298,9 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'aegis-1': {
     id: 'aegis-1',
-    nonTechExplanation: 'AEGIS-1 is the strategic AI advisor for the SONA project. It analyses the entire codebase, identifies risks, suggests improvements, and generates actionable prompts. Think of it as a senior consultant who reviews the project and provides expert recommendations.',
+    nonTechExplanation: 'AEGIS-1 is the strategic AI advisor for the project. It analyses the entire codebase, identifies risks, suggests improvements, and generates actionable prompts. Think of it as a senior consultant who reviews the project and provides expert recommendations.',
     techExplanation: 'Strategic AI advisor implemented as a tRPC procedure that invokes the LLM with rich context (sprint data, tech stack, drift analysis). Generates insights grounded in 8 scientific disciplines: neuroscience, CAS theory, cybernetics, game theory, information theory, systems thinking, cognitive science, and organisational psychology.',
-    purpose: 'Strategic AI advisor for the SONA Collective — powers insights, gap analysis, evolution tracking, and prompt generation in the Sprint Tracker.',
+    purpose: 'Strategic AI advisor for the Quantum Collective — powers insights, gap analysis, evolution tracking, and prompt generation in the Sprint Tracker.',
     costInfo: 'LLM API costs: ~$0.05-0.20 per analysis run (depends on context size). Monthly estimate: $5-20 for regular use.',
     limitations: [
       'Quality depends on LLM model capabilities',
@@ -314,7 +314,7 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'tidb': {
     id: 'tidb',
-    nonTechExplanation: 'TiDB is the database — the organised filing cabinet where all SONA data is stored: sprints, tasks, comments, user accounts, notifications. It is MySQL-compatible, meaning it works with standard database tools.',
+    nonTechExplanation: 'TiDB is the database — the organised filing cabinet where all system data is stored: sprints, tasks, comments, user accounts, notifications. It is MySQL-compatible, meaning it works with standard database tools.',
     techExplanation: 'TiDB Serverless provides MySQL-compatible distributed SQL database. Used via Drizzle ORM with typed schema. Stores: users, sprints (static), task_comments, daily_progress, ai_insights, notifications. Connection via mysql2 driver with TLS. Auto-scales based on usage.',
     purpose: 'Primary relational database for persistent data — all structured data in the Sprint Tracker.',
     costInfo: 'TiDB Serverless free tier: 5GB storage, 50M Request Units/month. Paid tier: ~$0.29/million RUs. Current usage well within free tier.',
@@ -330,9 +330,9 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   's3': {
     id: 's3',
-    nonTechExplanation: 'AWS S3 is the file storage — like a cloud-based hard drive where SONA stores files, images, audio recordings, and other media. Files are accessible via URLs and can be shared securely.',
+    nonTechExplanation: 'AWS S3 is the file storage — like a cloud-based hard drive where the system stores files, images, audio recordings, and other media. Files are accessible via URLs and can be shared securely.',
     techExplanation: 'AWS S3 provides object storage via the @aws-sdk/client-s3 package. Used for: file uploads from users, generated audio files, image assets, and backup data. Integrated via storagePut/storageGet helpers in server/storage.ts. Public bucket with non-enumerable paths for security.',
-    purpose: 'Object storage for files, images, and media assets — all binary data in the SONA ecosystem.',
+    purpose: 'Object storage for files, images, and media assets — all binary data in the product ecosystem.',
     costInfo: 'AWS S3 pricing: ~$0.023/GB/month storage, ~$0.09/GB transfer. Manus provides built-in S3 with no additional cost for hosted projects.',
     limitations: [
       'No built-in search (need database metadata for querying)',
@@ -490,8 +490,8 @@ export const techDetailDescriptions: Record<string, TechDetailDescription> = {
 
   'shared-component-lib': {
     id: 'shared-component-lib',
-    nonTechExplanation: 'The Shared Component Library will be a collection of reusable UI building blocks shared across all SONA projects. Instead of building the same button or card in every project, developers use the shared library.',
-    techExplanation: 'Planned for Sprint S13. Will consolidate 3 duplicated components across repos into a shared npm package. Includes: design tokens, base components, and SONA-specific widgets. Addresses R4: component duplication across sonamusic and sona-sprint-tracker.',
+    nonTechExplanation: 'The Shared Component Library will be a collection of reusable UI building blocks shared across all projects. Instead of building the same button or card in every project, developers use the shared library.',
+    techExplanation: 'Planned for Sprint S13. Will consolidate 3 duplicated components across repos into a shared npm package. Includes: design tokens, base components, and project-specific widgets. Addresses R4: component duplication across sonamusic and sona-sprint-tracker.',
     purpose: 'Unified UI component library across all repos — reduces duplication and ensures visual consistency.',
     costInfo: 'Free (internal package). npm private registry: free with GitHub Packages.',
     limitations: ['Not yet implemented', 'Versioning complexity across consumers', 'Breaking changes affect all projects', 'Build pipeline needed for package publishing'],

@@ -285,10 +285,10 @@ export function SseProvider({ children }: { children: ReactNode }) {
         onEvent();
         // Dispatch for useRealtimeNotifications and other consumers
         try {
-          window.dispatchEvent(new CustomEvent("sona-notification", { detail: event.data }));
+          window.dispatchEvent(new CustomEvent("quantum-notification", { detail: event.data }));
           const data = JSON.parse(event.data);
           if (data?.type === "job-completed" || data?.jobId) {
-            window.dispatchEvent(new MessageEvent("sona-job-completed", { data: event.data }));
+            window.dispatchEvent(new MessageEvent("quantum-job-completed", { data: event.data }));
           }
         } catch {
           // Ignore parse errors
@@ -298,7 +298,7 @@ export function SseProvider({ children }: { children: ReactNode }) {
       es.addEventListener("job-completed", (event) => {
         if (!mountedRef.current) return;
         onEvent();
-        window.dispatchEvent(new MessageEvent("sona-job-completed", { data: event.data }));
+        window.dispatchEvent(new MessageEvent("quantum-job-completed", { data: event.data }));
       });
 
       es.onerror = () => {

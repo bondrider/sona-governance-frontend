@@ -66,13 +66,13 @@ function mapIssueActionToStatus(action: string, labels: Array<{ name: string }>)
 // ── Tests ──
 
 describe("GitHub Webhook — Task ID Extraction", () => {
-  it("extracts SONA Music task IDs (S1-T1 pattern)", () => {
+  it("extracts SONAMUSIC task IDs (S1-T1 pattern)", () => {
     expect(extractTaskId("[S1-T1] AI MoSCoW Generator")).toBe("S1-T1");
     expect(extractTaskId("[S5-T3] Some task title")).toBe("S5-T3");
     expect(extractTaskId("[S16-T12] Long sprint task")).toBe("S16-T12");
   });
 
-  it("extracts SONA Tracker task IDs (ST1-T1 pattern)", () => {
+  it("extracts Quantum Tracker task IDs (ST1-T1 pattern)", () => {
     expect(extractTaskId("[ST1-T1] AI MoSCoW Generator")).toBe("ST1-T1");
     expect(extractTaskId("[ST4-T12] GitHub Webhook")).toBe("ST4-T12");
   });

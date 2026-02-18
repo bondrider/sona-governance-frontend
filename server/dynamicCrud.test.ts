@@ -101,7 +101,7 @@ describe("Dynamic Sprints CRUD", () => {
     const sprint = {
       sprintId: "S21",
       name: "Test Sprint",
-      productLine: "sona-music",
+      productLine: "sonamusic",
       horizon: "evolution",
       priority: "medium",
       status: "planned",

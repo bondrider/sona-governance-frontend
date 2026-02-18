@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
- * SONA Sprint Tracker — Least-to-Most Decomposition + Self-Consistency Voting
+ * Quantum Tracker — Least-to-Most Decomposition + Self-Consistency Voting
  * ═══════════════════════════════════════════════════════════════════════════════
  *
  * Based on:
@@ -165,7 +165,7 @@ export async function l2mStep1_ExtractState(
     messages: [
       {
         role: 'system',
-        content: `You are AEGIS-1, the SONA Collective's analytical engine.
+        content: `You are AEGIS-1, the Quantum Collective's analytical engine.
 TASK: Extract and structure the current state of a sprint.
 This is Step 1 of a Least-to-Most decomposition chain (Zhou et al. 2022, ICLR 2023).
 You must produce a precise, factual state assessment — no suggestions yet.
@@ -227,7 +227,7 @@ export async function l2mStep2_AnalyzeGaps(
     messages: [
       {
         role: 'system',
-        content: `You are AEGIS-1, the SONA Collective's gap analysis engine.
+        content: `You are AEGIS-1, the Quantum Collective's gap analysis engine.
 TASK: Identify gaps between current state and target state.
 This is Step 2 of a Least-to-Most decomposition chain (Zhou et al. 2022, ICLR 2023).
 You receive the structured state from Step 1 and must identify specific, actionable gaps.
@@ -297,7 +297,7 @@ async function generateSuggestionsAtTemperature(
   temperature: number,
   systemPromptOverride?: string
 ): Promise<{ mustHave: RawSuggestion[]; shouldHave: RawSuggestion[]; niceToHave: RawSuggestion[] }> {
-  const systemPrompt = systemPromptOverride || `You are AEGIS-1, the SONA Collective's MoSCoW Prioritization Engine.
+  const systemPrompt = systemPromptOverride || `You are AEGIS-1, the Quantum Collective's MoSCoW Prioritization Engine.
 TASK: Generate MoSCoW-prioritized suggestions based on the state and gap analysis.
 This is Step 3 of a Least-to-Most decomposition chain (Zhou et al. 2022, ICLR 2023).
 You receive structured state (Step 1) and gaps (Step 2) — use BOTH to generate targeted suggestions.

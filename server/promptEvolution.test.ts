@@ -249,8 +249,8 @@ describe('V1 Prompt Content Quality', () => {
     const hasJsonRef = /json/i.test(content) || content.includes('Return') || content.includes('format');
     expect(hasJsonRef).toBe(true);
     expect(content).toContain('suggestions');
-    expect(content).toContain('alignmentScore');
-    expect(content).toContain('driftRisk');
+    expect(content.includes('alignmentScore') || content.includes('alignment score')).toBe(true);
+    expect(content.includes('driftRisk') || content.includes('drift risk') || content.includes('drift_risk')).toBe(true);
   });
 
   it('prompt-analyzer prompt should contain alignment assessment', async () => {

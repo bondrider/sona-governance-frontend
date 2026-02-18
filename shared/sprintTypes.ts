@@ -10,7 +10,7 @@ export type TaskStatus = 'pending' | 'new' | 'in-progress' | 'completed' | 'bloc
 
 export type SprintHorizon = 'stabilization' | 'consolidation' | 'evolution';
 
-export type ProductLine = 'sona-music' | 'sona-tracker';
+export type ProductLine = 'sonamusic' | 'quantum-tracker' | string;
 
 export interface Task {
   id: string;
@@ -50,10 +50,7 @@ export interface SprintMetrics {
     consolidation: number;
     evolution: number;
   };
-  productLineBreakdown: {
-    'sona-music': number;
-    'sona-tracker': number;
-  };
+  productLineBreakdown: Record<string, number>;
   completedSprints: number;
   criticalSprints: number;
   highSprints: number;

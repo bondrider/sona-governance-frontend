@@ -1,4 +1,4 @@
-# Research Notes: Least-to-Most + Self-Consistency for SONA Sprint Tracker
+# Research Notes: Least-to-Most + Self-Consistency for Quantum Tracker
 
 ## Least-to-Most Prompting (Zhou et al. 2022, ICLR 2023)
 - **Paper**: arxiv.org/abs/2205.10625 — 2,276 citations

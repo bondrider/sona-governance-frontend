@@ -10,7 +10,7 @@ function createAuthContext(): { ctx: TrpcContext } {
   const user: AuthenticatedUser = {
     id: 1,
     openId: "test-user",
-    email: "test@sona.ai",
+    email: "test@quantum.dev",
     name: "Test User",
     loginMethod: "manus",
     role: "user",

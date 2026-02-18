@@ -101,7 +101,7 @@ function ShareButton({ text, title, label }: { text: string; title: string; labe
   const [shared, setShared] = useState(false);
   const handleShare = useCallback(async () => {
     const shareData = {
-      title: `SONA Gap Analysis — ${title}`,
+      title: `Gap Analysis — ${title}`,
       text: text,
     };
     try {
@@ -111,7 +111,7 @@ function ShareButton({ text, title, label }: { text: string; title: string; labe
         toast.success(`${label} shared`);
       } else {
         // Fallback: copy formatted text with context
-        const formatted = `🔍 SONA Gap Analysis — ${title}\n\n${text}`;
+        const formatted = `🔍 Gap Analysis — ${title}\n\n${text}`;
         await navigator.clipboard.writeText(formatted);
         setShared(true);
         toast.success(`${label} copied to clipboard (share not available)`);

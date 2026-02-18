@@ -200,7 +200,7 @@ describe("ST1-T9: Cross-Action Dependency Resolver", () => {
       expect(result.healthScore).toBeLessThan(50);
     });
 
-    it("works with SONA-like 20-sprint structure", () => {
+    it("works with production-like 20-sprint structure", () => {
       const sprints = [
         makeSprint("S1", [], "active", 86, "critical"),
         makeSprint("S2", ["S1"], "planned", 0, "high"),

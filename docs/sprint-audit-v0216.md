@@ -1,6 +1,6 @@
 # Sprint Audit — V0.2.11 to V0.2.16 Work Mapping
 
-## Current Sprint State (SONA Tracker — ST1-ST4)
+## Current Sprint State (Quantum Tracker — ST1-ST4)
 
 ### Work Done V0.2.11 to V0.2.16 — What Was Implemented
 
@@ -15,7 +15,7 @@
 
 ### Analysis
 
-**Problem**: None of the V0.2.11-V0.2.16 work is reflected in the SONA Tracker sprints.
+**Problem**: None of the V0.2.11-V0.2.16 work is reflected in the Quantum Tracker sprints.
 
 **Mapping Decision**:
 

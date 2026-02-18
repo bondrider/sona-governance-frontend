@@ -25,8 +25,8 @@ export default function Home() {
 
   const activeSprints = sprints.filter(s => s.status === 'active');
   const metrics = getTotalMetrics();
-  const musicMetrics = getTotalMetrics('sona-music');
-  const trackerMetrics = getTotalMetrics('sona-tracker');
+  const musicMetrics = getTotalMetrics('sonamusic');
+  const trackerMetrics = getTotalMetrics('quantum-tracker');
 
   const displaySprints = filteredSprints ?? sprints;
   const isFiltered = filteredSprints !== null;
@@ -93,7 +93,7 @@ export default function Home() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-cyan-400">SONA Music</span>
+              <span className="text-sm font-bold text-cyan-400">SONAMUSIC</span>
               {versionData?.sonaMusic && (
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400/80 border border-cyan-500/20">
                   {versionData.sonaMusic.version}
@@ -116,18 +116,18 @@ export default function Home() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-amber-400">SONA Tracker</span>
-              {versionData?.sonaTracker && (
+              <span className="text-sm font-bold text-amber-400">Quantum Tracker</span>
+              {versionData?.quantumTracker && (
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400/80 border border-amber-500/20">
-                  {versionData.sonaTracker.version}
+                  {versionData.quantumTracker.version}
                 </span>
               )}
             </div>
             <div className="text-xs text-muted-foreground truncate">{trackerMetrics.totalSprints} sprints · {trackerMetrics.totalTasks} tasks · {trackerMetrics.overallProgress}%</div>
-            {versionData?.sonaTracker && (
+            {versionData?.quantumTracker && (
               <div className="text-[10px] text-muted-foreground/60 font-mono mt-0.5 truncate">
-                {versionData.sonaTracker.commitHash && <span>#{versionData.sonaTracker.commitHash}</span>}
-                {versionData.sonaTracker.date && <span> · {new Date(versionData.sonaTracker.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>}
+                {versionData.quantumTracker.commitHash && <span>#{versionData.quantumTracker.commitHash}</span>}
+                {versionData.quantumTracker.date && <span> · {new Date(versionData.quantumTracker.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>}
               </div>
             )}
           </div>

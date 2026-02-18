@@ -2,7 +2,7 @@ export type TaskStatus = 'pending' | 'new' | 'in-progress' | 'completed' | 'bloc
 
 export type SprintHorizon = 'stabilization' | 'consolidation' | 'evolution';
 
-export type ProductLine = 'sona-music' | 'sona-tracker';
+export type ProductLine = 'sonamusic' | 'quantum-tracker';
 
 export interface Task {
   id: string;
@@ -35,7 +35,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S1',
     name: 'Intent Engine v2',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Unify the 3 parallel Intent Engines into a single canonical implementation with model-agnostic extraction via Nexus.ai',
     gapsResolved: ['DRIFT-3', 'DRIFT-7', 'R3'],
     status: 'completed',
@@ -64,8 +64,8 @@ export const sprints: Sprint[] = [
   {
     id: 'S2',
     name: 'VORA Foundation',
-    productLine: 'sona-music',
-    focus: 'Integrate VORA into the SONA Collective as a first-class agent with dedicated EventBus topics',
+    productLine: 'sonamusic',
+    focus: 'Integrate VORA into the agent collective as a first-class agent with dedicated EventBus topics',
     gapsResolved: ['DRIFT-4', 'G1', 'G3', 'G9'],
     status: 'completed',
     progress: 100,
@@ -82,7 +82,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S3',
     name: 'VORA Integration',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Integrate VORA with squads, emotional arc, and persistence layer',
     gapsResolved: ['G2', 'G4', 'G6', 'G7'],
     status: 'completed',
@@ -106,7 +106,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S4',
     name: 'VORA Experience + PNL',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'VoraPlugin for prismaCHAT, User Voras, and PNL Modality Detection integration into prompt assembly',
     gapsResolved: ['G5', 'G8', 'R6'],
     status: 'planned',
@@ -126,7 +126,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S5',
     name: 'Emotional Intelligence Module',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Consolidate 5 fragmented emotional processing files into unified EmotionalIntelligenceModule, then build EmotionalArcPlugin for prismaCHAT',
     gapsResolved: ['DRIFT-3', 'R7'],
     status: 'planned',
@@ -147,7 +147,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S6',
     name: 'User Profile, PIE & Agent Memory',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Proactive Intent Engine, User Profile Agent, and vector-based episodic memory for agent learning',
     gapsResolved: ['DRIFT-3', 'Insight-1'],
     status: 'planned',
@@ -174,7 +174,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S7',
     name: 'Pro Musician UI',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Stakeholder-specific interface for professional musicians with advanced controls',
     gapsResolved: [],
     status: 'planned',
@@ -190,8 +190,8 @@ export const sprints: Sprint[] = [
   },
   {
     id: 'S8',
-    name: 'SONA API: Core + Contracts',
-    productLine: 'sona-music',
+    name: 'Product API: Core + Contracts',
+    productLine: 'sonamusic',
     focus: 'API Gateway, Authentication, Core Endpoints, and shared type contracts to prevent cross-repository drift',
     gapsResolved: ['Insight-2'],
     status: 'planned',
@@ -202,7 +202,7 @@ export const sprints: Sprint[] = [
     tasks: [
       { id: 'S8-T1', title: 'Setup API Gateway', status: 'pending' },
       { id: 'S8-T2', title: 'Implement Authentication', status: 'pending' },
-      { id: 'S8-T3', title: 'Create @sona/types shared Zod schema package', status: 'pending', source: 'Insight-2' },
+      { id: 'S8-T3', title: 'Create @quantum/types shared Zod schema package', status: 'pending', source: 'Insight-2' },
       { id: 'S8-T4', title: 'Implement compile-time + runtime API contract validation', status: 'pending', source: 'Insight-2' },
       { id: 'S8-TD1', title: 'Create integration test suite with test database — replace 16 DB mocks with real DB integration tests', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
       { id: 'S8-TD2', title: 'Add contract tests for VORAEngine, metaPrompt, and stripe modules — prevent mock drift', status: 'pending', assignee: 'Manus', source: 'AUDIT-MOCK-001' },
@@ -215,8 +215,8 @@ export const sprints: Sprint[] = [
   // ═══════════════════════════════════════════════════════
   {
     id: 'S9',
-    name: 'SONA API: DevEx',
-    productLine: 'sona-music',
+    name: 'Product API: DevEx',
+    productLine: 'sonamusic',
     focus: 'Developer Portal, SDK, and comprehensive Documentation',
     gapsResolved: [],
     status: 'planned',
@@ -233,7 +233,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S10',
     name: 'Quality, Observability & Hardening',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Full UAT, OpenTelemetry distributed tracing, security audit, and governance quorum rules',
     gapsResolved: ['Insight-3', 'Insight-4'],
     status: 'planned',
@@ -278,7 +278,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S11',
     name: 'IP Protection',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Provisional Patent Filing with prior art documentation for VORA and NexusAgent innovations',
     gapsResolved: [],
     status: 'planned',
@@ -297,7 +297,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S12',
     name: 'Agent Rationalization & Taxonomy',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Audit 38 agents, enforce canonical 5-cell taxonomy (22→5 migration), deprecate legacy engines, and implement capability changelog',
     gapsResolved: ['DRIFT-8', 'R1', 'R2', 'Insight-5'],
     status: 'planned',
@@ -321,8 +321,8 @@ export const sprints: Sprint[] = [
   {
     id: 'S13',
     name: 'Shared Component Library',
-    productLine: 'sona-music',
-    focus: 'Extract duplicated UI components into @sona/ui-governance package and establish monorepo structure',
+    productLine: 'sonamusic',
+    focus: 'Extract duplicated UI components into @quantum/ui-governance package and establish monorepo structure',
     gapsResolved: ['R4'],
     status: 'planned',
     progress: 0,
@@ -330,17 +330,17 @@ export const sprints: Sprint[] = [
     priority: 'medium',
     dependencies: ['S12'],
     tasks: [
-      { id: 'S13-T1', title: 'Extract ControlPanel, EvolutionaryLineage, AuditLog into @sona/ui-governance', status: 'pending', source: 'R4' },
+      { id: 'S13-T1', title: 'Extract ControlPanel, EvolutionaryLineage, AuditLog into @quantum/ui-governance', status: 'pending', source: 'R4' },
       { id: 'S13-T2', title: 'Setup monorepo structure (Turborepo/Nx) for cross-repo dependencies', status: 'pending', source: 'R4' },
-      { id: 'S13-T3', title: 'Migrate sona-governance-frontend to consume shared package', status: 'pending', source: 'R4' },
-      { id: 'S13-T4', title: 'Migrate sona-sprint-tracker to consume shared package', status: 'pending', source: 'R4' },
+      { id: 'S13-T3', title: 'Migrate quantum-governance-frontend to consume shared package', status: 'pending', source: 'R4' },
+      { id: 'S13-T4', title: 'Migrate quantum-tracker to consume shared package', status: 'pending', source: 'R4' },
       { id: 'S13-APPROVAL', title: 'Sprint Approval Gate — User review and sign-off', status: 'pending', assignee: 'User (José Moura)' },
     ]
   },
   {
     id: 'S14',
     name: 'Cognitive Architecture Enhancement',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'State Prediction/Evaluation modules, PatternDetector for emergent squad detection, and entropy-weighted event routing',
     gapsResolved: ['R5', 'R8', 'R10'],
     status: 'planned',
@@ -360,7 +360,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S15',
     name: 'Evolutionary Fitness & Governance',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Explicit fitness functions for EvolutionChamber, VCG mechanism for truthful agent reporting, and governance quorum enforcement',
     gapsResolved: ['R9', 'Insight-4', '§4.8'],
     status: 'planned',
@@ -380,7 +380,7 @@ export const sprints: Sprint[] = [
   {
     id: 'S16',
     name: 'Autopoietic Self-Governance',
-    productLine: 'sona-music',
+    productLine: 'sonamusic',
     focus: 'Close the autopoietic loop: health-triggered organizational restructuring, SharedOntology update protocol, and second-order observation',
     gapsResolved: ['§4.3', '§4.6'],
     status: 'planned',
@@ -398,13 +398,13 @@ export const sprints: Sprint[] = [
   },
 
   // ═══════════════════════════════════════════════════════
-  // SONA TRACKER PRODUCT LINE (ST1–ST4)
+  // QUANTUM TRACKER GOVERNANCE LINE (ST1–ST4)
   // ═══════════════════════════════════════════════════════
   {
     id: 'ST1',
     name: 'Tracker Core & AI Engine',
-    productLine: 'sona-tracker',
-    focus: 'Enhance the SONA Sprint Tracker with smarter AI analysis, improved prompt engineering for MoSCoW generation, and real-time SSoT synchronization',
+    productLine: 'quantum-tracker',
+    focus: 'Enhance the Quantum Tracker with smarter AI analysis, improved prompt engineering for MoSCoW generation, and real-time SSoT synchronization',
     gapsResolved: ['TRACKER-1'],
     status: 'active',
     startDate: '2026-02-13',
@@ -448,7 +448,7 @@ export const sprints: Sprint[] = [
   {
     id: 'ST2',
     name: 'Governance RFC & Document Intelligence',
-    productLine: 'sona-tracker',
+    productLine: 'quantum-tracker',
     focus: 'Auto-generate formal RFC documents from AI analysis, intelligent document linking, and version-aware document management',
     gapsResolved: ['TRACKER-2'],
     status: 'planned',
@@ -472,7 +472,7 @@ export const sprints: Sprint[] = [
   {
     id: 'ST3',
     name: 'Analytics & Predictive Intelligence',
-    productLine: 'sona-tracker',
+    productLine: 'quantum-tracker',
     focus: 'Sprint velocity analytics, burndown projections, drift prediction model, and team performance dashboards',
     gapsResolved: ['TRACKER-3'],
     status: 'planned',
@@ -493,7 +493,7 @@ export const sprints: Sprint[] = [
   {
     id: 'ST4',
     name: 'Collaboration & Notifications',
-    productLine: 'sona-tracker',
+    productLine: 'quantum-tracker',
     focus: 'Real-time notifications for drift detection, stale items, and sprint events. GitHub commit sync with detailed changelog per version',
     gapsResolved: ['TRACKER-4'],
     status: 'completed',
@@ -514,7 +514,7 @@ export const sprints: Sprint[] = [
       { id: 'ST4-T8', title: 'Notification persistence in DB (survive page reloads)', status: 'completed', assignee: 'Manus', source: 'V0.2.4' },
       { id: 'ST4-T9', title: 'Export roadmap state to Markdown/PDF for stakeholder sharing', status: 'completed', assignee: 'Manus', source: 'V0.2.46' },
       { id: 'ST4-T10', title: 'Deployment History section — Railway commits, build status, and deploy timeline via API', status: 'completed', assignee: 'Manus', source: 'V0.2.46' },
-      { id: 'ST4-T11', title: 'GitHub Sprint Sync — export 20 sprints as milestones + 136 tasks as issues to bondrider/sonamusic and sona-governance-frontend', status: 'completed', assignee: 'Manus', source: 'V0.2.15' },
+      { id: 'ST4-T11', title: 'GitHub Sprint Sync — export 20 sprints as milestones + 136 tasks as issues to bondrider/sonamusic and quantum-governance-frontend', status: 'completed', assignee: 'Manus', source: 'V0.2.15' },
       { id: 'ST4-T12', title: 'GitHub Webhook — auto-update task status from issue close/reopen events with HMAC SHA-256 verification', status: 'completed', assignee: 'Manus', source: 'V0.2.16' },
       { id: 'ST4-T14', title: 'GitHub Push-to-Task — parse commit messages for Closes/Fixes/Resolves [S1-T1] patterns to auto-complete tasks', status: 'completed', assignee: 'Manus', source: 'V0.2.28' },
       { id: 'ST4-T13', title: 'SSE connection resilience — progressive backoff (3s→30s), job-completed event dispatch', status: 'completed', assignee: 'Manus', source: 'V0.2.12' },
@@ -564,9 +564,8 @@ export function getTotalMetrics(productLine?: ProductLine) {
       consolidation: getSprintsByHorizon('consolidation', productLine).length,
       evolution: getSprintsByHorizon('evolution', productLine).length,
     },
-    productLineBreakdown: {
-      'sona-music': sprints.filter(s => s.productLine === 'sona-music').length,
-      'sona-tracker': sprints.filter(s => s.productLine === 'sona-tracker').length,
-    }
+    productLineBreakdown: Object.fromEntries(
+      Array.from(new Set(sprints.map(s => s.productLine))).map(pl => [pl, sprints.filter(s => s.productLine === pl).length])
+    )
   };
 }

@@ -1,5 +1,5 @@
 /**
- * SONA Sprint Tracker — Sprint Approval Gate (ST4-APPROVAL)
+ * Quantum Tracker — Sprint Approval Gate (ST4-APPROVAL)
  *
  * Provides admin-only sprint approval with immutable audit trail.
  * Once a sprint is approved, the approval record cannot be revoked.

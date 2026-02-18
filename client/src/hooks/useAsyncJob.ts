@@ -111,7 +111,7 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
   }, []);
 
   // ── SSE Event Listener ──
-  // Listen for "sona-job-completed" events dispatched by SseContext
+  // Listen for "quantum-job-completed" events dispatched by SseContext
   useEffect(() => {
     const handler = (event: Event) => {
       try {
@@ -134,8 +134,8 @@ export function useAsyncJob<T = any>(): UseAsyncJobReturn<T> {
       }
     };
 
-    window.addEventListener("sona-job-completed", handler);
-    return () => window.removeEventListener("sona-job-completed", handler);
+    window.addEventListener("quantum-job-completed", handler);
+    return () => window.removeEventListener("quantum-job-completed", handler);
   }, []);
 
   // Cleanup on unmount

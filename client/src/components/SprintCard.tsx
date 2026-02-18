@@ -58,16 +58,12 @@ export function SprintCard({ sprint, isActive }: SprintCardProps) {
                 <Badge variant="outline" className={cn("text-[10px] h-5", priority.className)}>
                   {priority.label}
                 </Badge>
-                {sprint.productLine === 'sona-tracker' && (
-                  <Badge variant="outline" className="text-[10px] h-5 bg-amber-500/15 text-amber-400 border-amber-500/40">
-                    <Gauge className="w-3 h-3 mr-0.5" />
-                    TRACKER
-                  </Badge>
-                )}
-                {sprint.productLine === 'sona-music' && sprint.id.startsWith('S') && (
-                  <Badge variant="outline" className="text-[10px] h-5 bg-cyan-500/10 text-cyan-500/60 border-cyan-500/20">
-                    <Music className="w-3 h-3 mr-0.5" />
-                    MUSIC
+                {sprint.productLine && (
+                  <Badge variant="outline" className={cn("text-[10px] h-5",
+                    sprint.productLine.includes('tracker') ? 'bg-amber-500/15 text-amber-400 border-amber-500/40' : 'bg-cyan-500/10 text-cyan-500/60 border-cyan-500/20'
+                  )}>
+                    {sprint.productLine.includes('tracker') ? <Gauge className="w-3 h-3 mr-0.5" /> : <Music className="w-3 h-3 mr-0.5" />}
+                    {sprint.productLine.split('-').pop()?.toUpperCase()}
                   </Badge>
                 )}
                 {isActive && (

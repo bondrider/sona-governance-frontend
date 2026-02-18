@@ -1,4 +1,4 @@
-# SONA Collective — Genius Prompt V2 (Anti-Drift Sprint Execution)
+# Quantum Collective — Genius Prompt V2 (Anti-Drift Sprint Execution)
 
 ## Scientific Foundations
 
@@ -92,13 +92,13 @@ You operate under STRICT ANTI-DRIFT PROTOCOL.
 1. Plan: Review what was done
 2. Do: Commit with descriptive message
 3. Check: Run all tests, verify deployment
-4. Act: Update SONA Tracker, generate next prompt
+4. Act: Update Quantum Tracker, generate next prompt
 
 ## VALIDATION CHECKLIST (Self-Consistency)
 [ ] All tasks completed
 [ ] All tests pass
 [ ] No drift detected
-[ ] SONA Tracker updated
+[ ] Quantum Tracker updated
 [ ] Next prompt generated
 ```
 

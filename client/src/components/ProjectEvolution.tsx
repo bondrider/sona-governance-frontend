@@ -84,7 +84,7 @@ export function ProjectEvolution() {
         </div>
         <h3 className="text-xl font-display font-bold">Project Evolution Analysis</h3>
         <p className="text-sm text-muted-foreground max-w-md text-center">
-          AEGIS-1 will analyze the full trajectory of the SONA Collective — maturity, technical debt,
+          AEGIS-1 will analyze the full trajectory of the Quantum Collective — maturity, technical debt,
           architectural health, velocity, and a 6-month projection.
         </p>
         <Button onClick={handleAnalyze} className="mt-2">

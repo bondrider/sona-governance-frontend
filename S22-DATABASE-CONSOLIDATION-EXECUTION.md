@@ -164,7 +164,7 @@ The following 23 tables exist in the tracker but not in the SONAMUSIC schema:
 
 ### 4.3 Execution Steps
 
-1. **Copy table definitions** from `sona-sprint-tracker/drizzle/schema.ts` to `sonamusic/drizzle/schema.ts`.
+1. **Copy table definitions** from `quantum-tracker/drizzle/schema.ts` to `sonamusic/drizzle/schema.ts`.
 2. **Resolve the `users` table conflict:** The tracker's `users` table has a subset of columns compared to SONAMUSIC's. The SONAMUSIC `users` table is the superset and will be the canonical definition. All tracker FK references to `users` will point to the existing SONAMUSIC `users` table.
 3. **Prefix tracker tables** (optional): Consider prefixing tracker tables with `gov_` or `tracker_` to maintain domain separation. Decision: **No prefix** — the table names are already descriptive and unique.
 4. **Add relations** from `sonamusic/drizzle/relations.ts` for the new tables.
@@ -291,7 +291,7 @@ Validate the consolidated database in a staging environment before production cu
 | **Port** | 4000 |
 | **Database** | `test` |
 | **SSL** | Required (`rejectUnauthorized: true`) |
-| **Used by** | SONAMUSIC app + SONA Sprint Tracker |
+| **Used by** | SONAMUSIC app + Quantum Tracker |
 
 ---
 
@@ -394,7 +394,7 @@ const conn = await mysql.createConnection({
 });
 ```
 
-### SONA Tracker API
+### Quantum Tracker API
 ```
 Local:  http://localhost:3000/api/trpc/{procedure}
 Public: https://sonasprint-znpjsfms.manus.space/api/trpc/{procedure}?code=iBxdtpbrvwcYj8V452q9oD

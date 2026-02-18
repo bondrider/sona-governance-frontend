@@ -37,7 +37,7 @@ export function ExportRoadmapDialog({ variant = 'outline', size = 'sm' }: Export
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `sona-roadmap-${new Date().toISOString().split('T')[0]}.md`;
+        a.download = `quantum-roadmap-${new Date().toISOString().split('T')[0]}.md`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -53,7 +53,7 @@ export function ExportRoadmapDialog({ variant = 'outline', size = 'sm' }: Export
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `sona-roadmap-${new Date().toISOString().split('T')[0]}.md`;
+        a.download = `quantum-roadmap-${new Date().toISOString().split('T')[0]}.md`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -88,7 +88,7 @@ export function ExportRoadmapDialog({ variant = 'outline', size = 'sm' }: Export
             Export Roadmap
           </DialogTitle>
           <DialogDescription>
-            Export the full SONA Anti-Drift Roadmap with KPIs, sprint breakdowns, and visual diagrams.
+            Export the full Quantum Anti-Drift Roadmap with KPIs, sprint breakdowns, and visual diagrams.
           </DialogDescription>
         </DialogHeader>
 

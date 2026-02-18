@@ -14,7 +14,7 @@ import { useState, useMemo } from "react";
 import { toast } from "sonner";
 
 type ReportType = 'executive' | 'technical' | 'detailed' | 'project-management';
-type ProductLineFilter = 'all' | 'sona-music' | 'sona-tracker';
+type ProductLineFilter = 'all' | 'sonamusic' | 'quantum-tracker';
 type StatusFilter = 'all' | 'active' | 'planned' | 'completed';
 
 const REPORT_TYPES: { value: ReportType; label: string; icon: typeof FileText; color: string; description: string }[] = [
@@ -186,7 +186,7 @@ export default function SprintReports() {
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Product Line:</span>
-              {(['all', 'sona-music', 'sona-tracker'] as const).map(pl => (
+              {(['all', 'sonamusic', 'quantum-tracker'] as const).map(pl => (
                 <Button
                   key={pl}
                   variant={productLineFilter === pl ? 'default' : 'ghost'}
@@ -194,7 +194,7 @@ export default function SprintReports() {
                   onClick={() => setProductLineFilter(pl)}
                   className={productLineFilter === pl ? '' : 'text-muted-foreground'}
                 >
-                  {pl === 'all' ? 'All' : pl === 'sona-music' ? (
+                  {pl === 'all' ? 'All' : pl === 'sonamusic' ? (
                     <><Music className="w-3 h-3 mr-1" /> Music</>
                   ) : (
                     <><Gauge className="w-3 h-3 mr-1" /> Tracker</>
@@ -272,8 +272,8 @@ export default function SprintReports() {
                         <Badge className={`${PRIORITY_COLORS[sprint.priority] || ''} border-0 text-[10px] font-mono`}>
                           {sprint.priority}
                         </Badge>
-                        <Badge variant="outline" className={`text-[10px] font-mono ${sprint.productLine === 'sona-music' ? 'border-purple-500/30 text-purple-400' : 'border-cyan-500/30 text-cyan-400'}`}>
-                          {sprint.productLine === 'sona-music' ? '♪ Music' : '◎ Tracker'}
+                        <Badge variant="outline" className={`text-[10px] font-mono ${sprint.productLine === 'sonamusic' ? 'border-purple-500/30 text-purple-400' : 'border-cyan-500/30 text-cyan-400'}`}>
+                          {sprint.productLine === 'sonamusic' ? '♪ Music' : '◎ Tracker'}
                         </Badge>
                         <span className="text-xs text-muted-foreground font-mono">{sprint.horizon}</span>
                       </div>

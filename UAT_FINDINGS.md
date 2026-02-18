@@ -1,4 +1,4 @@
-# SONA Sprint Tracker — E2E/UAT Test Report
+# Quantum Tracker — E2E/UAT Test Report
 **Date:** 2026-02-14 | **Tester:** Manus AI (Agent Mode) | **Version:** V0.2.1-α
 
 ## Page 1: Homepage (/)
@@ -10,7 +10,7 @@
 - KPI cards render: Sprint Progress 15%, Tasks Done 17/113, Blocked 0, Critical Priority 11
 - "100% DB LIVE" badge visible — confirms database-driven architecture
 - Horizon Progress bars: Stabilization 8/25 (32%), Consolidation 0/35 (0%), Evolution 9/53 (17%)
-- Product breakdown: SONA Music 16 sprints · 85 tasks · 12%, SONA Tracker 4 sprints · 28 tasks · 25%
+- Product breakdown: SONAMUSIC 16 sprints · 85 tasks · 12%, Quantum Tracker 4 sprints · 28 tasks · 25%
 - Sprint cards render all 20 sprints with correct status/priority badges
 - Filters visible: Product, Horizon, Priority, Source, Status
 - VersionChangelog widget visible (V0.2.1-α badge bottom-right)
@@ -99,11 +99,11 @@ Testing /versions, /architecture, /bucket-list, /prompt-history, /rebalancing...
 ### Observations
 - Page renders correctly with 5 versions in the Version Flow
 - Version flow diagram shows correct dependency chain
-- SONA Collective shows "16 sprints" — should be 20 sprints (stale data from static versions.ts)
+- Quantum Collective shows "16 sprints" — should be 20 sprints (stale data from static versions.ts)
 - Progress bars render correctly
 
 ### Issues Found
-- **ISSUE-013 [MEDIUM]**: SONA Collective shows "16 sprints, 10 features, 12% complete" — should be "20 sprints, 113 tasks, 15% complete" (stale static data not reading from DB)
+- **ISSUE-013 [MEDIUM]**: Quantum Collective shows "16 sprints, 10 features, 12% complete" — should be "20 sprints, 113 tasks, 15% complete" (stale static data not reading from DB)
 - **ISSUE-014 [LOW]**: SONA MVP and Agent Ecosystem show "0 sprints, 0% complete" — these are released versions, should show 100% or historical data
 
 ---
@@ -123,7 +123,7 @@ Testing /versions, /architecture, /bucket-list, /prompt-history, /rebalancing...
 | ISSUE-009 | MEDIUM | /agents | All agents show Unknown — no mock data for dev | ST-UAT |
 | ISSUE-011 | LOW | /context | Quick Templates section empty | ST-UAT |
 | ISSUE-012 | INFO | /context | Native dropdown styling doesn't match dark theme | ST-UAT |
-| ISSUE-013 | MEDIUM | /versions | SONA Collective shows stale sprint/task counts | ST-UAT |
+| ISSUE-013 | MEDIUM | /versions | Quantum Collective shows stale sprint/task counts | ST-UAT |
 | ISSUE-014 | LOW | /versions | Released versions show 0% complete | ST-UAT |
 
 

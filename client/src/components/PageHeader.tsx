@@ -51,7 +51,7 @@ export function PageHeader({
             <Icon className="w-3.5 h-3.5 text-white" />
           </div>
           <span className="font-display font-bold text-sm tracking-tight">
-            SONA <span className={`text-${titleAccent}`}>{title}</span>
+            QUANTUM <span className={`text-${titleAccent}`}>{title}</span>
           </span>
           {badge && (
             <Badge variant="outline" className={`ml-1 font-mono text-[10px] border-${badgeColor}-500/30 text-${badgeColor}-400`}>

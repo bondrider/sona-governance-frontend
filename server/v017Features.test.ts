@@ -112,8 +112,8 @@ describe('Auto Sprint Reports — Summary Endpoint', () => {
 
   it('should filter sprints by product line correctly', async () => {
     const { sprints } = await import('../client/src/lib/sprints');
-    const musicSprints = sprints.filter((s: any) => s.productLine === 'sona-music');
-    const trackerSprints = sprints.filter((s: any) => s.productLine === 'sona-tracker');
+    const musicSprints = sprints.filter((s: any) => s.productLine === 'sonamusic');
+    const trackerSprints = sprints.filter((s: any) => s.productLine === 'quantum-tracker');
     
     expect(musicSprints.length).toBe(16);
     expect(trackerSprints.length).toBe(4);
@@ -292,8 +292,8 @@ describe('SprintReports Page Component', () => {
   it('should have product line and status filters', async () => {
     const fs = await import('fs');
     const content = fs.readFileSync('./client/src/pages/SprintReports.tsx', 'utf-8');
-    expect(content).toContain('sona-music');
-    expect(content).toContain('sona-tracker');
+    expect(content).toContain('sonamusic');
+    expect(content).toContain('quantum-tracker');
     expect(content).toContain('statusFilter');
     expect(content).toContain('productLineFilter');
   });

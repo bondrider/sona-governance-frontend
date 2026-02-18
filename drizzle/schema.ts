@@ -67,7 +67,7 @@ export type InsertObjective = typeof objectives.$inferInsert;
 
 /**
  * Bucket List — suggestions from agents or humans that need triage.
- * Mirrors the SONA app bucket list concept where agents/humans submit improvement ideas.
+ * Mirrors the Quantum Tracker bucket list concept where agents/humans submit improvement ideas.
  */
 export const bucketList = mysqlTable("bucket_list", {
   id: int("id").autoincrement().primaryKey(),
@@ -100,7 +100,7 @@ export type InsertBucketListItem = typeof bucketList.$inferInsert;
 export const versions = mysqlTable("versions", {
   id: int("id").autoincrement().primaryKey(),
   versionTag: varchar("versionTag", { length: 32 }).notNull().unique(), // e.g. 'v1.0', 'v2.0-alpha'
-  name: varchar("name", { length: 256 }).notNull(), // e.g. 'SONA MVP', 'SONA Collective v2'
+  name: varchar("name", { length: 256 }).notNull(), // e.g. 'Quantum MVP', 'Quantum Collective v2'
   description: text("description"),
   status: varchar("status", { length: 32 }).default("planned"), // planned, in-progress, released, deprecated
   releaseDate: varchar("releaseDate", { length: 32 }), // ISO date string
@@ -271,7 +271,7 @@ export const sprintsDynamic = mysqlTable("sprints_dynamic", {
   sprintId: varchar("sprintId", { length: 16 }).notNull().unique(), // e.g. 'S17', 'ST5'
   name: varchar("name", { length: 256 }).notNull(),
   focus: text("focus"),
-  productLine: varchar("productLine", { length: 32 }).notNull(), // 'sona-music' | 'sona-tracker'
+  productLine: varchar("productLine", { length: 32 }).notNull(), // 'sonamusic' | 'quantum-tracker'
   horizon: varchar("horizon", { length: 32 }).notNull(), // 'stabilization' | 'consolidation' | 'evolution'
   priority: varchar("priority", { length: 32 }).default("medium"), // 'critical' | 'high' | 'medium' | 'low'
   status: varchar("status", { length: 32 }).default("planned"), // 'planned' | 'active' | 'completed'

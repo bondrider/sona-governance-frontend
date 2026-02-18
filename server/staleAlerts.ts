@@ -1,5 +1,5 @@
 /**
- * SONA Sprint Tracker — Stale Bucket List Alerts & Auto-Escalation
+ * Quantum Tracker — Stale Bucket List Alerts & Auto-Escalation
  *
  * Sprint: ST4-T6 — Stale bucket list item alerts with auto-escalation
  *

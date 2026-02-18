@@ -26,7 +26,7 @@ function createTestContext(): TrpcContext {
     user: {
       id: 1,
       openId: "test-user-026",
-      email: "test@sona.dev",
+      email: "test@quantum.dev",
       name: "Test User V026",
       loginMethod: "manus",
       role: "user",
@@ -450,7 +450,7 @@ describe("Global error capture system", () => {
 
 // ─── Sprint Data Validation ────────────────────────────────────────────
 describe("Sprint data V0.2.6 updates", () => {
-  it("has 164 total tasks across 20 sprints (excluding approval gates)", () => {
+  it("has 166 total tasks across 20 sprints (excluding approval gates)", () => {
     const sprintsPath = path.join(__dirname, "../client/src/lib/sprints.ts");
     const content = fs.readFileSync(sprintsPath, "utf-8");
 
@@ -458,7 +458,7 @@ describe("Sprint data V0.2.6 updates", () => {
     // 163 original + 1 post-approval addendum (S1-T14) + ST2-T9
     const taskMatches = content.match(/id:\s*'S[^']*-T\d+'/g);
     expect(taskMatches).not.toBeNull();
-    expect(taskMatches!.length).toBe(165);
+    expect(taskMatches!.length).toBe(166);
 
     // Count sprint IDs
     const sprintMatches = content.match(/^\s*id:\s*'S(?:T?\d+)'\s*,\s*$/gm);

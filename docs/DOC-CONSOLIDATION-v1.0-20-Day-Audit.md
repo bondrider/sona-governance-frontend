@@ -3,7 +3,7 @@
 **Document ID**: DOC-CONS-001  
 **Version**: 1.0  
 **Date**: 2026-02-16  
-**Sprint Reference**: ST3-T4 (SONA Tracker — Documentation Lifecycle)  
+**Sprint Reference**: ST3-T4 (Quantum Tracker — Documentation Lifecycle)  
 **Author**: Manus AI (AEGIS-1)  
 **Classification**: Strategic — Anti-Drift
 
@@ -342,7 +342,7 @@ graph TD
 ## 11. References
 
 - [1] SONA MUSIC Repository: https://github.com/bondrider/sonamusic
-- [2] SONA Sprint Tracker: https://sonasprint-znpjsfms.manus.space
+- [2] Quantum Tracker: https://sonasprint-znpjsfms.manus.space
 - [3] Qdrant Production: https://qdrant-production-6a37.up.railway.app
 - [4] SSOT Data Model Reference v1.0 (SSOT-DM-001)
 - [5] Advisory Logic Validation v1.0 (ADV-VAL-001)

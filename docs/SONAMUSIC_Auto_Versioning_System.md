@@ -1,4 +1,4 @@
-# SONA Music Auto-Versioning System — Technical Reference
+# SONAMUSIC Auto-Versioning System — Technical Reference
 
 **Document ID:** DOC-VERS-001  
 **Version:** v1.0  
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-The SONA Music project uses a **dual-strategy auto-versioning system** that ensures every commit receives a unique, traceable version number. The system combines a local **Husky v9 pre-commit hook** with a planned **GitHub Action CI/CD pipeline** to provide defense-in-depth versioning. The Single Source of Truth (SSOT) for version information is `shared/version.ts`.
+The SONAMUSIC project uses a **dual-strategy auto-versioning system** that ensures every commit receives a unique, traceable version number. The system combines a local **Husky v9 pre-commit hook** with a planned **GitHub Action CI/CD pipeline** to provide defense-in-depth versioning. The Single Source of Truth (SSOT) for version information is `shared/version.ts`.
 
 ---
 
@@ -91,7 +91,7 @@ graph LR
     B4 --> C
     
     C --> D[Railway Deploy]
-    C --> E[SONA Tracker Display]
+    C --> E[Quantum Tracker Display]
     
     style A1 fill:#10b981,color:#fff
     style B1 fill:#6366f1,color:#fff
@@ -184,7 +184,7 @@ flowchart TD
 
 ```mermaid
 gantt
-    title SONA Music Version History (v0.2.27 → v0.2.36)
+    title SONAMUSIC Version History (v0.2.27 → v0.2.36)
     dateFormat YYYY-MM-DD
     section Pre-Unification
     v0.2.27 (manual)        :done, v27, 2026-02-14, 1d
@@ -235,13 +235,13 @@ graph TD
 
 ```mermaid
 graph LR
-    subgraph "SONA Music (sonamusic repo)"
+    subgraph "SONAMUSIC (sonamusic repo)"
         SM[v0.2.36-alpha]
         SM_AUTO[Auto-incremented per commit]
         SM --> SM_AUTO
     end
     
-    subgraph "SONA Tracker (sona-sprint-tracker)"
+    subgraph "Quantum Tracker (quantum-tracker)"
         ST[V0.2.32]
         ST_MANUAL[Manually bumped per release]
         ST --> ST_MANUAL
@@ -258,7 +258,7 @@ graph LR
     style SG fill:#f59e0b,color:#000
 ```
 
-**Critical distinction:** SONA Music and SONA Tracker have **independent version lines**. The Tracker reads the Music version for display purposes only — there is no write dependency.
+**Critical distinction:** SONAMUSIC and Quantum Tracker have **independent version lines**. The Tracker reads the Music version for display purposes only — there is no write dependency.
 
 ---
 
@@ -367,9 +367,9 @@ mindmap
 
 3. **Version Rollback Safety Net**: The `bump-version.sh` script should create a `.version.bak` file before modifying `version.ts`, enabling atomic rollback if the commit fails mid-process. This prevents version file corruption in edge cases.
 
-4. **Cross-Repo Version Coordination Events**: When SONA Music reaches milestone versions (e.g., v0.3.0-beta), the SONA Tracker should auto-create a context snapshot documenting the state of all sprints at that point — creating a permanent record of project state at each milestone.
+4. **Cross-Repo Version Coordination Events**: When SONAMUSIC reaches milestone versions (e.g., v0.3.0-beta), the Quantum Tracker should auto-create a context snapshot documenting the state of all sprints at that point — creating a permanent record of project state at each milestone.
 
-5. **Version Health Dashboard Widget**: The SONA Tracker should display a "Version Health" indicator showing: (a) time since last version bump, (b) commit count vs version count delta, (c) hook execution success rate — providing early warning if the auto-versioning system fails again.
+5. **Version Health Dashboard Widget**: The Quantum Tracker should display a "Version Health" indicator showing: (a) time since last version bump, (b) commit count vs version count delta, (c) hook execution success rate — providing early warning if the auto-versioning system fails again.
 
 ---
 
@@ -388,8 +388,8 @@ mindmap
 ## Appendix: Current Version State
 
 ```
-SONA Music:   v0.2.36-alpha (shared/version.ts, auto-incremented)
-SONA Tracker: V0.2.32 (manual release versioning)
+SONAMUSIC:   v0.2.36-alpha (shared/version.ts, auto-incremented)
+Quantum Tracker: V0.2.32 (manual release versioning)
 Last commit:  76a54ea (2026-02-16)
 Hook status:  Active (Husky v9)
 CI/CD status: Pending (GitHub Action needs workflows permission)

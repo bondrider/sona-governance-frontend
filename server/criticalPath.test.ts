@@ -193,7 +193,7 @@ describe("ST1-T49: Dependency Adjacency List + Critical Path Detection", () => {
       expect(result.cycleMembers).toHaveLength(3);
     });
 
-    it("works with the SONA-like sprint structure (20 sprints)", () => {
+    it("works with the production-like sprint structure (20 sprints)", () => {
       const sprints = [
         makeSprint("S1", [], 14, 12),
         makeSprint("S2", ["S1"], 10, 0),

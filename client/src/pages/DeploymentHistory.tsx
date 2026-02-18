@@ -176,7 +176,7 @@ export default function DeploymentHistory() {
               className={activeTab === 'music-commits' ? '' : 'text-muted-foreground'}
             >
               <Music className="w-4 h-4 mr-2" />
-              SONA Music Commits
+              SONAMUSIC Commits
               <Badge variant="outline" className="ml-2 text-[10px]">{musicData.length}</Badge>
             </Button>
             <Button
@@ -186,7 +186,7 @@ export default function DeploymentHistory() {
               className={activeTab === 'tracker-commits' ? '' : 'text-muted-foreground'}
             >
               <Gauge className="w-4 h-4 mr-2" />
-              SONA Tracker Commits
+              Quantum Tracker Commits
               <Badge variant="outline" className="ml-2 text-[10px]">{trackerData.length}</Badge>
             </Button>
           </div>

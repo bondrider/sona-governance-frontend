@@ -1,4 +1,4 @@
-# SONA Sprint Tracker - TODO
+# Quantum Tracker - TODO
 
 ## Initial Implementation (Checkpoint eb35c034)
 - [x] Basic Cyber-Organic Futurism design with dark theme
@@ -257,13 +257,13 @@
 
 ## V0.1.6 ALPHA — Product Line Separation + Apply Rebalancing + RFC Generation + Dependency Resolver
 
-### Product Line Separation (Dual-Track: SONA Music vs SONA Tracker)
-- [x] Add `productLine` field to sprint data model: 'sona-music' | 'sona-tracker'
-- [x] Classify existing 16 sprints as SONA Music product line (S1-S16)
-- [x] Create SONA Tracker sprint line (ST1-ST4) with tracker-specific improvements and features
+### Product Line Separation (Dual-Track: SONAMUSIC vs Quantum Tracker)
+- [x] Add `productLine` field to sprint data model: 'sonamusic' | 'quantum-tracker'
+- [x] Classify existing 16 sprints as SONAMUSIC product line (S1-S16)
+- [x] Create Quantum Tracker sprint line (ST1-ST4) with tracker-specific improvements and features
 - [x] AI analysis of work done so far to generate Tracker-specific sprint suggestions
 - [x] Product Line filter/toggle on dashboard and all relevant pages
-- [x] Visual distinction: SONA Music (cyan/purple) vs SONA Tracker (amber/green)
+- [x] Visual distinction: SONAMUSIC (cyan/purple) vs Quantum Tracker (amber/green)
 - [x] Bucket List items tagged with product line for context separation
 - [x] Prompts generated with clear product line context to prevent cross-contamination
 
@@ -301,8 +301,8 @@
 
 ### Feature 2: Deployment History Section (ST4-T6)
 - [x] tRPC endpoint: deploymentHistory.list — fetch Railway deployments via GraphQL API
-- [x] tRPC endpoint: deploymentHistory.githubCommits — fetch SONA Music commits from GitHub API
-- [x] tRPC endpoint: deploymentHistory.trackerCommits — fetch SONA Tracker commits from GitHub API
+- [x] tRPC endpoint: deploymentHistory.githubCommits — fetch SONAMUSIC commits from GitHub API
+- [x] tRPC endpoint: deploymentHistory.trackerCommits — fetch Quantum Tracker commits from GitHub API
 - [x] Deployment timeline showing commit messages, build status, deploy dates
 - [x] Link deployments to GitHub commits with diff preview
 - [x] Dedicated /deployments page with 3 tabs: Railway Deployments, Music Commits, Tracker Commits
@@ -314,7 +314,7 @@
 - [x] tRPC endpoint: sprintReports.generateBatch — batch generation for filtered sprints
 - [x] tRPC endpoint: sprintReports.summary — aggregated KPIs for report dashboard
 - [x] 4 report types: Executive Summary, Technical Report, Detailed Report, PM Report
-- [x] Product line filter (SONA Music / SONA Tracker / All)
+- [x] Product line filter (SONAMUSIC / Quantum Tracker / All)
 - [x] Status filter (Active / Planned / Completed / All)
 - [x] Dedicated /reports page with per-sprint and batch generation
 - [x] PDF download links for generated reports
@@ -328,21 +328,21 @@
 - [x] Routes registered in App.tsx (/reports, /deployments)
 - [x] Write vitest tests for all V0.1.7 features (255 tests passing, 13 test files, 0 failures)
 - [x] Save checkpoint V0.1.7 ALPHA (255 tests, 13 files, 0 failures) — 9bcd634e
-- [x] Push to GitHub bondrider/sona-sprint-tracker (force push successful)
+- [x] Push to GitHub bondrider/quantum-tracker (force push successful)
 
 ## V0.1.7 Post-Release — GitHub Commit & Railway Deployment Monitoring
-- [x] Verify GitHub commit state for bondrider/sona-sprint-tracker (V0.1.7 — 9bcd634 confirmed on GitHub)
+- [x] Verify GitHub commit state for bondrider/quantum-tracker (V0.1.7 — 9bcd634 confirmed on GitHub)
 - [x] Push V0.1.7 to GitHub (force push successful)
-- [x] Monitor Railway deployment of SONA Music (web-production-d93a.up.railway.app)
-- [x] Verify SONA Music app is online (HTTP 200, v0.2.0-alpha, uptime 21.3h)
+- [x] Monitor Railway deployment of SONAMUSIC (web-production-d93a.up.railway.app)
+- [x] Verify SONAMUSIC app is online (HTTP 200, v0.2.0-alpha, uptime 21.3h)
 
-## Sprint-Execution Initiative — Railway Agent Health + SONA Music Dev Restart
+## Sprint-Execution Initiative — Railway Agent Health + SONAMUSIC Dev Restart
 - [x] Clone bondrider/sonamusic and analyze codebase structure (95 deps, 34 devDeps, 38 agents)
 - [x] Investigate Railway agent health: root cause = heartbeat bridge disconnect (agents→DB, HealthCheckManager→in-memory map)
 - [x] Write docs/investigations/railway_agent_health_report.md with root cause analysis
 - [x] Analyze Railway deployment logs (1001 entries, 15h) — 91% memory alerts, app functional
 - [x] Write docs/investigations/railway_deployment_log_analysis.md with full log breakdown
-- [x] Verify SONA Music dev environment: dependencies installed, TypeScript compiles
+- [x] Verify SONAMUSIC dev environment: dependencies installed, TypeScript compiles
 - [ ] Update README.md with clear development setup instructions
 - [ ] Write docs/dev_setup_notes.md documenting setup challenges and resolutions
 - [x] Commit all documentation to bondrider/sonamusic (35dc3d0) and push to GitHub
@@ -769,7 +769,7 @@
 - [x] Fixed TS error: changed `sprints` to `sprintData` in mutation call
 - [x] Fixed useMemo dependency: added `sprints` to dependency array (was `[]`, caused 0 task count)
 - [x] Verified: 113 tasks, 20 sprints, 2→15 min/max load showing correctly
-- [ ] Sprint mapping: ST3 (SONA Tracker — AI Rebalancing)
+- [ ] Sprint mapping: ST3 (Quantum Tracker — AI Rebalancing)
 
 ### FEATURE 6: Error Log Viewer (/errors) with AI Analysis + Global Auto-Capture
 - [x] Created error_logs table (22 columns incl. source, component, pageUrl, userAgent, metadata)
@@ -794,13 +794,13 @@
 - [x] Each gap has: severity badge, affected sprint, description, and Manus prompt
 - [x] Copy button per prompt + "Copy All Prompts" button
 - [x] Prompts use neuroscience-inspired engineering (specific outcomes, context, success criteria)
-- [x] Sprint mapping: ST2 (SONA Tracker — Context & Prompts)
+- [x] Sprint mapping: ST2 (Quantum Tracker — Context & Prompts)
 
 ### Validation: Sprint/Task Count Stagnation
 - [x] Validated: was 119 tasks (not 113) across 20 sprints — dashboard showed 113 due to counting method
 - [x] Added 11 new tasks: S10 (+5), ST1 (+5), ST2 (+1)
 - [x] New totals: 130 tasks / 20 sprints
-- [ ] Sprint mapping: ST1 (SONA Tracker — Core Dashboard)
+- [ ] Sprint mapping: ST1 (Quantum Tracker — Core Dashboard)
 
 ### Testing & Delivery V0.2.6
 - [x] All 19 test files passing (370+ tests, 0 failures)
@@ -815,7 +815,7 @@
 - [x] Updated AppLayout.tsx version badge from V0.2.5-α to V0.2.6-α
 - [x] Added V0.2.5 and V0.2.6 entries to VersionChangelog with commit hashes
 - [x] Added Error Log and Gap Analysis to navigation menu
-- [x] Sprint mapping: ST1 (SONA Tracker — Core Dashboard)
+- [x] Sprint mapping: ST1 (Quantum Tracker — Core Dashboard)
 
 ### TASK 2: Vitest Tests for New Endpoints
 - [x] Write tests for errorLogs.submit endpoint (32 tests in v026Features.test.ts)
@@ -995,14 +995,14 @@
 - [x] Save checkpoint V0.2.14 (0ed6d817) — publish via UI
 
 ## V0.2.15 — GitHub Sprint Sync
-- [x] Extract all sprint and task data from SONA Tracker (20 sprints, 137 tasks)
+- [x] Extract all sprint and task data from Quantum Tracker (20 sprints, 137 tasks)
 - [x] Analyze existing milestones/issues in bondrider/sonamusic
 - [x] Analyze existing milestones/issues in bondrider/sona-governance-frontend
 - [x] Create 20 milestones (16 sonamusic + 4 sona-governance-frontend)
 - [x] Create 18 labels per repo (priority, status, horizon, product, agent, source)
 - [x] Create 136 issues (96 sonamusic + 40 sona-governance-frontend) — 0 errors
 - [x] Close 43 completed task issues — 0 errors
-- [x] Update SONA Tracker documentation
+- [x] Update Quantum Tracker documentation
 - [x] Save checkpoint V0.2.15 (cb990391)
 
 ## V0.2.16 — GitHub Webhook Integration
@@ -1081,7 +1081,7 @@
 - [x] Design Sprint Prompt Generator: Wand icon button on sprint cards
 - [x] Implement Sprint Prompt Generator: generateSprintPrompt mutation with runAsDbJob
 - [x] Prompts include anti-drift guards, interdependencies, execution order, validation checklists
-- [x] Prompts instruct Manus to update SONA Tracker DB via API after execution
+- [x] Prompts instruct Manus to update Quantum Tracker DB via API after execution
 - [x] Prompts auto-saved to promptHistory DB table via savePromptHistoryItem
 - [x] Genius Prompt V2: 10 scientific disciplines, 8 prompting techniques, 10 genius inspirations
 - [x] Write 23 tests for V0.2.21 (all passing)
@@ -1119,7 +1119,7 @@
 - [x] 128 total tests passing (12 safeParseLLM + 115 sprints + 1 auth)
 - [x] Save checkpoint V0.2.24
 
-## V0.2.25 — Update SONA Tracker with Sprint S1 Completion
+## V0.2.25 — Update Quantum Tracker with Sprint S1 Completion
 - [x] Update S1 sprint status: active → completed
 - [x] Update S1 progress: 12% → 100%
 - [x] Update S1 endDate: 2026-02-15
@@ -1154,7 +1154,7 @@
 - [x] BUG: Brain/Wand buttons overlap the 100% progress indicator on SprintCard (FIXED: buttons moved to top-2 right-2, percentage pushed below with 32px spacer)
 - [x] FEATURE: Implement webhook push-to-task — parse commit messages for Closes/Fixes/Resolves/Completes [S1-T1] patterns (DONE: handlePushEvent in githubWebhook.ts)
 - [x] DOC: Update sprint documentation with Mermaid diagrams for all implemented features (DONE: V0.2.28-execution-report.md with 4 Mermaid diagrams)
-- [x] DOC: Map new tasks to appropriate sprints in SONA Tracker (DONE: ST1-T26/27/28 + ST4-T14 in sprints.ts + DB)
+- [x] DOC: Map new tasks to appropriate sprints in Quantum Tracker (DONE: ST1-T26/27/28 + ST4-T14 in sprints.ts + DB)
 
 ## V0.2.29 — Version Badge Fix + Sprint Card Responsiveness
 - [x] BUG: Version badge stuck at V0.2.26 — FIXED: updated to V0.2.29 in AppLayout.tsx + added V0.2.27/28/29 changelog entries
@@ -1224,7 +1224,7 @@
 - [x] Create consolidation document with 10 Mermaid diagrams (DOC-CONS-001)
 - [x] Push documentation to /documents in production (DOC-CONS-001, ID 30015)
 - [x] Run tests — 15/15 advisory-context tests passing
-- [x] Remove CLAUDE_API_KEY from SONA Tracker (env.ts, llm.ts provider chain, tests updated)
+- [x] Remove CLAUDE_API_KEY from Quantum Tracker (env.ts, llm.ts provider chain, tests updated)
 
 ## V0.2.35 — Qdrant RAG Fix + Document Archival + Sonamusic Commit
 - [x] Fix rag-auto-ingest.ts embedding dimension — UPGRADED to 3072 (text-embedding-3-large)
@@ -1233,7 +1233,7 @@
 - [x] Archive 6 superseded PRISMA HiC docs + 16 UAT reports to docs/archive/ (22 total)
 - [x] Consolidated 22 docs to docs/archive/ with README.md explaining rationale
 - [x] Create RAG migration document RAG-MIG-001 with Mermaid diagrams
-- [x] Update SONA Tracker sprints S6 with RAG migration tasks (S6-T6 through S6-T9)
+- [x] Update Quantum Tracker sprints S6 with RAG migration tasks (S6-T6 through S6-T9)
 - [x] Push documentation to /documents in production (RAG-MIG-001, ID 30016)
 - [x] Commit sonamusic e223db6 — 31 files changed, 1107 insertions, pushed to GitHub
 
@@ -1246,7 +1246,7 @@
 - [x] Create rag-ingest-keywords.ts — 760+ keywords + 52 genres with semantic enrichment
 - [x] Re-ingestion included in rag-migrate-to-3072.ts (PENDING EXECUTION on production)
 - [x] Create RAG-MIG-001 document with 10 Mermaid diagrams (pushed to /documents)
-- [x] Update SONA Tracker sprints S6-T6/T7/T8/T9 + pushed RAG-MIG-001 to /documents
+- [x] Update Quantum Tracker sprints S6-T6/T7/T8/T9 + pushed RAG-MIG-001 to /documents
 
 ## V0.2.36 — Download Fix + Test Messages + Qdrant Migration + Version Bump
 - [x] Fix document download button — should trigger file download, not open in new tab
@@ -1256,7 +1256,7 @@
 - [x] Update sonamusic version from v0.2.30-alpha to v0.2.36-alpha
 - [x] Commit sonamusic with version bump (pushed to GitHub)
 - [ ] Archive all new documents to Qdrant via RAG process
-- [ ] Deploy SONA Tracker to update production from V0.2.32
+- [ ] Deploy Quantum Tracker to update production from V0.2.32
 
 ## V0.2.36 — Document Download Fix
 - [x] Fix document download button — replaced window.open with Blob+anchor download pattern
@@ -1274,7 +1274,7 @@
 - [ ] Execute keyword vectorization (760+ terms) on production Qdrant
 - [ ] Archive new documents to Qdrant via RAG process
 
-## V0.2.36 — GENIUS-MODE: SONA Music Version Alignment
+## V0.2.36 — GENIUS-MODE: SONAMUSIC Version Alignment
 - [x] Gather sonamusic GitHub repo version history and current state
 - [x] Research version management best practices (GitHub, HuggingFace, web)
 - [x] GENIUS-MODE analysis: SESC + Min-to-Most + CoT for version alignment
@@ -1300,7 +1300,7 @@
 - [x] Push documents to /documents tab in sandbox DB
 
 ## V0.2.37 — Version Bump + GitHub Workflow Push + Qdrant Completion
-- [x] Bump SONA Tracker version from V0.2.36 to V0.2.37
+- [x] Bump Quantum Tracker version from V0.2.36 to V0.2.37
 - [x] Update VersionChangelog with V0.2.37 entry
 - [x] Push version-bump.yml to sonamusic GitHub using PAT with workflow scope
 - [x] Qdrant migration completed (7817 points migrated, 3072-dim, GREEN)
@@ -1317,12 +1317,12 @@
 - [x] Fix SprintCard layout — move brain/wand icons inside card header, remove empty spaces
 - [x] Implement Health Score calculation — weighted composite (TaskCompletion 30%, Blocked 15%, Stabilization 20%, Sprint 15%, Scope 10%, Docs 10%)
 - [x] Add KPI tooltip popups — non-tech explanation + tech detail + dynamic reading per KPI card
-- [x] Fix SONA Music version "unknown" in production — new GitHub PAT configured, regex fixed to match ghp_ tokens
+- [x] Fix SONAMUSIC version "unknown" in production — new GitHub PAT configured, regex fixed to match ghp_ tokens
 - [x] Run full test suite — 614 passed, 4 skipped, 0 failed (34 files)
 - [x] Save checkpoint V0.2.38
 
 ## V0.2.39 — TRACKER-1 Ecosystem Reference Analysis (Self-Evolving Self-Consistency + CoT)
-- [x] Deep investigation of TRACKER-1 across both sonamusic + sona-sprint-tracker codebases
+- [x] Deep investigation of TRACKER-1 across both sonamusic + quantum-tracker codebases
 - [x] Research external solutions (SCOPE Framework, TrustGraph, LangGraph, HuggingFace sentence-transformers)
 - [x] Self-Evolving Self-Consistency + CoT + Least-to-Most analysis completed
 - [x] TRACKER-1 analysis document produced with 8 Mermaid diagrams and code snippets
@@ -1573,12 +1573,12 @@
 - [x] Create .github/workflows/version-bump.yml (missing file causing versionBump.test.ts failure)
 - [x] All 4 previously failing test files now pass (92/92)
 ### Documentation
-- [x] Create comprehensive SONA Sprint Tracker documentation (docs/SONA_SPRINT_TRACKER_DOCUMENTATION.md)
+- [x] Create comprehensive Quantum Tracker documentation (docs/SONA_SPRINT_TRACKER_DOCUMENTATION.md)
 - [x] Create architecture diagram (docs/architecture.mmd → docs/architecture.png)
 - [x] Documentation covers: architecture, features, sprint roadmap, tech stack, testing, deployment, IP, stakeholders
 
 ## V0.2.49 — max_tokens Bug Fix
-- [x] Fix GPT-4o-mini max_tokens from 32768 to 16384 in sona-sprint-tracker
+- [x] Fix GPT-4o-mini max_tokens from 32768 to 16384 in quantum-tracker
 - [x] Fix GPT-4o-mini max_tokens — N/A for sonamusic (uses different LLM config)
 - [x] Verify LLM tests pass without unnecessary fallback to Gemini (0 fallbacks, all 14 calls via GPT-4o-mini)
 
@@ -1601,3 +1601,30 @@
 - [x] Fix TaskPromptDialog not responsive after generation (root cause: saveMutation in useEffect deps causing infinite render loop)
 - [x] Fix permanent "saving prompt" state (replaced with isSavingRef guard + saveMutationRef for stable reference)
 - [x] Verify prompt generation + save flow works end-to-end (183/186 tests pass, 1 LLM timeout unrelated)
+
+## V0.2.50 — QUANTUM TRACKER Rebrand (S22-T7)
+### Core Rebrand
+- [x] Audit all SONA references across codebase (213 references identified)
+- [x] Update package.json name to quantum-tracker
+- [x] Update index.html title to Quantum Tracker
+- [x] Update AppLayout header/footer: QUANTUM TRACKER branding
+- [x] Update ProductLine type: 'sonamusic' | 'quantum-tracker' | string
+### UI Component Rebrand
+- [x] Replace all 'SONA Collective' → 'Quantum Collective' across components
+- [x] Replace all 'SONA COLLECTIVE' → 'QUANTUM COLLECTIVE' in LLM prompts
+- [x] Replace all 'SONA Tracker' → 'Quantum Tracker' in display text
+- [x] Replace all 'SONA Music' → 'SONAMUSIC' in display text
+- [x] Update SprintCard product line badges to be dynamic
+- [x] Update SprintFilters, PageHeader, ExportRoadmapDialog, DriftAlertSystem, ErrorLogViewer
+### Backend Rebrand
+- [x] Replace User-Agent headers, variable names, @sona/ → @quantum/ package refs
+- [x] Update LLM system prompts, report generator, sprint names
+### Database Migration
+- [x] Update productLine values: 'sona-music' → 'sonamusic', 'sona-tracker' → 'quantum-tracker'
+### Custom Events
+- [x] Rename sona-notification → quantum-notification, sona-job-completed → quantum-job-completed
+### Documentation
+- [x] Update all .md files and rename SONA-prefixed files
+- [x] Update API Integration Guide → QUANTUM_TRACKER_API_INTEGRATION_GUIDE.md
+### Test Fixes
+- [x] Fix task count assertions, advisory-context test, promptEvolution test, v0221 test, Set iteration TS errors

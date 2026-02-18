@@ -1,0 +1,18 @@
+{
+  "query": "UPDATE sprints_dynamic SET productLine = 'sonamusic' WHERE productLine = 'sona-music'; UPDATE sprints_dynamic SET productLine = 'quantum-tracker' WHERE productLine = 'sona-tracker'; SELECT productLine, COUNT(*) as cnt FROM sprints_dynamic GROUP BY productLine;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user U8huD3FseiphrHt.2ccd556227b9 --database ZNpjSFmST7eWqpHednDNEF --execute UPDATE sprints_dynamic SET productLine = 'sonamusic' WHERE productLine = 'sona-music'; UPDATE sprints_dynamic SET productLine = 'quantum-tracker' WHERE productLine = 'sona-tracker'; SELECT productLine, COUNT(*) as cnt FROM sprints_dynamic GROUP BY productLine;",
+  "rows": [
+    {
+      "productLine": "sonamusic",
+      "cnt": "19"
+    },
+    {
+      "productLine": "quantum-tracker",
+      "cnt": "7"
+    }
+  ],
+  "messages": [],
+  "stdout": "productLine\tcnt\nsonamusic\t19\nquantum-tracker\t7\n",
+  "stderr": "",
+  "execution_time_ms": 482
+}

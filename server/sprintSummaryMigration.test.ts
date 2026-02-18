@@ -101,8 +101,8 @@ describe("ST1-T48: getSprintSummary Migration Audit", () => {
 
   it("getSprintSummary includes product line information", () => {
     expect(routersContent).toContain("productLine");
-    expect(routersContent).toContain("sona-music");
-    expect(routersContent).toContain("sona-tracker");
+    expect(routersContent).toContain("sonamusic");
+    expect(routersContent).toContain("quantum-tracker");
   });
 
   it("getSprintSummary includes horizon breakdown", () => {

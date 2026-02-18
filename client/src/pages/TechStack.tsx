@@ -26,7 +26,7 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 
 // ═══════════════════════════════════════════════════════
-// TECH STACK DATA — SONA Collective Technology Inventory
+// TECH STACK DATA — Quantum Collective Technology Inventory
 // ═══════════════════════════════════════════════════════
 
 type StackStatus = 'active' | 'planned' | 'deprecated' | 'evaluating' | 'critical';
@@ -48,7 +48,7 @@ interface TechItem {
 
 const techStack: TechItem[] = [
   // Core Frameworks
-  { id: 'node', name: 'Node.js', version: '22.x', category: 'core-framework', description: 'Server runtime for all SONA backend services', status: 'active', repo: 'sonamusic', risk: 'low', url: 'https://nodejs.org' },
+  { id: 'node', name: 'Node.js', version: '22.x', category: 'core-framework', description: 'Server runtime for all backend services', status: 'active', repo: 'sonamusic', risk: 'low', url: 'https://nodejs.org' },
   { id: 'react', name: 'React', version: '19.x', category: 'frontend', description: 'Frontend UI framework for all client applications', status: 'active', repo: 'all', risk: 'low', url: 'https://react.dev' },
   { id: 'typescript', name: 'TypeScript', version: '5.9', category: 'core-framework', description: 'Type-safe language across all repositories', status: 'active', repo: 'all', risk: 'low', url: 'https://typescriptlang.org' },
   { id: 'express', name: 'Express.js', version: '4.x', category: 'core-framework', description: 'HTTP server framework for API endpoints', status: 'active', repo: 'sonamusic', risk: 'low', url: 'https://expressjs.com' },
@@ -67,7 +67,7 @@ const techStack: TechItem[] = [
   { id: 'shared-ontology', name: 'Shared Ontology', category: 'agent-infra', description: 'Collective vocabulary and concept mapping for inter-agent communication', status: 'active', repo: 'sonamusic', relatedSprints: ['S12'], risk: 'medium', notes: '22 inconsistent Intelligence Cell names need canonical mapping' },
   { id: 'dynamic-registry', name: 'Dynamic Registry', category: 'agent-infra', description: 'Runtime agent registration and capability discovery', status: 'active', repo: 'sonamusic', relatedSprints: ['S7'], risk: 'low' },
   { id: 'event-bus', name: 'EventBus / SocraticEventBridge', category: 'agent-infra', description: 'Event-driven communication backbone for agent messaging', status: 'active', repo: 'sonamusic', risk: 'low' },
-  { id: 'aegis-1', name: 'AEGIS-1 (AI Advisor)', category: 'ai-engine', description: 'Strategic AI advisor for the SONA Collective — powers insights, gap analysis, and prompt generation', status: 'active', repo: 'sona-sprint-tracker', risk: 'low' },
+  { id: 'aegis-1', name: 'AEGIS-1 (AI Advisor)', category: 'ai-engine', description: 'Strategic AI advisor for the Quantum Collective — powers insights, gap analysis, and prompt generation', status: 'active', repo: 'sona-sprint-tracker', risk: 'low' },
 
   // Database & Storage
   { id: 'tidb', name: 'TiDB / MySQL', category: 'database', description: 'Primary relational database for persistent data', status: 'active', repo: 'sona-sprint-tracker', risk: 'low' },
@@ -92,7 +92,7 @@ const techStack: TechItem[] = [
 ];
 
 const categoryConfig: Record<string, { label: string; icon: typeof Package; color: string; description: string }> = {
-  'core-framework': { label: 'Core Framework', icon: Boxes, color: 'text-blue-400', description: 'Foundational technologies that power the entire SONA platform' },
+  'core-framework': { label: 'Core Framework', icon: Boxes, color: 'text-blue-400', description: 'Foundational technologies that power the entire platform' },
   'ai-engine': { label: 'AI Engine', icon: Brain, color: 'text-purple-400', description: 'Artificial intelligence engines for understanding, creating, and analysing music' },
   'agent-infra': { label: 'Agent Infrastructure', icon: Cpu, color: 'text-cyan-400', description: 'Infrastructure for coordinating the 38 autonomous AI agents' },
   'database': { label: 'Database & Storage', icon: Database, color: 'text-green-400', description: 'Data persistence and file storage systems' },
@@ -1015,7 +1015,7 @@ export default function TechStack() {
                 <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</div>
               </div>
             </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Total number of technologies in the SONA ecosystem</p></TooltipContent>
+            <TooltipContent><p className="text-xs">Total number of technologies in the ecosystem</p></TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>

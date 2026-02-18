@@ -63,10 +63,9 @@ export function useSprintData() {
           consolidation: sprints.filter(s => s.horizon === 'consolidation' && (!productLine || s.productLine === productLine)).length,
           evolution: sprints.filter(s => s.horizon === 'evolution' && (!productLine || s.productLine === productLine)).length,
         },
-        productLineBreakdown: {
-          'sona-music': sprints.filter(s => s.productLine === 'sona-music').length,
-          'sona-tracker': sprints.filter(s => s.productLine === 'sona-tracker').length,
-        },
+        productLineBreakdown: Object.fromEntries(
+          Array.from(new Set(sprints.map(s => s.productLine))).map(pl => [pl, sprints.filter(s => s.productLine === pl).length])
+        ),
       };
     },
   }), [sprints]);

@@ -36,9 +36,9 @@ describe('Railway API Token Validation', () => {
     expect(data.data.projects.edges.length).toBeGreaterThan(0);
 
     // Verify SONAMUSIC project is accessible
-    const sonaProject = data.data.projects.edges.find(
+    const trackerProject = data.data.projects.edges.find(
       (e: any) => e.node.name === 'SONAMUSIC'
     );
-    expect(sonaProject).toBeDefined();
+    expect(trackerProject).toBeDefined();
   });
 });

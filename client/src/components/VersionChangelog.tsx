@@ -12,7 +12,7 @@ interface VersionEntry {
 }
 
 /**
- * SONA Sprint Tracker — Version Changelog
+ * Quantum Tracker — Version Changelog
  * Hardcoded changelog entries updated by Manus at each checkpoint.
  * Displayed as a collapsible floating widget in the bottom-right corner.
  */
@@ -201,12 +201,12 @@ const CHANGELOG: VersionEntry[] = [
     date: "2026-02-16",
     commitHash: "pending",
     changes: [
-      "DOC: SONA Agent Quality Audit Report — 55 critical questions, 6 CRITICAL findings, 20 HIGH, 21 MEDIUM across 11 domains",
+      "DOC: Agent Quality Audit Report — 55 critical questions, 6 CRITICAL findings, 20 HIGH, 21 MEDIUM across 11 domains",
       "DATA: 35 new audit-derived tasks inserted into SSOT sprints (189→224 tasks, 20 sprints)",
       "FIX: SprintCard layout — brain/wand icons moved inside card header, empty spaces removed",
       "FEATURE: Health Score KPI — weighted composite (TaskCompletion 30%, Blocked 15%, Stabilization 20%, Sprint 15%, Scope 10%, Docs 10%)",
       "FEATURE: KPI tooltip popups — non-tech explanation + technical detail + dynamic reading per card",
-      "FIX: SONA Music version 'unknown' in production — GitHub PAT renewed, regex fixed for ghp_ tokens",
+      "FIX: SONAMUSIC version 'unknown' in production — GitHub PAT renewed, regex fixed for ghp_ tokens",
       "INFRA: GitHub token regex broadened from ghu_ to gh[a-z]_ pattern for future token format changes",
     ],
   },
@@ -232,9 +232,9 @@ const CHANGELOG: VersionEntry[] = [
     changes: [
       "FIX: Document download — replaced window.open with Blob+anchor download pattern for actual file download",
       "FIX: 23 preexisting test failures — updated task counts (163→183), version badge assertions, LLM format handling",
-      "FEATURE: SONA Music auto-versioning — husky v9 pre-commit hook + bump-version.sh (v0.2.36-alpha)",
+      "FEATURE: SONAMUSIC auto-versioning — husky v9 pre-commit hook + bump-version.sh (v0.2.36-alpha)",
       "FEATURE: GitHub Action version-bump.yml as CI/CD safety net for versioning",
-      "DOC: SONA Music Auto-Versioning System document with 10 Mermaid diagrams (DOC-VERS-001)",
+      "DOC: SONAMUSIC Auto-Versioning System document with 10 Mermaid diagrams (DOC-VERS-001)",
       "SPRINT: ST1-T31 (auto-versioning fix) completed, ST1-T32 (GitHub Action) pending",
       "DATA: 185 total tasks across 20 sprints (183 + 2 new versioning tasks)",
     ],
@@ -315,7 +315,7 @@ const CHANGELOG: VersionEntry[] = [
     changes: [
       "FIX: S1 sprint now shows 100% and 8/8 tasks (DB task_status_overrides corrected)",
       "FIX: Brain/Wand buttons horizontal layout (flex-row instead of flex-col)",
-      "SONA Music v0.2.28-alpha: Occasion picker isLast fix, funeral mapping, anti-contradiction rules",
+      "SONAMUSIC v0.2.28-alpha: Occasion picker isLast fix, funeral mapping, anti-contradiction rules",
     ],
   },
   {
@@ -325,7 +325,7 @@ const CHANGELOG: VersionEntry[] = [
     changes: [
       "SPRINT S1 COMPLETED: Intent Engine v2 unified architecture — all 8 tasks done",
       "DOC-011: S1 Execution Report created in /documents with full technical documentation",
-      "S1 sprint data updated to 100% complete in SONA Tracker",
+      "S1 sprint data updated to 100% complete in Quantum Tracker",
       "Version badge updated to V0.2.26",
     ],
   },
@@ -334,7 +334,7 @@ const CHANGELOG: VersionEntry[] = [
     date: "2026-02-15",
     commitHash: "d1ddcd37",
     changes: [
-      "SONA Tracker: Sprint S1 marked as 100% complete with all 8 tasks completed",
+      "Quantum Tracker: Sprint S1 marked as 100% complete with all 8 tasks completed",
       "Sprint data updated: S1 status → completed, progress → 100%",
       "All S1 tasks marked as completed with execution notes",
     ],
@@ -682,7 +682,7 @@ const CHANGELOG: VersionEntry[] = [
     date: "2026-02-12",
     commitHash: "initial",
     changes: [
-      "Initial SONA Sprint Tracker — 20 sprints, 133 tasks, 3 horizons",
+      "Initial Quantum Tracker — 20 sprints, 133 tasks, 3 horizons",
       "Dashboard with KPIs, timeline, velocity chart, radial progress",
       "AI Insights Engine (AEGIS-1) with sprint analysis",
       "Bucket List, Versions, Documents, Context Keeper",
@@ -705,7 +705,7 @@ export function VersionChangelog() {
       return `${header}\n${changes}`;
     }).join("\n\n");
 
-    const fullText = `SONA Sprint Tracker — Version History\n${"=".repeat(45)}\n\n${text}\n`;
+    const fullText = `Quantum Tracker — Version History\n${"=".repeat(45)}\n\n${text}\n`;
 
     navigator.clipboard.writeText(fullText).then(() => {
       setCopied(true);
@@ -799,7 +799,7 @@ export function VersionChangelog() {
           {/* Footer */}
           <div className="px-4 py-2 border-t border-white/5 text-center">
             <span className="text-[10px] text-muted-foreground/50 font-mono">
-              SONA Collective © 2026 · AEGIS-1
+              Quantum Tracker © 2026 · AEGIS-1
             </span>
           </div>
         </div>

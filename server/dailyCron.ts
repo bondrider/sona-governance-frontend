@@ -1,5 +1,5 @@
 /**
- * SONA Sprint Tracker — Daily Progress Cron Job
+ * Quantum Tracker — Daily Progress Cron Job
  * 
  * Calculates daily progress metrics from the database (sprints_dynamic + tasks_dynamic)
  * and saves a snapshot to daily_progress_log for AI quality evaluation deltas.
